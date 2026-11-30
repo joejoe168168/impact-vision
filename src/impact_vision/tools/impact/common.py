@@ -400,6 +400,28 @@ _SECTOR_ALIASES: dict[str, str] = {
     "waste": "waste management",
     "ict": "ict",
     "livestock": "livestock",
+    # Aquaculture and fisheries: fish, shrimp and other aquatic animals. Not
+    # "livestock" (different welfare, feed and effluent issues) and not plain
+    # "agriculture" (no SDG 14, no live-feed or fishmeal questions).
+    "aquaculture": "aquaculture",
+    "aquafarming": "aquaculture",
+    "fish farming": "aquaculture",
+    "fish farm": "aquaculture",
+    "fish farms": "aquaculture",
+    "fisheries": "aquaculture",
+    "fishery": "aquaculture",
+    "fishing": "aquaculture",
+    "mariculture": "aquaculture",
+    "shrimp farming": "aquaculture",
+    "seafood": "aquaculture",
+    "水产": "aquaculture",
+    "水產": "aquaculture",
+    "水产养殖": "aquaculture",
+    "水產養殖": "aquaculture",
+    "养殖": "aquaculture",
+    "養殖": "aquaculture",
+    "渔业": "aquaculture",
+    "漁業": "aquaculture",
 }
 
 
@@ -413,6 +435,9 @@ ENGINE_TO_BENCHMARK_SECTOR: dict[str, str] = {
     "education": "Education",
     "agriculture": "Agriculture",
     "livestock": "Agriculture",
+    # GIIN reports aquaculture inside its food & agriculture sample; there is no
+    # separate aquaculture benchmark, so the comparison says "Agriculture".
+    "aquaculture": "Agriculture",
     "energy": "Energy",
     "technology": "Technology",
     "real estate": "Real Estate",
@@ -448,6 +473,21 @@ def normalize_sector(sector: str) -> str:
         return ""
     key = sector.strip().lower()
     return _SECTOR_ALIASES.get(key, key)
+
+
+# Canonical keys the engine has sector data for (baselines, SDG relevance, DD
+# sets, negative impacts). Anything else falls back to keyword inference.
+KNOWN_SECTORS: frozenset[str] = frozenset(_SECTOR_ALIASES.values()) | frozenset(ENGINE_TO_BENCHMARK_SECTOR)
+
+
+def is_known_sector(sector: str) -> bool:
+    """True when *sector* maps onto a canonical engine sector.
+
+    An unknown string (e.g. a typo, or a sector the engine has no data for)
+    used to fall back silently to the keyword baselines of *every* sector the
+    text mentions, which inflated 5D and SDG scores. Callers should warn.
+    """
+    return bool(sector) and normalize_sector(sector) in KNOWN_SECTORS
 
 
 # --- assessment_id hand-off (v7 W1.3) -------------------------------------

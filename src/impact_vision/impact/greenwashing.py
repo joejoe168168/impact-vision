@@ -102,6 +102,14 @@ _ADVERSE_METRICS_BY_SECTOR: dict[str, list[str]] = {
     "livestock": [
         "OI4112", "OI0263", "OI2569", "OI7394", "CUSTOM:animal_welfare_incidents",
     ],
+    # Aquaculture: effluent, water use, welfare and antimicrobials (no IRIS+ metric for the last two).
+    "aquaculture": [
+        "OI0386",   # Water Discharged
+        "OI7860",   # Wastewater Treatment Compliance
+        "OI0263",   # Water Withdrawn
+        "CUSTOM:animal_welfare_incidents",
+        "CUSTOM:antimicrobial_use",
+    ],
     # Healthcare: avoidable adverse events, antibiotic stewardship, affordability.
     "healthcare": [
         "OI4753",   # Patient safety / adverse event rate

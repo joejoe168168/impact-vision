@@ -52,6 +52,13 @@ _SECTOR_OPPORTUNITIES: dict[str, list[str]] = {
         "Sustainable practices: implementing responsible animal husbandry",
         "Rural employment: creating jobs in farming and processing",
     ],
+    "aquaculture": [
+        "Food security: affordable aquatic protein for local markets",
+        "Animal welfare: replacing live feed and improving stocking, handling and slaughter",
+        "Lower drug use: vaccination and biosecurity instead of routine antibiotics",
+        "Resource efficiency: better feed conversion, less pond area and water per tonne",
+        "Producer livelihoods: higher and more stable margins for small fish farmers",
+    ],
     "healthcare": [
         "Health outcomes: improving access to quality healthcare services",
         "Health equity: reducing disparities in healthcare access",
@@ -104,6 +111,13 @@ _SECTOR_RISKS: dict[str, list[str]] = {
         "Resource intensity: high water and feed consumption per unit of protein",
         "Community impact: odor, waste runoff affecting neighboring communities",
     ],
+    "aquaculture": [
+        "Effluent: nitrogen, phosphorus and sludge discharged to rivers and lakes",
+        "Animal welfare: stocking density, handling, live feed and slaughter without stunning",
+        "Antimicrobial resistance: antibiotic and drug use against disease outbreaks",
+        "Wild-fish inputs: fishmeal and fish oil drawn from forage-fish stocks",
+        "Escapes and disease: spread of pathogens or non-native genetics to wild fish",
+    ],
     "healthcare": [
         "Access inequality: risk of services remaining unaffordable for the poorest",
         "Quality variance: inconsistent quality of care across locations",
@@ -141,7 +155,9 @@ _SECTOR_RISKS: dict[str, list[str]] = {
 # (word-boundary matched, so "energy" no longer fires on "synergy").
 _TEMPLATE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "livestock": ("livestock", "pig", "pigs", "swine", "piggery", "piggeries", "hog", "hogs",
-                  "poultry", "cattle", "dairy", "aquaculture"),
+                  "poultry", "cattle", "dairy"),
+    "aquaculture": ("aquaculture", "fish farm", "fish farms", "fish farming", "shrimp", "fishmeal",
+                    "hatchery", "fingerlings", "mariculture"),
     "energy": ("solar", "renewable energy", "mini-grid", "off-grid", "wind power"),
     "water": ("drinking water", "sanitation", "wastewater", "water treatment"),
 }

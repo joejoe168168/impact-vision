@@ -52,10 +52,16 @@ _NUMBER_UNIT = re.compile(
 _ZH_PEOPLE_UNITS = {"長者": "people", "长者": "people", "學生": "students", "学生": "students",
                     "病人": "patients", "患者": "patients", "農民": "farmers", "农民": "farmers",
                     "居民": "people", "用戶": "users", "用户": "users", "婦女": "people", "妇女": "people",
-                    "兒童": "people", "儿童": "people", "家庭": "families", "員工": "employees", "员工": "employees"}
+                    "兒童": "people", "儿童": "people", "家庭": "families", "員工": "employees", "员工": "employees",
+                    "養殖戶": "households", "养殖户": "households", "農戶": "households", "农户": "households",
+                    "漁民": "people", "渔民": "people", "漁戶": "households", "渔户": "households"}
 _ZH_NUMBER_UNIT = re.compile(
     r"(?<![\d.,])(?P<value>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(?P<scale>萬|万|億|亿)?"
     r"\s*(?:多|余|餘)?\s*(?:(?:[名位個个]\s*(?P<noun>" + "|".join(_ZH_PEOPLE_UNITS) + r"))|(?P<hh>[戶户](?![口籍])))")
+
+# Chinese tonnes of CO2e: "1.2 万吨二氧化碳当量", "3,000 噸 CO2e".
+_ZH_CO2 = re.compile(r"(?<![\d.,])(?P<value>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?P<scale>萬|万|億|亿)?\s*"
+                     r"(?:公噸|公吨|噸|吨)\s*(?:的)?\s*(?:二氧化碳當量|二氧化碳当量|二氧化碳|CO2e?|CO₂e?)", re.IGNORECASE)
 
 # Evidence-quality signals. These upgrade a claim from "narrative" to evidence
 # an IC can rely on; dropping them made well-evidenced pitches look unverified.
@@ -102,8 +108,16 @@ _EVIDENCE_SIGNALS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _SENTENCE_END = re.compile(r"(?<!\d)[.!?](?=\s|$)|(?<=\d)\.(?=\s|$)|[。！？]|\n")
 
 
+# Forward-looking wording: a sentence with it states a target, never a result.
+# Inflections count ("the programme targets 2,700 households", "aims to", "plans
+# to"): with bare "target" only, a target sentence was mapped to a *reported*
+# IRIS+ value. "targeted" is left out on purpose ("targeted 500, reached 300"), and
+# "plans" / "aims" only count before "to" ("insurance plans", "family planning").
 _FORWARD_RE = re.compile(
-    r"\b(?:we\s+)?(?:target|aim|plan|intend|commit(?:ted)?\s+to|over\s+the\s+next|by\s+20[3-9]\d)\b",
+    r"\b(?:we\s+)?(?:target(?:s|ing)?|aim|plan|intend(?:s|ed)?|"
+    r"(?:aims|aiming|plans|planned|planning|intends|intending)\s+to|"
+    r"commit(?:s|ted)?\s+to|over\s+the\s+next|by\s+20[3-9]\d|"
+    r"by\s+(?:the\s+end\s+of\s+)?(?:year|month|phase)\s+\d+|by\s+(?:Y|FY|M)\d{1,2}|within\s+(?:\d+|one|two|three|four|five|ten)\s+years?)\b",
     re.IGNORECASE,
 )
 
@@ -170,6 +184,7 @@ class RegexExtractor:
         matches += [(m.start(), m.group("value"), m.group("scale"),
                      "households" if m.group("hh") else _ZH_PEOPLE_UNITS[m.group("noun")])
                     for m in _ZH_NUMBER_UNIT.finditer(text)]
+        matches += [(m.start(), m.group("value"), m.group("scale"), "tCO2e") for m in _ZH_CO2.finditer(text)]
         for start, raw, scale, unit in sorted(matches, key=lambda x: x[0]):
             sentence = self._sentence_around(text, start)
             key = sentence.strip().lower()

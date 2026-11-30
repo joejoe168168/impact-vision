@@ -193,6 +193,7 @@ _PRESSURE_RANGES: dict[str, dict] = {
 _SECTOR_PRESSURE_HINTS: dict[str, tuple[str, ...]] = {
     "agriculture": ("land", "freshwater", "biodiversity", "climate"),
     "livestock": ("land", "freshwater", "biodiversity", "climate"),
+    "aquaculture": ("freshwater", "ocean", "biodiversity", "land"),
     "energy": ("land", "climate", "biodiversity"),
     "mining": ("land", "freshwater", "biodiversity"),
     "extractives": ("land", "freshwater", "biodiversity"),

@@ -15,8 +15,8 @@ what every surface exposes.
 | Cross-framework concepts (`cross_reference`) | 61 |
 | Regulatory jurisdiction profiles | 10 |
 | Sector benchmarks | 18 |
-| DD checklist questions | 122 |
-| DD checklist categories | 34 |
+| DD checklist questions | 131 |
+| DD checklist categories | 35 |
 | Framework modules (`impact/frameworks/`) | 25 |
 
 ## Tools

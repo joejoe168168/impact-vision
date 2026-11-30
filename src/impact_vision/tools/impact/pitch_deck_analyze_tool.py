@@ -46,6 +46,11 @@ SECTOR_THEME_MAP = {
     "social housing": ["Affordable Housing"],
     "climate": ["Climate Mitigation", "Climate Adaptation"],
     "emissions": ["Climate Mitigation"],
+    # Aquaculture / fisheries (IRIS+ theme names). Appended last so the first
+    # theme, which picks the 5D reference set, does not change for other decks.
+    "aquaculture": ["Food Security", "Marine Resources Conservation & Management"],
+    "fisheries": ["Marine Resources Conservation & Management"],
+    "fishmeal": ["Marine Resources Conservation & Management"],
 }
 
 
@@ -740,6 +745,14 @@ _SECTOR_KEYWORDS: dict[str, tuple[str, ...]] = {
                     "livestock", "pig", "pigs", "swine", "piggery", "piggeries", "hog", "hogs",
                     "sow", "sows", "poultry", "cattle", "dairy", "outgrower", "harvest",
                     "veterinary", "feed"),
+    # Its own sector, not Agriculture: a fish-farm deck needs SDG 14, the fish
+    # welfare / live-feed / fishmeal questions and the effluent negative impacts.
+    "Aquaculture": ("水产", "水產", "养殖户", "養殖戶", "鳜鱼", "鱖魚", "鱼塘", "魚塘", "渔业", "漁業", "渔民", "漁民",
+                    "aquaculture", "aquafarming", "fish farm", "fish farms", "fish farming", "fish farmer",
+                    "fish farmers", "fishery", "fisheries", "fishmeal", "fingerling", "fingerlings",
+                    "hatchery", "hatcheries", "shrimp", "prawn", "prawns", "salmon", "tilapia", "carp",
+                    "catfish", "mandarin fish", "bait fish", "mariculture", "fish pond", "fish ponds",
+                    "seafood", "recirculating aquaculture"),
     "Energy": ("太陽能", "太阳能", "能源", "電力", "电力", "energy", "solar", "wind", "renewable", "electricity", "cleantech", "mini-grid",
                "off-grid", "grid", "heat pump", "heat pumps", "gas boiler", "gas boilers", "heating",
                "retrofit", "retrofits", "energy efficiency", "insulation", "battery", "batteries"),

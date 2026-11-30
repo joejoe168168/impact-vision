@@ -14,9 +14,17 @@
 #
 # Every number below is a documented assumption, labelled "illustrative" until
 # the expert calibration study (roadmap W2.6) replaces it.
-version: "2.2.0"
-effective: "2026-11-10"
-as_of: "2026-11-10"
+version: "2.3.0"
+effective: "2026-11-30"
+as_of: "2026-11-30"
+# 2.3.0 (2026-11-30, aquaculture / animal-welfare patches): whose figure is it?
+#   Target sentences ("the programme targets 2,700 households", "by Y3") are never
+#   reach or reported metrics; figures under a comparable / benchmark-evidence
+#   heading are context, not the company's reach (`comparable_evidence`); past
+#   facts and third parties' statements are not the company's targets
+#   (`stated_targets`); only quantified targets become draft covenants;
+#   `duration_years.aquaculture`; Chinese 养殖户 / 渔民 / 户 / 吨二氧化碳当量; the
+#   opt-in, separate `animal_outcomes` track (off by default: no score moves).
 # 2.2.0 (2026-11-10, release 0.20.0): the IC gate can say "ready" (C8). Core-metric
 #   completeness left `gate.ready` (it is disclosure, not evidence) and is a note on
 #   a ready verdict plus a reporting item; two evidence conditions replaced it:
@@ -85,6 +93,9 @@ duration_years:
   education: {mean: 3, sigma: 0.5}
   healthcare: {mean: 2, sigma: 0.5}
   agriculture: {mean: 3, sigma: 0.5}
+  # Same as agriculture: a converted farm keeps the margin and practice change for
+  # several production cycles (illustrative, like every prior here).
+  aquaculture: {mean: 3, sigma: 0.5}
   fintech: {mean: 2, sigma: 0.5}
   real estate: {mean: 10, sigma: 0.4}
   water: {mean: 5, sigma: 0.4}
@@ -126,6 +137,39 @@ conditions:
     stated_target: {type: covenant, timing: "reported every year"}
     core_metrics: {type: reporting, timing: "in each annual report"}
     back_figures: {type: reporting, timing: "in each annual report"}
+
+# Whose figure is it? (methodology 2.3.0)
+# A sentence under a heading that marks it as someone else's evidence ("Evidence
+# from comparable programmes", "Benchmark cluster", "... not results of this
+# programme"; text_sections.COMPARABLE_HEADING) is context: it is not the
+# company's reach and not its own target. Depth of change may still come from
+# it (an external effect size is a prior), and the basis line says so.
+# Set exclude_from_reach: false to keep the old behaviour; the report still
+# warns when the headline reach comes from such a section.
+comparable_evidence:
+  exclude_from_reach: true
+  exclude_from_targets: true
+# Animals (methodology 2.3.0, opt-in). Counts of animals affected ("2 million
+# fish", "0.4 to 10 billion bait fish") read like people reach, as a SEPARATE
+# track: never added to the people number, never the headline, never in the
+# gate. Results, commitments (targets) and comparable-programme context are kept
+# apart. The unit is an unweighted count per year: welfare depth (how much each
+# animal's life changes, and for how long) is not modelled, so different species
+# and harms are not comparable. `welfare_weight` is a placeholder for a future
+# species x harm weight (e.g. welfare-adjusted hours); null = unweighted.
+# Turn on per run with assess_document(animal_track=True) or
+# IMPACT_VISION_ANIMAL_TRACK=1.
+animal_outcomes:
+  enabled: false
+  welfare_weight: null
+  max_rows: 3
+# A stated target becomes a draft covenant only when it is the company's own and
+# forward-looking: a past fact ("by 2022 it had sold 15k t") or a statement a
+# named third party made ("Shexian county reported that its base will supply
+# ...") is set aside, with the reason, in `targets_set_aside`.
+stated_targets:
+  exclude_past_facts: true
+  exclude_third_party: true
 
 # Two figures for the same metric are reported as a conflict when they differ
 # by more than this share of the larger one (and are not for different years).

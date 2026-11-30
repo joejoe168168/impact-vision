@@ -172,6 +172,7 @@ _SECTOR_CATEGORY: dict[str, str] = {
     "health": "sector_health",
     "agriculture": "sector_agriculture",
     "livestock": "sector_agriculture",
+    "aquaculture": "sector_aquaculture",
     "energy": "sector_energy",
     "education": "sector_education",
     "manufacturing": "sector_manufacturing",
@@ -190,6 +191,12 @@ _SECTOR_CATEGORY: dict[str, str] = {
     "professional services": "sector_professional_services",
 }
 
+# Sectors that also get another sector's questions: aquaculture farms are farms
+# (farmer income, land and water, food safety) with fish-specific questions on top.
+_CATEGORY_EXTRAS: dict[str, tuple[str, ...]] = {
+    "sector_aquaculture": ("sector_agriculture",),
+}
+
 AUTO_SECTOR = "auto"
 
 
@@ -200,6 +207,16 @@ def sector_category(sector: str | None) -> str | None:
     from impact_vision.tools.impact.common import normalize_sector
 
     return _SECTOR_CATEGORY.get(normalize_sector(sector))
+
+
+def sector_categories(sector: str | None) -> set[str]:
+    """Every sector-specific DD category asked for *sector* (primary plus shared sets)."""
+    primary = sector_category(sector)
+    return _with_extras({primary}) if primary else set()
+
+
+def _with_extras(categories: set[str]) -> set[str]:
+    return categories.union(*(_CATEGORY_EXTRAS.get(c, ()) for c in categories))
 
 
 def filter_questions_for_sector(
@@ -215,11 +232,11 @@ def filter_questions_for_sector(
     sector is inferred from the document text (zero or more sector sets kept).
     """
     wanted: set[str] = set()
-    cat = sector_category(sector) if sector and sector != AUTO_SECTOR else None
-    if cat:
-        wanted.add(cat)
+    cats = sector_categories(sector) if sector and sector != AUTO_SECTOR else set()
+    if cats:
+        wanted |= cats
     elif document_text:
-        wanted = {c for c in _detect_relevant_categories(document_text) if c.startswith("sector_")}
+        wanted = _with_extras({c for c in _detect_relevant_categories(document_text) if c.startswith("sector_")})
     return [q for q in questions if not q.category.startswith("sector_") or q.category in wanted]
 
 
@@ -392,6 +409,10 @@ def _detect_relevant_categories(text: str) -> set[str]:
         "sector_agriculture": [
             "agriculture", "farming", "farm", "smallholder", "crop", "livestock", "agri",
             "pig", "poultry", "cattle", "dairy", "harvest",
+        ],
+        "sector_aquaculture": [
+            "aquaculture", "fish farm", "fishmeal", "fingerling", "hatchery", "shrimp", "pond",
+            "bait fish", "mandarin fish", "tilapia", "salmon", "fisheries",
         ],
         "sector_energy": ["solar", "renewable", "energy access", "off-grid", "clean energy", "battery"],
         "sector_education": ["education", "edtech", "school", "learning", "student", "teacher", "curriculum"],

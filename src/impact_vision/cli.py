@@ -125,6 +125,9 @@ def dashboard_cmd(
 # ---- assess / demo: one document in, deliverables out (no API key) ----
 
 
+PDF_FAILED_EXIT = 3  # `assess --pdf`: other deliverables written, PDFs not
+
+
 @app.command("assess")
 def assess_cmd(
     file: Path = typer.Argument(..., help="Pitch deck or memo (.pdf, .docx, .pptx, .txt, .md)"),
@@ -141,6 +144,9 @@ def assess_cmd(
     lang: str = typer.Option("en", "--lang", help="Report language: en, zh-HK (Traditional), zh-CN (Simplified)"),
     thesis: Optional[Path] = typer.Option(
         None, "--thesis", help="Your fund thesis YAML (see data/fund_thesis.example.yaml); default: data/fund_thesis.yaml"),
+    animals: bool = typer.Option(
+        False, "--animals", help="Add the separate animal track (unweighted animal counts; never in the people "
+        "number or the gate)"),
 ) -> None:
     """Assess one pitch deck / memo and write the impact report, IC memo and DD report.
 
@@ -153,28 +159,39 @@ def assess_cmd(
         raise typer.Exit(2)
     try:
         bundle = assess_file(file, name=name, sector=sector, geography=geography, audience=audience,
-                             thesis_path=thesis)
+                             thesis_path=thesis, animal_track=True if animals else None)
     except (FileNotFoundError, ValueError, ImportError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise typer.Exit(1) from exc
     from impact_vision.impact.report_templates.pdf import PdfUnavailable
 
+    pdf_error = ""
     try:
         files = write_deliverables(bundle, out_dir, pdf=pdf, lang=lang)
     except PdfUnavailable as exc:
+        # The HTML / DOCX deliverables are still written; the missing PDFs are an
+        # error the caller must see (it used to be a stderr note with exit code 0).
         files = write_deliverables(bundle, out_dir, lang=lang)
-        print(f"Note: {exc}", file=sys.stderr)
+        pdf_error = str(exc)
     if as_json:
-        print(json.dumps(bundle.summary(), indent=2, default=str))
+        summary = bundle.summary()
+        if pdf_error:
+            summary["pdf_error"] = pdf_error
+        print(json.dumps(summary, indent=2, default=str))
     else:
         print(format_summary(bundle))
         print("\nWrote:")
         for f in files:
             print(f"  {f}")
+        if pdf_error:
+            print(f"\nWARNING: --pdf was requested but NO PDF was written. {pdf_error}")
     if open_report:
         import webbrowser
 
         webbrowser.open(files[0].resolve().as_uri())
+    if pdf_error:
+        print(f"Error: PDF export failed: {pdf_error}", file=sys.stderr)
+        raise typer.Exit(PDF_FAILED_EXIT)
 
 
 @app.command("compare")

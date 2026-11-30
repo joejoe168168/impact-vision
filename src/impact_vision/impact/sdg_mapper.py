@@ -18,6 +18,7 @@ from impact_vision.impact._paths import data_path
 _DEFAULTS_SECTOR_SDG: dict[str, dict[int, float]] = {
     "agriculture": {1: 0.6, 2: 0.9, 3: 0.3, 6: 0.5, 8: 0.5, 12: 0.7, 13: 0.6, 15: 0.7},
     "livestock": {1: 0.5, 2: 0.8, 3: 0.3, 6: 0.4, 8: 0.4, 12: 0.6, 13: 0.7, 15: 0.5},
+    "aquaculture": {1: 0.4, 2: 0.8, 3: 0.5, 6: 0.5, 8: 0.5, 12: 0.6, 14: 0.7, 15: 0.5},
     "healthcare": {1: 0.4, 3: 0.9, 5: 0.3, 8: 0.4, 10: 0.5, 17: 0.3},
     "health": {1: 0.4, 3: 0.9, 5: 0.3, 8: 0.4, 10: 0.5, 17: 0.3},
     "energy": {7: 0.9, 8: 0.5, 9: 0.5, 11: 0.4, 13: 0.8},
@@ -77,6 +78,12 @@ _DEFAULTS_KEYWORD_SDG: dict[str, list[tuple[int, float]]] = {
     "pig": [(2, 0.5), (12, 0.4)],
     "livestock": [(2, 0.6), (12, 0.5), (13, 0.4)],
     "poultry": [(2, 0.5)],
+    "fish": [(2, 0.5), (14, 0.4)],
+    "aquaculture": [(2, 0.6), (14, 0.5), (12, 0.3)],
+    "fisheries": [(14, 0.7), (2, 0.4)],
+    "fishmeal": [(14, 0.6), (12, 0.4)],
+    "bait fish": [(14, 0.4), (12, 0.3)],
+    "antibiotic": [(3, 0.6)],
 }
 
 _sdg_config_cache: dict | None = None
@@ -336,6 +343,10 @@ def map_sdg_alignment(
     target_goals = goals or list(range(1, 18))
     reported_ids = set(company.reported_metrics.keys())
     inferred_sdg = _infer_sdg_from_description(company)
+    from impact_vision.tools.impact.common import normalize_sector
+
+    reach_ids = {str(m).upper() for m in params.get("reach_metrics_need_sector_goal", []) or []}
+    sector_goals = _get_sector_sdg_relevance().get(normalize_sector(company.sector or ""))
     alignments: list[SDGAlignment] = []
     all_known_ids = {m.id for m in store.all_metrics()}
     goal_breadth = {m.id: len(set(m.sdg_goals)) for m in store.all_metrics()}
@@ -346,6 +357,10 @@ def map_sdg_alignment(
             continue
 
         goal_metrics = store.filter_by_sdg(goal_num)
+        # A headcount alone does not tie a known sector to an unrelated goal.
+        goal_reported_ids = reported_ids
+        if sector_goals is not None and goal_num not in sector_goals and goal_num not in company.sdg_claims:
+            goal_reported_ids = reported_ids - reach_ids
         if not goal_metrics:
             relevance = inferred_sdg.get(goal_num, 0)
             if relevance > 0 or goal_num in company.sdg_claims:
@@ -374,7 +389,7 @@ def map_sdg_alignment(
         coverage_set = curated_valid or broad_goal_metric_ids
         scoring_basis = "core_set" if curated_valid else "broad_catalog"
 
-        matched_metric_ids = coverage_set & reported_ids
+        matched_metric_ids = coverage_set & goal_reported_ids
         # Cross-cutting metrics (tagged to many goals, e.g. "Client
         # Individuals: Total") count at reduced weight and cannot on their own
         # establish high confidence for a goal.
@@ -390,7 +405,7 @@ def map_sdg_alignment(
         matched_targets: set[str] = set()
         evidence_chain: list[dict[str, object]] = []
         for m in goal_metrics:
-            if m.id in (broad_goal_metric_ids & reported_ids):
+            if m.id in (broad_goal_metric_ids & goal_reported_ids):
                 goal_targets = [t for t in m.sdg_targets if str(t).startswith(goal_prefix)]
                 matched_targets.update(goal_targets)
                 for tgt in goal_targets or [f"SDG {goal_num}"]:

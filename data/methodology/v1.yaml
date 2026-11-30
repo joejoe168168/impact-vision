@@ -5,9 +5,17 @@
 # this file + data/scoring_config.yaml), so two reports are comparable only
 # when both match. Change a number => bump `version` and add a CHANGELOG
 # entry. Sector baselines and keyword boosts stay in scoring_config.yaml.
-version: "1.2.0"
-effective: "2026-10-08"
-as_of: "2026-10-08"
+version: "1.3.0"
+effective: "2026-11-30"
+as_of: "2026-11-30"
+# 1.3.0 (2026-11-30, aquaculture / animal-welfare patches): `aquaculture` is a
+#   canonical sector (scoring_config.yaml baseline, sdg_keywords.yaml relevance
+#   2/14/12/3/15/8/6/1); fish, fishmeal, bait fish, fisheries, antibiotic and
+#   effluent words map to SDGs 14 / 2 / 12 / 3 / 6 (en + zh); headcount metrics
+#   (`sdg.reach_metrics_need_sector_goal`) only count toward a goal the known
+#   sector is relevant to or the company claims; an unknown sector string is
+#   scored as the sector inferred from the text (with a warning) instead of the
+#   maximum of every sector's baseline.
 # 1.2.0 (2026-10-08, v8 W0.4–W0.5): missing data alone can no longer make a
 #   greenwashing finding (needs a conduct signal: vague, unquantified claims);
 #   disclosed risk controls and accreditations count; one finding threshold
@@ -75,6 +83,11 @@ sdg:
   # counted like cross-cutting metrics (reduced weight, never goal-specific).
   # Avoided emissions (OI2764) and other outcome metrics stay full evidence.
   operational_footprint_metrics: [OI4112, OI9604, OI1479, OI1697]
+  # Headcount metrics (how many clients / households) say how many were reached,
+  # not with what. When the sector is known they count toward a goal only if the
+  # sector is relevant to it (sector_sdg_relevance) or the company claims it: a
+  # fish farm's "2,700 households" is not SDG 7 energy access (methodology 1.3.0).
+  reach_metrics_need_sector_goal: [PI4060, PI7954, PI7098, PI7318]
 
 greenwashing:
   scale: [0, 100]

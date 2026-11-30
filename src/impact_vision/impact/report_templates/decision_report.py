@@ -591,6 +591,14 @@ def _impact(data: dict[str, Any], t, lang: str = "en") -> dict[str, Any] | None:
         "completeness": block.get("data_completeness_pct"),
         "targets": block.get("targets") or [],
         "methodology": block.get("methodology") or {},
+        # Opt-in animal track (unweighted counts), shown apart from the people / climate rows.
+        "animals": [
+            {"kind": kind, "count": _sig(r["count"]), "animal": r["animal"],
+             "range": (t("animals_range", p50=_sig(r["p50"]), p10=_sig(r["p10"]), p90=_sig(r["p90"]))
+                       if "p50" in r else ""),
+             "source": _clip(str(r.get("source", "")), 160)}
+            for kind in ("results", "commitments", "context")
+            for r in ((block.get("animals") or {}).get(kind) or [])],
     }
 
 
@@ -849,6 +857,8 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
         "targets": [dict(x, status_label=_label(t, "tstatus_", x.get("status")))
                     for x in (data.get("target_tracking") or {}).get("targets", []) if isinstance(x, dict)],
         "feedback": data.get("beneficiary_feedback"),
+        # Run warnings (unknown sector, narrowed scoring text, ...): engine messages, shown in English.
+        "run_warnings": [str(w.get("message", "")) for w in data.get("warnings") or [] if isinstance(w, dict)],
     }
     view["impact"] = _impact(data, t, lang)
     view["ai"] = _ai(data, t)

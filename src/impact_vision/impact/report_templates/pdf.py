@@ -5,7 +5,10 @@ report exactly as a browser prints it, including the print stylesheet, page
 breaks and colours. Falls back to WeasyPrint when that is what's installed.
 
 ``IMPACT_VISION_CHROMIUM`` may point at an existing Chromium / headless-shell
-binary (useful on servers where ``playwright install`` can't download).
+binary (useful on servers where ``playwright install`` can't download). When it
+is unset and Playwright's own build is missing (a Playwright upgrade expects a
+newer build than the one in the cache), any Chromium already in the Playwright
+cache is tried before giving up.
 """
 
 from __future__ import annotations
@@ -24,12 +27,56 @@ class PdfUnavailable(RuntimeError):
     """No PDF engine is installed."""
 
 
+def cached_chromium_builds() -> list[Path]:
+    """Chromium / headless-shell binaries already in the Playwright cache, newest build first."""
+    roots = []
+    env = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "").strip()
+    if env and env != "0":
+        roots.append(Path(env))
+    home = Path.home()
+    roots += [home / ".cache" / "ms-playwright", home / "Library" / "Caches" / "ms-playwright"]
+    if os.environ.get("LOCALAPPDATA"):
+        roots.append(Path(os.environ["LOCALAPPDATA"]) / "ms-playwright")
+    names = ("headless_shell", "chrome", "headless_shell.exe", "chrome.exe", "Chromium")
+    found: list[tuple[int, int, Path]] = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for build in root.glob("chromium*-*"):
+            try:
+                number = int(build.name.rsplit("-", 1)[-1])
+            except ValueError:
+                continue
+            for binary in build.rglob("*"):
+                if binary.name in names and binary.is_file() and os.access(binary, os.X_OK):
+                    # Prefer the headless shell (what Playwright itself prints with).
+                    found.append((number, 1 if "headless" in build.name else 0, binary))
+                    break
+    return [p for _, _, p in sorted(found, key=lambda t: (t[0], t[1]), reverse=True)]
+
+
+def _launch(pw):  # type: ignore[no-untyped-def]
+    executable = os.environ.get("IMPACT_VISION_CHROMIUM") or None
+    try:
+        return pw.chromium.launch(executable_path=executable)
+    except Exception as exc:  # noqa: BLE001 - only a missing executable is retried
+        if executable or "executable doesn't exist" not in str(exc).lower():
+            raise
+        for candidate in cached_chromium_builds():
+            try:
+                return pw.chromium.launch(executable_path=str(candidate))
+            except Exception:  # noqa: BLE001 - try the next cached build
+                continue
+        raise RuntimeError(
+            f"{str(exc).splitlines()[0]} — no usable Chromium in the Playwright cache either; set "
+            "IMPACT_VISION_CHROMIUM to a Chromium / headless-shell binary") from exc
+
+
 def _chromium(html: str, out: Path) -> None:
     from playwright.sync_api import sync_playwright  # type: ignore[import-not-found]
 
-    executable = os.environ.get("IMPACT_VISION_CHROMIUM") or None
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=executable)
+        browser = _launch(pw)
         try:
             page = browser.new_page()
             page.set_content(html, wait_until="load")
@@ -90,4 +137,4 @@ def html_to_pdf(html: str, out_path: str | Path) -> tuple[Path, str]:
     raise PdfUnavailable(INSTALL_HINT + detail)
 
 
-__all__ = ["INSTALL_HINT", "PdfUnavailable", "html_to_pdf"]
+__all__ = ["INSTALL_HINT", "PdfUnavailable", "cached_chromium_builds", "html_to_pdf"]

@@ -307,7 +307,7 @@ src/impact_vision/
 data/
 ├── raw/                           # IRIS+ Excel file
 ├── processed/                     # JSON catalog cache
-├── dd_checklist.yaml              # 122 DD questions (GIIN/PCV/Seraf/IMP/AFME + 15 sectors)
+├── dd_checklist.yaml              # 131 DD questions (GIIN/PCV/Seraf/IMP/AFME + 16 sectors)
 ├── scoring_config.yaml            # Sector baselines, keyword boosts, risk/opportunity rules
 ├── sdg_keywords.yaml              # SDG keyword mappings for 20+ sectors
 └── sdg/                           # SDG reference data
@@ -331,8 +331,8 @@ impact-vision                       # Start interactive agent session
 
 ## DD Checklist
 
-122 questions across 34 categories sourced from GIIN, PCV, Seraf, IMP, AFME,
-plus sector-specific questions for 15 sectors (fintech, healthcare, agriculture,
+131 questions across 35 categories sourced from GIIN, PCV, Seraf, IMP, AFME,
+plus sector-specific questions for 16 sectors (fintech, healthcare, agriculture, aquaculture,
 energy, education, manufacturing, transport, construction, tourism, retail,
 mining, media, professional services, waste management, ICT).
 Stored in `data/dd_checklist.yaml`. Includes NESTA Standards of Evidence

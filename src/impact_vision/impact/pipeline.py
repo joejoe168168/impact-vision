@@ -63,12 +63,16 @@ class AssessmentBundle:
                                if use_v2 else self.scorecard.recommendation),
             "thesis_gate": self.scorecard.display_status,
             "fund_thesis": {"name": getattr(self.thesis, "name", ""),
-                            "example": bool(getattr(self.thesis, "is_example", False))},
+                            "example": bool(getattr(self.thesis, "is_example", False)),
+                            "path": getattr(self.thesis, "source_path", ""),
+                            "found_via": getattr(self.thesis, "found_via", "")},
             "suggested_conditions": suggest_conditions(v2) if use_v2 else [],
             "exclusions": {"passed": (self.report_data.get("exclusions") or {}).get("passed", True),
                            "failures": [h["label"] for h in (self.report_data.get("exclusions") or {}).get(
                                "failures", [])]},
             "expected_impact": headline(v2),
+            # Opt-in separate track (never part of expected_impact above).
+            "animal_impact": _animal_headline(v2.get("animals")),
             "evidence_quality": (v2.get("evidence_quality") or {}).get("score"),
             "five_d_score": round(fd.overall_score, 2) if fd else None,
             "five_d_grade": fd.overall_grade if fd else None,
@@ -83,7 +87,19 @@ class AssessmentBundle:
             "ai_disclosure": ai_provenance_for_report(self.report_data).disclosure,
             "ai_marking": machine_marking(ai_provenance_for_report(self.report_data)),
             "methodology": self.assessment.methodology,
+            # Things the run did that change how the numbers read (unknown
+            # sector, scoring scope, ...). Shown in the CLI summary and report.
+            "warnings": [w["message"] for w in self.report_data.get("warnings") or []],
         }
+
+
+def _animal_headline(block: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not block:
+        return None
+    return {"unit": block.get("unit"), "results": [
+        {k: r[k] for k in ("animal", "count", "p10", "p50", "p90")} for r in block.get("results") or []],
+        "commitments": [{k: r[k] for k in ("animal", "count")} for r in block.get("commitments") or []],
+        "context": [{k: r[k] for k in ("animal", "count")} for r in block.get("context") or []]}
 
 
 def reflow_pdf_text(text: str) -> str:
@@ -255,6 +271,11 @@ def read_document(path: str | Path) -> str:
     )
 
 
+def run_warning(code: str, message: str) -> dict[str, str]:
+    """One entry of ``report_data['warnings']``: printed in the summary and shown in the report."""
+    return {"code": code, "message": message}
+
+
 def assess_document(
     text: str,
     *,
@@ -270,8 +291,16 @@ def assess_document(
     theme: str = "",
     stage: str = "",
     thesis_path: str | Path | None = None,
+    animal_track: bool | None = None,
 ) -> AssessmentBundle:
     """Run the full no-LLM assessment chain on one document.
+
+    ``animal_track=True`` (or ``IMPACT_VISION_ANIMAL_TRACK=1``) adds a separate
+    animal track to expected impact: unweighted animal counts, results apart
+    from commitments, never added to the people number or used by the gate.
+
+    ``description`` is the company summary shown in reports; scores always read
+    the document itself (minus problem / market / team / ask sections).
 
     ``thesis_path`` is the fund thesis YAML to gate against; without it the
     usual search applies (``IMPACT_VISION_FUND_THESIS``, ``data/fund_thesis.yaml``,
@@ -306,12 +335,26 @@ def assess_document(
     inferred = _extract_company_model(
         text, name or "Company", themes_guess, _detect_sdg_goals(text, []), [], None
     )
+    from impact_vision.tools.impact.common import is_known_sector
+
+    warnings: list[dict[str, str]] = []
+    scoring_sector = sector or inferred.sector
+    if sector and not is_known_sector(sector):
+        # An unknown sector used to fall back to the keyword baselines of every
+        # sector the text mentions (max of all), which inflated 5D and SDG.
+        fallback = inferred.sector if is_known_sector(inferred.sector) else ""
+        warnings.append(run_warning(
+            "unknown_sector",
+            f"Unknown sector '{sector}': the engine has no baseline, SDG relevance, DD set or negative-impact "
+            f"list for it. Scored as '{fallback or 'no sector'}' (inferred from the text) instead. Pass a "
+            "known sector (e.g. agriculture, aquaculture, livestock, energy, fintech) to choose explicitly."))
+        scoring_sector = fallback
 
     iv = ImpactVision()
     assessment = iv.assess_company_text(
         name or inferred.name,
         text=text,
-        sector=sector or inferred.sector,
+        sector=scoring_sector,
         geography=geography or inferred.geography,
         impact_themes=impact_themes if impact_themes is not None else inferred.impact_themes,
     )
@@ -322,7 +365,15 @@ def assess_document(
             company.stage = stage_key  # type: ignore[assignment]
     company.description = description or text[:1000]
     # Scorers read the whole document minus problem/market/team/ask sections.
-    company.assessment_text = scoring_text(text) if not description else ""
+    # A caller's description used to *replace* that text for 5D / SDG /
+    # greenwashing / risks, so a short summary could hide the risk section.
+    # It is now the display summary only.
+    company.assessment_text = scoring_text(text)
+    if description:
+        warnings.append(run_warning(
+            "description_display_only",
+            "A description was passed: it is shown as the company summary, but every score reads the full "
+            "document (a description no longer narrows the scored text)."))
     company.sdg_claims = list(sdg_claims) if sdg_claims is not None else list(inferred.sdg_claims)
     # IDs the document cites explicitly ("PI4060: 45,000") beat mapped values.
     explicit = dict(inferred.reported_metrics)
@@ -341,6 +392,11 @@ def assess_document(
     if thesis_path is not None and not Path(thesis_path).is_file():
         raise FileNotFoundError(f"Fund thesis not found: {thesis_path}")
     thesis = iv.load_thesis(thesis_path)
+    if getattr(thesis, "found_via", "") == "cwd":
+        warnings.append(run_warning(
+            "thesis_from_cwd",
+            f"Fund thesis read from data/fund_thesis.yaml in the working directory ({thesis.source_path}). "
+            "A stray file there changes the thesis gate: pass thesis_path / --thesis to choose explicitly."))
     # Exclusions are screened on the company's own statements (not the problem
     # or market sections): involvement in a mandatory category fails the gate.
     from impact_vision.impact.exclusions import screen_exclusions
@@ -397,6 +453,7 @@ def assess_document(
         # (regex, or llm when a key is configured); no narrative is AI-drafted.
         "ai_usage": {"drafting": "none"},
         "methodology": assessment.methodology,
+        "warnings": warnings,
     }
     from impact_vision.impact.report_templates.decision_report import decision_from_scorecard
 
@@ -429,7 +486,21 @@ def assess_document(
         full_text=text,
         conflicts=consistency.plan_items(conflicts, metric_names),
         geography=company.geography,
+        animal_track=animal_track,
     )
+    ei = report_data["expected_impact"]
+    if ei.get("context_reach") and not ei.get("reach_from_context"):
+        n = len(ei["context_reach"])
+        warnings.append(run_warning(
+            "comparable_reach_excluded",
+            f"{n} reach figure{'s' if n != 1 else ''} under a 'comparable / benchmark evidence' heading "
+            f"{'were' if n != 1 else 'was'} treated as context, not as this company's reach (e.g. "
+            f"“{ei['context_reach'][0]['text'][:120]}”)."))
+    if ei.get("reach_from_context"):
+        warnings.append(run_warning(
+            "reach_from_comparable",
+            "The headline reach comes from a section headed as comparable or benchmark evidence: it is "
+            "another organisation's result, not this company's."))
     # v8 W1.4: enterprise vs investor contribution, on evidence only. The
     # investor half reads the whole text (terms usually sit in "The ask").
     from impact_vision.impact.contribution_split import contribution_split
@@ -682,6 +753,21 @@ def _impact_line(h: dict[str, Any]) -> str:
             f"{h['uncertainty']} uncertainty)")
 
 
+def _animal_lines(a: dict[str, Any] | None) -> list[str]:
+    if not a:
+        return []
+    head = "  Animals (separate track, unweighted; not in the gate):"
+    lines = [head]
+    for r in a.get("results") or []:
+        lines.append(f"    result      {r['count']:,.0f} {r['animal']} → {r['p50']:,.0f} attributable/yr "
+                     f"(P10 {r['p10']:,.0f} – P90 {r['p90']:,.0f})")
+    for r in a.get("commitments") or []:
+        lines.append(f"    commitment  {r['count']:,.0f} {r['animal']} (target, not a result)")
+    for r in a.get("context") or []:
+        lines.append(f"    context     {r['count']:,.0f} {r['animal']} (comparable, industry or modelled; not a result)")
+    return lines if len(lines) > 1 else [head + " none quantified"]
+
+
 def format_summary(bundle: AssessmentBundle) -> str:
     """Plain-text headline for terminals."""
     s = bundle.summary()
@@ -692,15 +778,26 @@ def format_summary(bundle: AssessmentBundle) -> str:
         f"                    {s['recommendation']}",
         *([f"  Expected impact:  {_impact_line(s['expected_impact'])}"] if s.get("expected_impact") else []),
         *([f"  Evidence quality: {s['evidence_quality']}/100"] if s.get("evidence_quality") is not None else []),
+        *_animal_lines(s.get("animal_impact")),
         f"  5D score:         {s['five_d_score']}/5 (grade {s['five_d_grade']}, {s['five_d_evidence']})",
         f"  Top SDGs:         {sdgs}",
         f"  Greenwashing:     {s['greenwashing_risk']:.0f}/100 ({s['greenwashing_class']})",
         f"  DD coverage:      {s['dd_coverage_pct']:.0f}%",
         f"  Evidence:         {s['claims']} claims, {len(s['reported_metrics'])} IRIS+ metrics",
     ]
+    thesis = s.get("fund_thesis") or {}
+    via = {"explicit": "--thesis", "env": "IMPACT_VISION_FUND_THESIS", "cwd": "./data/fund_thesis.yaml in the "
+           "working directory", "repo": "the repository's data/fund_thesis.yaml", "example": "bundled example"}
     if getattr(bundle.thesis, "is_example", False):
         lines.append(f"  Fund thesis:      bundled example ({bundle.thesis.name}). Use --thesis <file> or "
                      "data/fund_thesis.yaml for your own.")
+    elif thesis.get("path"):
+        lines.append(f"  Fund thesis:      {thesis.get('name')} — {thesis['path']} "
+                     f"(via {via.get(thesis.get('found_via', ''), thesis.get('found_via', ''))})")
+    else:
+        lines.append("  Fund thesis:      none found (equal-weight default)")
+    for message in s.get("warnings") or []:
+        lines.append(f"  WARNING:          {message}")
     return "\n".join(lines)
 
 
