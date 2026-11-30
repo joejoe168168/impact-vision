@@ -343,6 +343,10 @@ def map_sdg_alignment(
     target_goals = goals or list(range(1, 18))
     reported_ids = set(company.reported_metrics.keys())
     inferred_sdg = _infer_sdg_from_description(company)
+    from impact_vision.tools.impact.common import normalize_sector
+
+    reach_ids = {str(m).upper() for m in params.get("reach_metrics_need_sector_goal", []) or []}
+    sector_goals = _get_sector_sdg_relevance().get(normalize_sector(company.sector or ""))
     alignments: list[SDGAlignment] = []
     all_known_ids = {m.id for m in store.all_metrics()}
     goal_breadth = {m.id: len(set(m.sdg_goals)) for m in store.all_metrics()}
@@ -353,6 +357,10 @@ def map_sdg_alignment(
             continue
 
         goal_metrics = store.filter_by_sdg(goal_num)
+        # A headcount alone does not tie a known sector to an unrelated goal.
+        goal_reported_ids = reported_ids
+        if sector_goals is not None and goal_num not in sector_goals and goal_num not in company.sdg_claims:
+            goal_reported_ids = reported_ids - reach_ids
         if not goal_metrics:
             relevance = inferred_sdg.get(goal_num, 0)
             if relevance > 0 or goal_num in company.sdg_claims:
@@ -381,7 +389,7 @@ def map_sdg_alignment(
         coverage_set = curated_valid or broad_goal_metric_ids
         scoring_basis = "core_set" if curated_valid else "broad_catalog"
 
-        matched_metric_ids = coverage_set & reported_ids
+        matched_metric_ids = coverage_set & goal_reported_ids
         # Cross-cutting metrics (tagged to many goals, e.g. "Client
         # Individuals: Total") count at reduced weight and cannot on their own
         # establish high confidence for a goal.
@@ -397,7 +405,7 @@ def map_sdg_alignment(
         matched_targets: set[str] = set()
         evidence_chain: list[dict[str, object]] = []
         for m in goal_metrics:
-            if m.id in (broad_goal_metric_ids & reported_ids):
+            if m.id in (broad_goal_metric_ids & goal_reported_ids):
                 goal_targets = [t for t in m.sdg_targets if str(t).startswith(goal_prefix)]
                 matched_targets.update(goal_targets)
                 for tgt in goal_targets or [f"SDG {goal_num}"]:

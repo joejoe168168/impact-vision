@@ -99,7 +99,9 @@ _CO2_RE = re.compile(_NUM + r"\s*(?:t|tonnes|tons|metric tons)\b\s*(?:of\s+)?(?:
 _CO2_UNIT_RE = re.compile(_NUM + r"\s*(?:tco2e?|tco₂e?)\b", re.I)
 _AVOID_WORDS = re.compile(r"avoid|reduc|sav|cut|replac|displac|abat|lower|offset|减排|減排", re.I)
 _TARGET_WORDS = re.compile(
-    r"\b(target|aim|plan|goal|will|by 20\d\d|next (?:three|two|five|\d+) years|over the next)\b|目標|目标|未來|未来",
+    r"\b(targets?|targeting|aim|plan|(?:aims|aiming|plans|planned|planning)\s+to|goals?|will|by 20\d\d|"
+    r"by (?:the end of )?(?:year|month|phase) \d+|by (?:Y|FY|M)\d{1,2}|next (?:three|two|five|\d+) years|over the next)\b"
+    r"|目標|目标|未來|未来",
     re.I)
 # A purpose clause is a goal, not a result: "USD 10m to reach 1 million students".
 _GOAL_BEFORE = re.compile(

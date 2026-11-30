@@ -102,8 +102,16 @@ _EVIDENCE_SIGNALS: tuple[tuple[str, re.Pattern[str]], ...] = (
 _SENTENCE_END = re.compile(r"(?<!\d)[.!?](?=\s|$)|(?<=\d)\.(?=\s|$)|[。！？]|\n")
 
 
+# Forward-looking wording: a sentence with it states a target, never a result.
+# Inflections count ("the programme targets 2,700 households", "aims to", "plans
+# to"): with bare "target" only, a target sentence was mapped to a *reported*
+# IRIS+ value. "targeted" is left out on purpose ("targeted 500, reached 300"), and
+# "plans" / "aims" only count before "to" ("insurance plans", "family planning").
 _FORWARD_RE = re.compile(
-    r"\b(?:we\s+)?(?:target|aim|plan|intend|commit(?:ted)?\s+to|over\s+the\s+next|by\s+20[3-9]\d)\b",
+    r"\b(?:we\s+)?(?:target(?:s|ing)?|aim|plan|intend(?:s|ed)?|"
+    r"(?:aims|aiming|plans|planned|planning|intends|intending)\s+to|"
+    r"commit(?:s|ted)?\s+to|over\s+the\s+next|by\s+20[3-9]\d|"
+    r"by\s+(?:the\s+end\s+of\s+)?(?:year|month|phase)\s+\d+|by\s+(?:Y|FY|M)\d{1,2}|within\s+(?:\d+|one|two|three|four|five|ten)\s+years?)\b",
     re.IGNORECASE,
 )
 
