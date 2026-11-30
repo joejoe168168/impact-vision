@@ -104,9 +104,79 @@ def scoring_text(text: str) -> str:
     return result if len(result) >= 0.25 * len((text or "").strip()) else (text or "")
 
 
+# Headings that say the section is someone else's evidence (an industry study,
+# a comparable programme, a benchmark), not this company's results. Its figures
+# are context: not the company's reach and not the company's own targets.
+COMPARABLE_HEADING = re.compile(
+    r"comparabl|benchmark|peer\s+(?:programmes?|programs?|companies|projects)|"
+    r"not\s+(?:the\s+)?results?\s+of\s+(?:this|the|our)\s+(?:programme|program|company|business|project|fund)|"
+    r"industry\s+evidence|external\s+evidence|literature|evidence\s+from\s+(?:others|elsewhere)|"
+    r"third[\s-]party\s+(?:evidence|programmes?|programs?)|other\s+(?:programmes?|programs?|organisations?|organizations?)",
+    re.IGNORECASE,
+)
+# Headings whose sentences are the company's own forward targets.
+TARGET_HEADING = re.compile(r"\b(?:targets?|goals?|objectives?|kpis?|commitments?)\b|目標|目标", re.IGNORECASE)
+
+_MD_ANY = re.compile(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
+
+
+class SectionLocator:
+    """Which headings a sentence sits under.
+
+    Markdown headings are read at any length and keep their nesting (a ``###``
+    under a ``#`` keeps both); other detected headings (short title lines,
+    "Label:" lines) sit below the last markdown heading.
+    """
+
+    def __init__(self, text: str) -> None:
+        self._text = text or ""
+        self._lower = self._text.lower()
+        self._marks: list[tuple[int, tuple[str, ...]]] = []
+        stack: list[tuple[int, str]] = []
+        offset = 0
+        previous_blank = True
+        for line in self._text.splitlines(keepends=True):
+            md = _MD_ANY.match(line.rstrip("\n"))
+            plain = None if md else _heading(line.rstrip("\n"), after_blank=previous_blank)
+            if md or plain:
+                level = len(md.group(1)) if md else 7
+                title = (md.group(2) if md else plain or "").strip()
+                stack = [(lvl, h) for lvl, h in stack if lvl < level] + [(level, title)]
+                self._marks.append((offset, tuple(h for _, h in stack)))
+            previous_blank = not line.strip()
+            offset += len(line)
+
+    def trail(self, sentence: str) -> tuple[str, ...]:
+        """Headings above *sentence* (outermost first); () when not found."""
+        key = re.sub(r"\s+", " ", (sentence or "").strip(" -•*|\t").lower())[:50]
+        if not key:
+            return ()
+        idx = self._lower.find(key)
+        if idx < 0:
+            idx = self._lower.find(key[:30])  # reflowed or table-converted text
+            if idx < 0:
+                return ()
+        current: tuple[str, ...] = ()
+        for pos, trail in self._marks:
+            if pos > idx:
+                break
+            current = trail
+        return current
+
+    def is_comparable(self, sentence: str, pattern: re.Pattern[str] | None = None) -> bool:
+        """True when a heading above *sentence* marks it as others' evidence."""
+        pat = pattern or COMPARABLE_HEADING
+        return any(pat.search(h) for h in self.trail(sentence))
+
+    def in_targets(self, sentence: str) -> bool:
+        trail = self.trail(sentence)
+        return bool(trail) and bool(TARGET_HEADING.search(trail[-1]))
+
+
 def company_text(company: object) -> str:
     """What the scorers read: the sectioned document when known, else the description."""
     return getattr(company, "assessment_text", "") or getattr(company, "description", "") or ""
 
 
-__all__ = ["CONTEXT_ROLES", "Section", "company_text", "scoring_text", "split_sections"]
+__all__ = ["COMPARABLE_HEADING", "CONTEXT_ROLES", "TARGET_HEADING", "Section", "SectionLocator", "company_text",
+           "scoring_text", "split_sections"]

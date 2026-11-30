@@ -453,6 +453,19 @@ def assess_document(
         conflicts=consistency.plan_items(conflicts, metric_names),
         geography=company.geography,
     )
+    ei = report_data["expected_impact"]
+    if ei.get("context_reach") and not ei.get("reach_from_context"):
+        n = len(ei["context_reach"])
+        warnings.append(run_warning(
+            "comparable_reach_excluded",
+            f"{n} reach figure{'s' if n != 1 else ''} under a 'comparable / benchmark evidence' heading "
+            f"{'were' if n != 1 else 'was'} treated as context, not as this company's reach (e.g. "
+            f"“{ei['context_reach'][0]['text'][:120]}”)."))
+    if ei.get("reach_from_context"):
+        warnings.append(run_warning(
+            "reach_from_comparable",
+            "The headline reach comes from a section headed as comparable or benchmark evidence: it is "
+            "another organisation's result, not this company's."))
     # v8 W1.4: enterprise vs investor contribution, on evidence only. The
     # investor half reads the whole text (terms usually sit in "The ask").
     from impact_vision.impact.contribution_split import contribution_split

@@ -130,6 +130,25 @@ conditions:
     core_metrics: {type: reporting, timing: "in each annual report"}
     back_figures: {type: reporting, timing: "in each annual report"}
 
+# Whose figure is it? (methodology 2.3.0)
+# A sentence under a heading that marks it as someone else's evidence ("Evidence
+# from comparable programmes", "Benchmark cluster", "... not results of this
+# programme"; text_sections.COMPARABLE_HEADING) is context: it is not the
+# company's reach and not its own target. Depth of change may still come from
+# it (an external effect size is a prior), and the basis line says so.
+# Set exclude_from_reach: false to keep the old behaviour; the report still
+# warns when the headline reach comes from such a section.
+comparable_evidence:
+  exclude_from_reach: true
+  exclude_from_targets: true
+# A stated target becomes a draft covenant only when it is the company's own and
+# forward-looking: a past fact ("by 2022 it had sold 15k t") or a statement a
+# named third party made ("Shexian county reported that its base will supply
+# ...") is set aside, with the reason, in `targets_set_aside`.
+stated_targets:
+  exclude_past_facts: true
+  exclude_third_party: true
+
 # Two figures for the same metric are reported as a conflict when they differ
 # by more than this share of the larger one (and are not for different years).
 consistency:

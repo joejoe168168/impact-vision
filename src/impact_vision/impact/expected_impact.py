@@ -173,6 +173,7 @@ class Figure:
     raw_value: float | None = None   # the figure as stated, when the calculation capped it
     effect_size: float | None = None  # standard deviations as stated ("0.21 SD"); value is the converted depth
     doubt: bool = False        # failed a plausibility check: its range is widened
+    context: bool = False      # under a "comparable / benchmark evidence" heading: someone else's figure
 
 
 @dataclass
@@ -185,6 +186,9 @@ class OutcomeInputs:
     targets: list[str] = field(default_factory=list)
     sector: str = ""
     other_reach: list[Figure] = field(default_factory=list)  # largest figure for each other noun
+    # 2.3.0: figures and targets that are not the company's own, kept visible with the reason.
+    context_reach: list[Figure] = field(default_factory=list)
+    targets_set_aside: list[dict[str, str]] = field(default_factory=list)
 
 
 def _claim_fields(claim: Any) -> tuple[str, int, bool, str]:
@@ -212,8 +216,57 @@ def _sentence_level(sentence: str) -> tuple[int, bool]:
     return level, bool(signals & {"third_party_verified", "audited", "certified"})
 
 
+# --- whose target is it? (2.3.0) -------------------------------------------
+_PAST_VERB = re.compile(
+    r"\b(?:had|has\s+been|have\s+been|was|were|did|sold|reached|achieved|converted|completed|delivered|"
+    r"served|grew|rose|fell|launched|reported\s+(?:that\s+)?\w+\s+had)\b", re.I)
+_FUTURE_MARK = re.compile(
+    r"\b(?:will|shall|targets?|targeting|aims?\s+to|plans?\s+to|intends?\s+to|goals?|commit(?:s|ted)?\s+to|"
+    r"over\s+the\s+next|by\s+(?:the\s+end\s+of\s+)?(?:year|month|phase)\s+\d|by\s+(?:Y|FY|M)\d)", re.I)
+_BY_YEAR = re.compile(r"\b(?:by|in|as\s+of|since)\s+(?:early\s+|mid[- ]?|late\s+|end[- ]of\s+)?((?:19|20)\d{2})\b", re.I)
+_REPORTED_BY = re.compile(
+    r"^(?P<subject>.{0,100}?)\b(?:reported|reports|announced|announces|said|says|stated|states|claimed|claims|"
+    r"forecasts?|projected|projects)\b(?:\s+that)?", re.I)
+_LEADING_ACTOR = re.compile(
+    r"^\s*(?P<subject>(?:[A-Z][\w&.'’-]*,?\s+){1,5}?)(?:will|plans?\s+to|aims?\s+to|targets?|expects?\s+to|"
+    r"intends?\s+to)\b")
+_OWN_SUBJECT = re.compile(
+    r"\b(?:we|our|us|it|its|the\s+(?:company|programme|program|platform|fund|business|enterprise|project|team|"
+    r"investee|start-?up|venture))\b", re.I)
+_NOT_AN_ACTOR = {"by", "in", "over", "within", "the", "this", "our", "we", "it", "each", "a", "an", "at", "from",
+                 "under", "with", "for", "to", "after", "before", "during", "year", "phase", "if", "once", "when"}
+
+
+def _not_own_target(text: str, *, comparable: bool, company_name: str = "") -> str:
+    """Why *text* is not the company's own forward target ("" when it is)."""
+    cfg = params().get("stated_targets") or {}
+    cmp_cfg = params().get("comparable_evidence") or {}
+    if comparable and cmp_cfg.get("exclude_from_targets", True):
+        return "comparable evidence"
+    if cfg.get("exclude_past_facts", True) and not _FUTURE_MARK.search(text):
+        import datetime
+
+        this_year = datetime.date.today().year
+        if _PAST_VERB.search(text) or any(int(y) < this_year for y in _BY_YEAR.findall(text)):
+            return "past fact"
+    if cfg.get("exclude_third_party", True):
+        name = (company_name or "").strip().lower()
+        for pattern in (_REPORTED_BY, _LEADING_ACTOR):
+            m = pattern.search(text)
+            if not m:
+                continue
+            subject = m.group("subject").strip(" ,:;-–—*|")
+            first = subject.split()[0].lower().strip(",") if subject.split() else ""
+            if not subject or first in _NOT_AN_ACTOR or _OWN_SUBJECT.search(subject):
+                continue
+            if name and name in subject.lower():
+                continue
+            return "third party"
+    return ""
+
+
 def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str = "",
-                  full_text: str = "") -> OutcomeInputs:
+                  full_text: str = "", company_name: str = "") -> OutcomeInputs:
     """Pick the company's headline reach, depth of change and tCO2e from its claims.
 
     Only sentences that survive problem/market filtering count (so "25 million
@@ -244,11 +297,25 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
         level, verified = _sentence_level(sentence)
         rows.append((sentence, level, verified, ""))
 
+    from impact_vision.impact.text_sections import SectionLocator
+
+    locator = SectionLocator(full_text or scoring_text)
+    exclude_context_reach = bool((params().get("comparable_evidence") or {}).get("exclude_from_reach", True))
+
+    def add_target(sentence: str, comparable: bool) -> None:
+        reason = _not_own_target(sentence, comparable=comparable, company_name=company_name)
+        if reason:
+            if all(t["text"] != sentence for t in out.targets_set_aside):
+                out.targets_set_aside.append({"text": sentence, "reason": reason})
+        elif sentence not in out.targets:
+            out.targets.append(sentence)
+
     by_noun: dict[str, Figure] = {}
     for text, level, verified, category in rows:
+        comparable = locator.is_comparable(text)
         is_target = category == "commitment" or bool(_TARGET_WORDS.search(text))
         if is_target:
-            out.targets.append(text)
+            add_target(text, comparable)
             continue
         for match in list(_PEOPLE_RE.finditer(text)) + list(_PEOPLE_ZH.finditer(text)):
             groups = match.groups()
@@ -259,14 +326,18 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
             if value < 5:
                 continue
             if _GOAL_BEFORE.search(text[:match.start()]):
-                if text not in out.targets:
-                    out.targets.append(text)  # what the money is meant to achieve, not what was achieved
+                add_target(text, comparable)  # what the money is meant to achieve, not what was achieved
                 continue
             if _NOT_SERVED.search(text[match.end():match.end() + 24]) or _NOT_SERVED.search(
                     text[max(0, match.start() - 24):match.start()]):
                 continue  # accounts and traffic are not people served
+            if comparable:
+                # Someone else's result (a comparable programme): context, not this company's reach.
+                out.context_reach.append(Figure(value, text, level, verified, noun, context=True))
+                if exclude_context_reach:
+                    continue
             if noun not in by_noun or value > by_noun[noun].value:
-                by_noun[noun] = Figure(value, text, level, verified, noun)
+                by_noun[noun] = Figure(value, text, level, verified, noun, context=comparable)
         depth_val = None
         for pattern in _DEPTH_RE:
             m = pattern.search(text)
@@ -285,12 +356,15 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
             stated, depth_val = depth_val, min(depth_val, 1.0)
             better = out.depth is None or (level, depth_val) > (out.depth.level, out.depth.value)
             if better:
-                out.depth = Figure(depth_val, text, level, verified, raw_value=stated, effect_size=effect)
+                out.depth = Figure(depth_val, text, level, verified, raw_value=stated, effect_size=effect,
+                                   context=comparable)
         for pattern in (_CO2_RE, _CO2_UNIT_RE):
             for m in pattern.finditer(text):
                 if not _AVOID_WORDS.search(text) or re.search(r"\bper\s+(?:kg|unit|item)", text, re.I):
                     continue
                 value = _number(m.group(1), m.group(2))
+                if comparable and exclude_context_reach:
+                    continue  # another organisation's tonnes
                 if out.tco2e_per_year is None or value > out.tco2e_per_year.value:
                     out.tco2e_per_year = Figure(value, text, level, verified, "tCO2e",
                                                 cumulative=bool(_CUMULATIVE.search(text)))
@@ -299,6 +373,8 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
         generic = {str(n).lower() for n in (params().get("reach_noun_priority") or {}).get("generic", [])}
         ordered = sorted(by_noun.values(), key=lambda f: (f.noun in generic, -f.value))
         out.reach, out.other_reach = ordered[0], ordered[1:]
+    # The company's own targets first: sentences under a "Targets" / "Goals" heading.
+    out.targets.sort(key=lambda t: not locator.in_targets(t))
     out.ask_usd, out.ask_text = _ask(full_text or scoring_text)
     return out
 
@@ -370,6 +446,8 @@ def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool) -> list[Fact
         f"{primary.value:,.0f} {who} reported (NESTA {primary.level}" + (", verified" if primary.verified else "") + ")",
         why_key="why_reported_verified" if primary.verified else "why_reported",
         why_args={"n": f"{primary.value:,.0f}", "who": who, "level": primary.level})]
+    if primary.context:
+        factors[0].why += " — from a comparable-evidence section, not this company's own result"
     if not climate and inp.other_reach:
         # C5b: the figures for other stakeholders stay visible on the basis line; they do not change the score.
         also = [{"n": f"{f.value:,.0f}", "who": stakeholder_label(f.noun)} for f in inp.other_reach[:3]]
@@ -381,7 +459,9 @@ def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool) -> list[Fact
                                   (f"{inp.depth.value:.0%} change, converted from an effect size of "
                                    f"{inp.depth.effect_size:g} SD (NESTA {inp.depth.level})"
                                    if inp.depth.effect_size is not None else
-                                   f"{inp.depth.value:.0%} change reported (NESTA {inp.depth.level})"), cap=1.0,
+                                   f"{inp.depth.value:.0%} change reported (NESTA {inp.depth.level})")
+                                  + (" — from comparable evidence, not this company's result"
+                                     if inp.depth.context else ""), cap=1.0,
                                   why_key="why_depth", why_args={"pct": f"{inp.depth.value:.0%}",
                                                                  "level": inp.depth.level}))
         else:
@@ -499,7 +579,7 @@ def assess_expected_impact(
     a disputed figure is in doubt.
     """
     claims = list(claims)
-    inp = read_outcomes(claims, scoring_text, sector=sector, full_text=full_text)
+    inp = read_outcomes(claims, scoring_text, sector=sector, full_text=full_text, company_name=company_name)
     from impact_vision.impact.consistency import plausibility_flags, plausibility_plan_items
 
     flags = plausibility_flags(inp, geography)
@@ -534,6 +614,10 @@ def assess_expected_impact(
         "evidence_quality": eq,
         "data_completeness_pct": data_completeness_pct,
         "targets": inp.targets[:5],
+        "targets_set_aside": inp.targets_set_aside[:5],
+        "context_reach": [{"value": f.value, "stakeholder": stakeholder_label(f.noun), "text": f.text.strip()}
+                          for f in inp.context_reach[:5]],
+        "reach_from_context": bool(inp.reach is not None and inp.reach.context),
         "ask": {"usd": inp.ask_usd, "text": inp.ask_text} if inp.ask_usd else None,
         "evidence_plan": plan,
         "plausibility": flags,
@@ -637,7 +721,9 @@ def suggest_conditions(block: dict[str, Any] | None) -> list[dict[str, str]]:
             out.append({"type": rule["type"], "timing": rule["timing"], "text": item["action"],
                         "basis": item.get("why", ""), "source": "evidence plan"})
     target_rule = kinds.get("stated_target")
-    stated = (block.get("targets") or [])[: int(cfg.get("max_stated_targets", 2))] if target_rule else []
+    # Only a quantified target can be reported against ("targets lagging provinces" is a strategy).
+    quantified = [t for t in block.get("targets") or [] if re.search(r"\d", t)]
+    stated = quantified[: int(cfg.get("max_stated_targets", 2))] if target_rule else []
     for sentence in stated:
         assert target_rule is not None
         out.append({"type": target_rule["type"], "timing": target_rule["timing"],
