@@ -14,9 +14,17 @@
 #
 # Every number below is a documented assumption, labelled "illustrative" until
 # the expert calibration study (roadmap W2.6) replaces it.
-version: "2.2.0"
-effective: "2026-11-10"
-as_of: "2026-11-10"
+version: "2.3.0"
+effective: "2026-11-30"
+as_of: "2026-11-30"
+# 2.3.0 (2026-11-30, aquaculture / animal-welfare patches): whose figure is it?
+#   Target sentences ("the programme targets 2,700 households", "by Y3") are never
+#   reach or reported metrics; figures under a comparable / benchmark-evidence
+#   heading are context, not the company's reach (`comparable_evidence`); past
+#   facts and third parties' statements are not the company's targets
+#   (`stated_targets`); only quantified targets become draft covenants;
+#   `duration_years.aquaculture`; Chinese 养殖户 / 渔民 / 户 / 吨二氧化碳当量; the
+#   opt-in, separate `animal_outcomes` track (off by default: no score moves).
 # 2.2.0 (2026-11-10, release 0.20.0): the IC gate can say "ready" (C8). Core-metric
 #   completeness left `gate.ready` (it is disclosure, not evidence) and is a note on
 #   a ready verdict plus a reporting item; two evidence conditions replaced it:

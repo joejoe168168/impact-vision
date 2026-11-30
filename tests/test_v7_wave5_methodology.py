@@ -14,7 +14,7 @@ def test_methodology_stamp_on_models_and_outputs() -> None:
     from impact_vision.impact.report_templates.decision_report import render_decision_report
 
     stamp = methodology_stamp()
-    assert stamp["methodology_version"] == "1.2.0" and len(stamp["config_hash"]) == 12
+    assert stamp["methodology_version"] == "1.3.0" and len(stamp["config_hash"]) == 12
     bundle = assess_file(sample_deck_path("solar"))
     assert bundle.assessment.methodology == stamp
     assert bundle.assessment.five_dimensions.methodology == stamp
@@ -26,7 +26,7 @@ def test_methodology_stamp_on_models_and_outputs() -> None:
     assert json.loads(to_json(data))["methodology"] == stamp
     assert stamp["config_hash"] in to_csv(data)
     summary = {r[0].value: r[1].value for r in build_workbook(data)["Summary"].iter_rows(min_row=4)}
-    assert summary["Methodology version"] == "1.2.0"
+    assert summary["Methodology version"] == "1.3.0"
 
 
 def test_appendix_is_generated_from_yaml(tmp_path, monkeypatch) -> None:
@@ -70,7 +70,7 @@ def test_stamp_names_the_methodology_behind_the_verdict(monkeypatch) -> None:
     v2 = expected_impact.params()["version"]
     assert stamp["expected_impact_version"] == v2
     label = methodology.stamp_text(stamp)
-    assert f"v{v2} (expected impact, IC gate)" in label and "v1.2.0 (5D, SDG, greenwashing)" in label
+    assert f"v{v2} (expected impact, IC gate)" in label and "v1.3.0 (5D, SDG, greenwashing)" in label
 
     bundle = assess_file(sample_deck_path("solar"))
     assert label in render_decision_report(bundle.report_data)
@@ -80,7 +80,7 @@ def test_stamp_names_the_methodology_behind_the_verdict(monkeypatch) -> None:
     # With methodology 1 forced, expected impact does not drive the verdict and is not on the stamp.
     monkeypatch.setenv("IMPACT_VISION_METHODOLOGY_VERSION", "1")
     assert "expected_impact_version" not in methodology.methodology_stamp()
-    assert methodology.stamp_text() == f"Methodology v1.2.0 · config {stamp['config_hash']}"
+    assert methodology.stamp_text() == f"Methodology v1.3.0 · config {stamp['config_hash']}"
 
 
 def test_config_hash_moves_with_every_file_that_can_change_a_score(tmp_path, monkeypatch) -> None:

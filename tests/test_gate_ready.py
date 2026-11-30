@@ -45,15 +45,19 @@ def test_core_metrics_do_not_make_weak_evidence_ready():
 
 
 def test_gate_change_ships_as_methodology_2_2_0():
-    """TECH_SPEC rule 5: a scoring change bumps the methodology version, with a dated comment."""
+    """TECH_SPEC rule 5: a scoring change bumps the methodology version, with a dated comment.
+
+    2.2.0 moved the gate; 2.3.0 (whose figure is it?) followed, each with its own dated comment.
+    """
     from impact_vision.impact import expected_impact
     from impact_vision.impact._paths import data_path
     from impact_vision.impact.methodology import methodology_stamp, stamp_text
 
     p = expected_impact.params()
-    assert p["version"] == "2.2.0" and p["effective"] == p["as_of"] == "2026-11-10"
+    assert p["version"] == "2.3.0" and p["effective"] == p["as_of"] == "2026-11-30"
     assert "min_data_completeness" not in p["gate"]["ready"]
-    assert "# 2.2.0 (2026-11-10" in data_path("methodology", "v2.yaml").read_text(encoding="utf-8")
+    v2_text = data_path("methodology", "v2.yaml").read_text(encoding="utf-8")
+    assert "# 2.2.0 (2026-11-10" in v2_text and "# 2.3.0 (2026-11-30" in v2_text
     stamp = methodology_stamp()
-    assert stamp["expected_impact_version"] == "2.2.0"
-    assert "v2.2.0 (expected impact, IC gate)" in stamp_text(stamp)
+    assert stamp["expected_impact_version"] == "2.3.0"
+    assert "v2.3.0 (expected impact, IC gate)" in stamp_text(stamp)
