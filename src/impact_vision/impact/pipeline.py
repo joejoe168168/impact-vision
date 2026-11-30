@@ -63,7 +63,9 @@ class AssessmentBundle:
                                if use_v2 else self.scorecard.recommendation),
             "thesis_gate": self.scorecard.display_status,
             "fund_thesis": {"name": getattr(self.thesis, "name", ""),
-                            "example": bool(getattr(self.thesis, "is_example", False))},
+                            "example": bool(getattr(self.thesis, "is_example", False)),
+                            "path": getattr(self.thesis, "source_path", ""),
+                            "found_via": getattr(self.thesis, "found_via", "")},
             "suggested_conditions": suggest_conditions(v2) if use_v2 else [],
             "exclusions": {"passed": (self.report_data.get("exclusions") or {}).get("passed", True),
                            "failures": [h["label"] for h in (self.report_data.get("exclusions") or {}).get(
@@ -374,6 +376,11 @@ def assess_document(
     if thesis_path is not None and not Path(thesis_path).is_file():
         raise FileNotFoundError(f"Fund thesis not found: {thesis_path}")
     thesis = iv.load_thesis(thesis_path)
+    if getattr(thesis, "found_via", "") == "cwd":
+        warnings.append(run_warning(
+            "thesis_from_cwd",
+            f"Fund thesis read from data/fund_thesis.yaml in the working directory ({thesis.source_path}). "
+            "A stray file there changes the thesis gate: pass thesis_path / --thesis to choose explicitly."))
     # Exclusions are screened on the company's own statements (not the problem
     # or market sections): involvement in a mandatory category fails the gate.
     from impact_vision.impact.exclusions import screen_exclusions
@@ -745,9 +752,17 @@ def format_summary(bundle: AssessmentBundle) -> str:
         f"  DD coverage:      {s['dd_coverage_pct']:.0f}%",
         f"  Evidence:         {s['claims']} claims, {len(s['reported_metrics'])} IRIS+ metrics",
     ]
+    thesis = s.get("fund_thesis") or {}
+    via = {"explicit": "--thesis", "env": "IMPACT_VISION_FUND_THESIS", "cwd": "./data/fund_thesis.yaml in the "
+           "working directory", "repo": "the repository's data/fund_thesis.yaml", "example": "bundled example"}
     if getattr(bundle.thesis, "is_example", False):
         lines.append(f"  Fund thesis:      bundled example ({bundle.thesis.name}). Use --thesis <file> or "
                      "data/fund_thesis.yaml for your own.")
+    elif thesis.get("path"):
+        lines.append(f"  Fund thesis:      {thesis.get('name')} — {thesis['path']} "
+                     f"(via {via.get(thesis.get('found_via', ''), thesis.get('found_via', ''))})")
+    else:
+        lines.append("  Fund thesis:      none found (equal-weight default)")
     for message in s.get("warnings") or []:
         lines.append(f"  WARNING:          {message}")
     return "\n".join(lines)
