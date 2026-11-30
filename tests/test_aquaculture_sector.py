@@ -74,3 +74,33 @@ def test_unknown_sector_warns_and_uses_inferred_sector():
     # No silent inflation: never above the score of the sector the text describes.
     assert unknown.assessment.five_dimensions.overall_score <= known.assessment.five_dimensions.overall_score + 0.2
     assert unknown.company.sector in {"agriculture", "livestock", ""}
+
+
+def test_fish_words_reach_sdg_14():
+    from impact_vision.impact.models import Company
+    from impact_vision.impact.sdg_mapper import _infer_sdg_from_description
+
+    for sector in ("", "livestock", "aquaculture"):
+        company = Company(name="F", sector=sector, description=(
+            "We replace live bait fish with pellet feed on freshwater fish farms, cutting fishmeal from "
+            "wild forage fish and antibiotic use across our supplier ponds in two provinces."))
+        inferred = _infer_sdg_from_description(company)
+        assert inferred.get(14, 0) >= 0.5, (sector, inferred)
+        assert inferred.get(3, 0) >= 0.5, (sector, inferred)
+
+
+def test_chinese_fish_words_reach_sdg_14():
+    from impact_vision.impact.models import Company
+    from impact_vision.impact.sdg_mapper import _infer_sdg_from_description
+
+    company = Company(name="F", description="我们为水产养殖户提供配合饲料，减少饵料鱼和抗生素的使用，并处理尾水后再排放。")
+    inferred = _infer_sdg_from_description(company)
+    assert inferred.get(14, 0) >= 0.5 and inferred.get(3, 0) >= 0.5 and inferred.get(6, 0) >= 0.5
+
+
+def test_aquaculture_themes_are_appended_after_existing_ones():
+    from impact_vision.tools.impact.pitch_deck_analyze_tool import _detect_themes
+
+    themes = _detect_themes("Our health clinics serve farmers. We also run an aquaculture unit that cuts fishmeal.")
+    assert themes[0] == "Health"  # the first theme picks the 5D reference set: unchanged
+    assert "Marine Resources Conservation & Management" in themes

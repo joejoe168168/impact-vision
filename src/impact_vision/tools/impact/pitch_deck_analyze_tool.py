@@ -39,7 +39,6 @@ SECTOR_THEME_MAP = {
     "agricultural": ["Smallholder Agriculture", "Food Security"],
     "smallholder": ["Smallholder Agriculture"],
     "livestock": ["Smallholder Agriculture", "Food Security"],
-    "aquaculture": ["Smallholder Agriculture", "Food Security"],
     "biogas": ["Renewable Energy"],
     "water": ["Water", "Sustainable Water Management"],
     # "housing" alone matched pig pens ("slatted housing", "group-housing").
@@ -47,6 +46,11 @@ SECTOR_THEME_MAP = {
     "social housing": ["Affordable Housing"],
     "climate": ["Climate Mitigation", "Climate Adaptation"],
     "emissions": ["Climate Mitigation"],
+    # Aquaculture / fisheries (IRIS+ theme names). Appended last so the first
+    # theme, which picks the 5D reference set, does not change for other decks.
+    "aquaculture": ["Food Security", "Marine Resources Conservation & Management"],
+    "fisheries": ["Marine Resources Conservation & Management"],
+    "fishmeal": ["Marine Resources Conservation & Management"],
 }
 
 

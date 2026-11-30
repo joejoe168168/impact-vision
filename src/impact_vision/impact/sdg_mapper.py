@@ -78,6 +78,12 @@ _DEFAULTS_KEYWORD_SDG: dict[str, list[tuple[int, float]]] = {
     "pig": [(2, 0.5), (12, 0.4)],
     "livestock": [(2, 0.6), (12, 0.5), (13, 0.4)],
     "poultry": [(2, 0.5)],
+    "fish": [(2, 0.5), (14, 0.4)],
+    "aquaculture": [(2, 0.6), (14, 0.5), (12, 0.3)],
+    "fisheries": [(14, 0.7), (2, 0.4)],
+    "fishmeal": [(14, 0.6), (12, 0.4)],
+    "bait fish": [(14, 0.4), (12, 0.3)],
+    "antibiotic": [(3, 0.6)],
 }
 
 _sdg_config_cache: dict | None = None

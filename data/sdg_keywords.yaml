@@ -93,3 +93,22 @@ keyword_sdg_map:
   pig: [[2, 0.5], [12, 0.4]]
   livestock: [[2, 0.6], [12, 0.5], [13, 0.4]]
   poultry: [[2, 0.5]]
+  # Aquaculture and fisheries (methodology 1.3.0). SDG 14 covers wild-fish
+  # inputs (14.4 overfishing: fishmeal, fish oil, forage fish), nutrient
+  # pollution reaching the sea (14.1) and fisheries / aquaculture livelihoods
+  # (14.7, 14.b). Freshwater fish alone is a weaker link than fishmeal, hence
+  # the lower weights. Animal welfare has no SDG: it is not mapped here.
+  fish: [[2, 0.5], [14, 0.4]]
+  aquaculture: [[2, 0.6], [14, 0.5], [12, 0.3]]
+  fishery: [[14, 0.7], [2, 0.4]]
+  fisheries: [[14, 0.7], [2, 0.4]]
+  fishmeal: [[14, 0.6], [12, 0.4]]
+  fish meal: [[14, 0.6], [12, 0.4]]
+  fish oil: [[14, 0.6], [12, 0.3]]
+  forage fish: [[14, 0.6]]
+  bait fish: [[14, 0.4], [12, 0.3]]
+  seafood: [[2, 0.4], [14, 0.5]]
+  shrimp: [[2, 0.4], [14, 0.4]]
+  antibiotic: [[3, 0.6]]
+  antimicrobial: [[3, 0.6]]
+  effluent: [[6, 0.5], [14, 0.3]]
