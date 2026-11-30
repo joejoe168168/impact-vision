@@ -117,6 +117,13 @@
   {% endfor %}
   {% else %}<p class="muted">{{ t('impact_none') }}</p>{% endif %}
   {% if impact.targets %}<h4>{{ t('impact_targets') }}</h4><ul class="small">{% for x in impact.targets[:3] %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if impact.animals %}
+  <h4>{{ t('animals_title') }}</h4>
+  <p class="small muted">{{ t('animals_lede') }}</p>
+  <table class="small factors"><caption class="sr-only">{{ t('animals_title') }}</caption>
+    <tbody>{% for a in impact.animals %}<tr><th scope="row">{{ t('animals_' ~ a.kind) }}</th><td class="num">{{ a.count }}</td><td>{{ a.animal }}{% if a.range %} · {{ a.range }}{% endif %}</td><td class="muted">{{ a.source }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
 </section>
 
 {% elif section == 'glance' %}

@@ -168,6 +168,14 @@ class SectionLocator:
         pat = pattern or COMPARABLE_HEADING
         return any(pat.search(h) for h in self.trail(sentence))
 
+    def in_context_role(self, sentence: str) -> bool:
+        """True when any heading above *sentence* is a problem / market / team / ask heading.
+
+        Unlike :func:`scoring_text` (flat sections), this follows nesting: a
+        "### 2.2 Scale" under "## 2. The problem" is problem context too.
+        """
+        return any(_role_for(h) in CONTEXT_ROLES for h in self.trail(sentence))
+
     def in_targets(self, sentence: str) -> bool:
         trail = self.trail(sentence)
         return bool(trail) and bool(TARGET_HEADING.search(trail[-1]))

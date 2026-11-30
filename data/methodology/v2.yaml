@@ -141,6 +141,20 @@ conditions:
 comparable_evidence:
   exclude_from_reach: true
   exclude_from_targets: true
+# Animals (methodology 2.3.0, opt-in). Counts of animals affected ("2 million
+# fish", "0.4 to 10 billion bait fish") read like people reach, as a SEPARATE
+# track: never added to the people number, never the headline, never in the
+# gate. Results, commitments (targets) and comparable-programme context are kept
+# apart. The unit is an unweighted count per year: welfare depth (how much each
+# animal's life changes, and for how long) is not modelled, so different species
+# and harms are not comparable. `welfare_weight` is a placeholder for a future
+# species x harm weight (e.g. welfare-adjusted hours); null = unweighted.
+# Turn on per run with assess_document(animal_track=True) or
+# IMPACT_VISION_ANIMAL_TRACK=1.
+animal_outcomes:
+  enabled: false
+  welfare_weight: null
+  max_rows: 3
 # A stated target becomes a draft covenant only when it is the company's own and
 # forward-looking: a past fact ("by 2022 it had sold 15k t") or a statement a
 # named third party made ("Shexian county reported that its base will supply

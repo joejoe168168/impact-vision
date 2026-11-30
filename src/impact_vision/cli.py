@@ -144,6 +144,9 @@ def assess_cmd(
     lang: str = typer.Option("en", "--lang", help="Report language: en, zh-HK (Traditional), zh-CN (Simplified)"),
     thesis: Optional[Path] = typer.Option(
         None, "--thesis", help="Your fund thesis YAML (see data/fund_thesis.example.yaml); default: data/fund_thesis.yaml"),
+    animals: bool = typer.Option(
+        False, "--animals", help="Add the separate animal track (unweighted animal counts; never in the people "
+        "number or the gate)"),
 ) -> None:
     """Assess one pitch deck / memo and write the impact report, IC memo and DD report.
 
@@ -156,7 +159,7 @@ def assess_cmd(
         raise typer.Exit(2)
     try:
         bundle = assess_file(file, name=name, sector=sector, geography=geography, audience=audience,
-                             thesis_path=thesis)
+                             thesis_path=thesis, animal_track=True if animals else None)
     except (FileNotFoundError, ValueError, ImportError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise typer.Exit(1) from exc

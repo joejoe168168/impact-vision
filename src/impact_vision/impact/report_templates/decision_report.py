@@ -591,6 +591,14 @@ def _impact(data: dict[str, Any], t, lang: str = "en") -> dict[str, Any] | None:
         "completeness": block.get("data_completeness_pct"),
         "targets": block.get("targets") or [],
         "methodology": block.get("methodology") or {},
+        # Opt-in animal track (unweighted counts), shown apart from the people / climate rows.
+        "animals": [
+            {"kind": kind, "count": _sig(r["count"]), "animal": r["animal"],
+             "range": (t("animals_range", p50=_sig(r["p50"]), p10=_sig(r["p10"]), p90=_sig(r["p90"]))
+                       if "p50" in r else ""),
+             "source": _clip(str(r.get("source", "")), 160)}
+            for kind in ("results", "commitments", "context")
+            for r in ((block.get("animals") or {}).get(kind) or [])],
     }
 
 

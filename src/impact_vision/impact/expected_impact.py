@@ -195,6 +195,10 @@ class OutcomeInputs:
     # 2.3.0: figures and targets that are not the company's own, kept visible with the reason.
     context_reach: list[Figure] = field(default_factory=list)
     targets_set_aside: list[dict[str, str]] = field(default_factory=list)
+    # Animals (opt-in separate track): results, the company's own commitments, others' figures.
+    animals: list[Figure] = field(default_factory=list)
+    animal_commitments: list[Figure] = field(default_factory=list)
+    animal_context: list[Figure] = field(default_factory=list)
 
 
 def _claim_fields(claim: Any) -> tuple[str, int, bool, str]:
@@ -220,6 +224,69 @@ def _sentence_level(sentence: str) -> tuple[int, bool]:
     signals = set(evidence_signals(sentence) or [])
     level = 3 if "controlled_evaluation" in signals else 2 if signals & {"baseline_comparison"} else 1
     return level, bool(signals & {"third_party_verified", "audited", "certified"})
+
+
+# --- animals (2.3.0, opt-in separate track) -----------------------------------
+_ANIMAL_NOUNS = (
+    "laying hens", "bait fish", "feeder fish", "forage fish", "mandarin fish", "wild fish", "fingerlings", "fry",
+    "fish", "shrimps", "shrimp", "prawns", "salmon", "carp", "tilapia", "hens", "chickens", "broilers", "birds",
+    "ducks", "pigs", "sows", "piglets", "cattle", "cows", "calves", "animals", "insects",
+)
+_ANIMAL_NUM = r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)"
+_ANIMAL_RE = re.compile(
+    r"(?<![\d.,])" + _ANIMAL_NUM + r"\s*(?:(?:to|–|-)\s*" + _ANIMAL_NUM + r"\s*)?(k|thousand|million|mn|m|billion|bn)?"
+    r"\s+(?:(?!(?:of|per|in|at|to|for|from|by|with|and|or|the|a|an|than|tonnes?|tons?|t|kg|g|mu|ha|hectares?|jin|"
+    r"ponds?|percent|rmb|yuan|usd|us|eur|days?|years?|months?|hours?|minutes?)\b)[a-z][\w-]*\s+){0,3}?"
+    r"(" + "|".join(re.escape(n) for n in _ANIMAL_NOUNS) + r")\b(?!\s*(?:per|/|feed|farm|farms|farming|farmers|"
+    r"ponds?|meal|oil|prices?|output|production|tonnes?)\b)", re.I)
+_ANIMAL_ZH = re.compile(
+    r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*"
+    r"(?:尾\s*(?:鳜鱼|鱖魚|饵料鱼|餌料魚|鱼苗|魚苗|鱼|魚)?|[只隻头頭]\s*(?:蛋鸡|蛋雞|鸡|雞|猪|豬|牛|鸭|鴨))")
+# A modelled or industry-wide figure is not the company's measured result.
+_ESTIMATE_WORDS = re.compile(r"\bestimat\w*|\bmodel(?:l)?ed\b|\bforecast\w*|\bprojected\b|\bpotential\b|"
+                             r"\bcredible interval\b|\b80% CI\b|\breplicab\w*|【Estimate|估算|預計|预计|测算|測算", re.I)
+# Industry- or country-wide totals ("China produced ~1 bn fish") describe the world, not the company.
+_INDUSTRY_WORDS = re.compile(r"\b(?:national(?:ly)?|nationwide|china|industry|market|global(?:ly)?|worldwide|"
+                             r"countrywide|total output|still live-fed)\b|全国|全國|行业|行業", re.I)
+_SCALE_WORDS = {"k": 1e3, "thousand": 1e3, "m": 1e6, "mn": 1e6, "million": 1e6, "bn": 1e9, "billion": 1e9}
+
+
+def animal_track_enabled(flag: bool | None = None) -> bool:
+    """Opt-in: the argument, else IMPACT_VISION_ANIMAL_TRACK, else methodology ``animal_outcomes.enabled``."""
+    import os
+
+    if flag is not None:
+        return bool(flag)
+    env = os.environ.get("IMPACT_VISION_ANIMAL_TRACK", "").strip().lower()
+    if env:
+        return env in {"1", "true", "yes", "on"}
+    return bool((params().get("animal_outcomes") or {}).get("enabled", False))
+
+
+def _animal_figures(text: str, level: int, verified: bool) -> list[Figure]:
+    """Animal counts in *text*; a range ("0.4 to 10 billion") is read as its geometric mean."""
+    out: list[Figure] = []
+    if re.search(r"\bper\s+[\d,.]+\s*(?:k|m)?\s*(?:t|tonnes?|tons?|kg|mu|ha|hectares?)\b", text, re.I):
+        return out  # a per-unit ratio sentence ("per 1,000 t converted: 0.4-10 bn bait fish")
+    for m in _ANIMAL_RE.finditer(text):
+        low_raw, high_raw, scale, noun = m.group(1), m.group(2), (m.group(3) or "").lower(), m.group(4).lower()
+        factor = _SCALE_WORDS.get(scale, 1.0)
+        low = float(low_raw.replace(",", "")) * factor
+        value = low
+        if high_raw:
+            high = float(high_raw.replace(",", "")) * factor
+            value = math.sqrt(max(low, 1e-9) * high) if high > low else low
+        if value < 50:
+            continue  # "3 fish per tank", a year, an index
+        if re.search(r"\bper\b|/\s*(?:kg|t|tonne|fish)\b", text[m.end():m.end() + 30], re.I):
+            continue  # a ratio ("bait fish avoided per 1,000 t"), not a count
+        out.append(Figure(value, text, level, verified, noun, raw_value=low if high_raw else None))
+    for m in _ANIMAL_ZH.finditer(text):
+        value = _number(m.group(1), m.group(2))
+        if value >= 50:
+            noun = "fish" if "尾" in m.group(0) else "animals"
+            out.append(Figure(value, text, level, verified, noun))
+    return out
 
 
 # --- whose target is it? (2.3.0) -------------------------------------------
@@ -320,6 +387,15 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
     for text, level, verified, category in rows:
         comparable = locator.is_comparable(text)
         is_target = category == "commitment" or bool(_TARGET_WORDS.search(text))
+        animal_figs = _animal_figures(text, level, verified)
+        if animal_figs and (comparable or locator.in_context_role(text) or _ESTIMATE_WORDS.search(text)
+                            or _INDUSTRY_WORDS.search(text)):
+            out.animal_context.extend(animal_figs)
+        elif is_target:
+            if not _not_own_target(text, comparable=False, company_name=company_name):
+                out.animal_commitments.extend(animal_figs)
+        else:
+            out.animals.extend(animal_figs)
         if is_target:
             add_target(text, comparable)
             continue
@@ -553,6 +629,58 @@ def _words(sigma: float) -> str:
 
 # --------------------------------------------------------------------------- assessment
 
+def _largest_by_noun(figures: list[Figure]) -> list[Figure]:
+    best: dict[str, Figure] = {}
+    for f in figures:
+        if f.noun not in best or f.value > best[f.noun].value:
+            best[f.noun] = f
+    return sorted(best.values(), key=lambda f: -f.value)
+
+
+def animal_block(inp: OutcomeInputs, seed: str) -> dict[str, Any]:
+    """The separate animal track: unweighted counts, results apart from commitments and context.
+
+    Results get an attributable range (reach × (1 − deadweight) × attribution ×
+    probability of success, per year). There is no depth factor: welfare depth
+    is not modelled, so the figure is a count of animals, not of welfare change.
+    """
+    cfg = params().get("animal_outcomes") or {}
+    p = params()
+    limit = int(cfg.get("max_rows", 3))
+    results = []
+    for fig in _largest_by_noun(inp.animals)[:limit]:
+        factors = [Factor("Reach", fig.value, _sigma(fig), f"{fig.value:,.0f} {fig.noun} (NESTA {fig.level})")]
+        if fig.level >= int(p["deadweight"]["netted_from_level"]):
+            factors.append(Factor("Without deadweight", 1.0, 0.0, "netted out by the comparison group", cap=1.0))
+        else:
+            dw = p["deadweight"]["default"]
+            factors.append(Factor("Without deadweight", 1 - dw["mean"], dw["sigma"] * 0.5,
+                                  "no comparison group: ~30% would have happened anyway", cap=1.0))
+        at = p["attribution"]
+        factors.append(Factor("Attribution", at["mean"], at["sigma"], "share credited to the enterprise", cap=1.0))
+        factors.append(Factor("Probability of success", float(_level_cfg(fig.level)["p_success"]), 0.0,
+                              f"evidence level {fig.level}", cap=1.0))
+        sim = _simulate(factors, f"{seed}|animals|{fig.noun}")
+        results.append({"animal": fig.noun, "count": fig.value, "source": fig.text.strip(), "evidence_level": fig.level,
+                        "verified": fig.verified, "p10": sim["p10"], "p50": sim["p50"], "p90": sim["p90"],
+                        "spread": sim["spread"]})
+
+    def rows(figures: list[Figure]) -> list[dict[str, Any]]:
+        return [{"animal": f.noun, "count": f.value, "source": f.text.strip()} for f in _largest_by_noun(figures)[:limit]]
+
+    return {
+        "unit": "attributable animals per year (unweighted count)",
+        "welfare_weight": cfg.get("welfare_weight"),
+        "results": results,
+        "commitments": rows(inp.animal_commitments),
+        "context": rows(inp.animal_context),
+        "note": ("A separate track: never added to people or tCO2e, never the headline or part of the gate. "
+                 "Counts are unweighted: welfare depth (intensity and duration of the harm avoided) is not "
+                 "modelled, so species and harms are not comparable. 'Context' holds comparable-programme, "
+                 "industry-scale (problem / market sections) and modelled figures."),
+    }
+
+
 def evidence_quality(inp: OutcomeInputs, claims: Iterable[Any]) -> dict[str, Any]:
     cfg = params()["evidence_quality"]
     figures = [f for f in (inp.reach, inp.depth, inp.tco2e_per_year) if f is not None]
@@ -578,8 +706,12 @@ def assess_expected_impact(
     full_text: str = "",
     conflicts: list[dict[str, str]] | None = None,
     geography: str = "",
+    animal_track: bool | None = None,
 ) -> dict[str, Any]:
     """Methodology 2.0 result block stored in ``report_data['expected_impact']``.
+
+    ``animal_track`` (opt-in, see :func:`animal_track_enabled`) adds ``animals``:
+    unweighted animal counts on their own track, never mixed into ``outcomes``.
 
     ``conflicts`` are evidence-plan entries for figures the documents give
     twice with different values; they go first, because every number built on
@@ -615,7 +747,11 @@ def assess_expected_impact(
         plan = (plan[:3] + plan_items(negative, 1) + plan[3:])[:4]
     plan = ([*(conflicts or [])[:1], *plausibility_plan_items(flags), *plan])[:4]
     gate = _gate(outcomes, eq, data_completeness_pct, greenwashing, list(v1_checks), plan, claims_review)
+    extra: dict[str, Any] = {}
+    if animal_track_enabled(animal_track):
+        extra["animals"] = animal_block(inp, seed)
     return {
+        **extra,
         "methodology": stamp(),
         "outcomes": outcomes,
         "evidence_quality": eq,
@@ -826,5 +962,5 @@ def figure_dict(fig: Figure | None) -> dict[str, Any] | None:
     return asdict(fig) if fig is not None else None
 
 
-__all__ = ["assess_expected_impact", "evidence_quality", "headline", "methodology_mode", "params",
-           "read_outcomes", "stamp", "stakeholder_label"]
+__all__ = ["animal_block", "animal_track_enabled", "assess_expected_impact", "evidence_quality", "headline",
+           "methodology_mode", "params", "read_outcomes", "stamp", "stakeholder_label"]

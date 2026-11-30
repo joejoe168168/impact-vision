@@ -71,6 +71,8 @@ class AssessmentBundle:
                            "failures": [h["label"] for h in (self.report_data.get("exclusions") or {}).get(
                                "failures", [])]},
             "expected_impact": headline(v2),
+            # Opt-in separate track (never part of expected_impact above).
+            "animal_impact": _animal_headline(v2.get("animals")),
             "evidence_quality": (v2.get("evidence_quality") or {}).get("score"),
             "five_d_score": round(fd.overall_score, 2) if fd else None,
             "five_d_grade": fd.overall_grade if fd else None,
@@ -89,6 +91,15 @@ class AssessmentBundle:
             # sector, scoring scope, ...). Shown in the CLI summary and report.
             "warnings": [w["message"] for w in self.report_data.get("warnings") or []],
         }
+
+
+def _animal_headline(block: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not block:
+        return None
+    return {"unit": block.get("unit"), "results": [
+        {k: r[k] for k in ("animal", "count", "p10", "p50", "p90")} for r in block.get("results") or []],
+        "commitments": [{k: r[k] for k in ("animal", "count")} for r in block.get("commitments") or []],
+        "context": [{k: r[k] for k in ("animal", "count")} for r in block.get("context") or []]}
 
 
 def reflow_pdf_text(text: str) -> str:
@@ -280,8 +291,13 @@ def assess_document(
     theme: str = "",
     stage: str = "",
     thesis_path: str | Path | None = None,
+    animal_track: bool | None = None,
 ) -> AssessmentBundle:
     """Run the full no-LLM assessment chain on one document.
+
+    ``animal_track=True`` (or ``IMPACT_VISION_ANIMAL_TRACK=1``) adds a separate
+    animal track to expected impact: unweighted animal counts, results apart
+    from commitments, never added to the people number or used by the gate.
 
     ``description`` is the company summary shown in reports; scores always read
     the document itself (minus problem / market / team / ask sections).
@@ -470,6 +486,7 @@ def assess_document(
         full_text=text,
         conflicts=consistency.plan_items(conflicts, metric_names),
         geography=company.geography,
+        animal_track=animal_track,
     )
     ei = report_data["expected_impact"]
     if ei.get("context_reach") and not ei.get("reach_from_context"):
@@ -736,6 +753,21 @@ def _impact_line(h: dict[str, Any]) -> str:
             f"{h['uncertainty']} uncertainty)")
 
 
+def _animal_lines(a: dict[str, Any] | None) -> list[str]:
+    if not a:
+        return []
+    head = "  Animals (separate track, unweighted; not in the gate):"
+    lines = [head]
+    for r in a.get("results") or []:
+        lines.append(f"    result      {r['count']:,.0f} {r['animal']} → {r['p50']:,.0f} attributable/yr "
+                     f"(P10 {r['p10']:,.0f} – P90 {r['p90']:,.0f})")
+    for r in a.get("commitments") or []:
+        lines.append(f"    commitment  {r['count']:,.0f} {r['animal']} (target, not a result)")
+    for r in a.get("context") or []:
+        lines.append(f"    context     {r['count']:,.0f} {r['animal']} (comparable, industry or modelled; not a result)")
+    return lines if len(lines) > 1 else [head + " none quantified"]
+
+
 def format_summary(bundle: AssessmentBundle) -> str:
     """Plain-text headline for terminals."""
     s = bundle.summary()
@@ -746,6 +778,7 @@ def format_summary(bundle: AssessmentBundle) -> str:
         f"                    {s['recommendation']}",
         *([f"  Expected impact:  {_impact_line(s['expected_impact'])}"] if s.get("expected_impact") else []),
         *([f"  Evidence quality: {s['evidence_quality']}/100"] if s.get("evidence_quality") is not None else []),
+        *_animal_lines(s.get("animal_impact")),
         f"  5D score:         {s['five_d_score']}/5 (grade {s['five_d_grade']}, {s['five_d_evidence']})",
         f"  Top SDGs:         {sdgs}",
         f"  Greenwashing:     {s['greenwashing_risk']:.0f}/100 ({s['greenwashing_class']})",
