@@ -83,7 +83,9 @@ _PEOPLE_RE = re.compile(
     _NUM + r"\s+(?:[a-z][\w-]*\s+){0,3}?(" + "|".join(re.escape(p) for p in _PEOPLE) + r")\b", re.I)
 # Chinese: "3,200 名長者" / "3200名长者"
 _ZH_DIGITS = "〇零一二兩两三四五六七八九十百千"
-_PEOPLE_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*[名位個个戶户]\s*(長者|长者|學生|学生|病人|農民|农民|居民|用戶|用户|婦女|妇女|兒童|儿童)")
+_PEOPLE_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*[名位個个戶户]\s*(長者|长者|學生|学生|病人|農民|农民|居民|用戶|用户|婦女|妇女|兒童|儿童|養殖戶|养殖户|漁民|渔民|農戶|农户|漁戶|渔户)")
+# "2,700 户" / "1300多戶": a household count with no noun after the measure word.
+_HOUSEHOLDS_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*([戶户])(?![口籍外])(?!\s*(?:養殖戶|养殖户|農戶|农户|漁戶|渔户))")
 _CHANGE_WORDS = (r"higher|lower|more|less|fewer|increase[sd]?|reduction|reduced|decrease[sd]?|cut|"
                  r"improve(?:d|ment)?|gain(?:ed)?|uplift|ris(?:e|en)|rose|grew|growth|drop(?:ped)?|fell|"
                  r"fall(?:en)?|declin(?:e|ed)|lowered|sav(?:ed|ings)|down|up|better|faster")
@@ -97,11 +99,15 @@ _DEPTH_RE = [
 _EFFECT_SIZE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:standard deviations?|sd)\b", re.I)
 _CO2_RE = re.compile(_NUM + r"\s*(?:t|tonnes|tons|metric tons)\b\s*(?:of\s+)?(?:co2e?|co₂e?|carbon)", re.I)
 _CO2_UNIT_RE = re.compile(_NUM + r"\s*(?:tco2e?|tco₂e?)\b", re.I)
-_AVOID_WORDS = re.compile(r"avoid|reduc|sav|cut|replac|displac|abat|lower|offset|减排|減排", re.I)
+# "1.2 万吨二氧化碳当量" / "3,000 噸 CO2e"
+_CO2_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(萬|万|億|亿)?\s*(?:公噸|公吨|噸|吨)\s*(?:的)?\s*"
+                     r"(?:二氧化碳當量|二氧化碳当量|二氧化碳|CO2e?|CO₂e?)", re.I)
+_AVOID_WORDS = re.compile(r"avoid|reduc|sav|cut|replac|displac|abat|lower|offset|减排|減排|减少|減少|避免|替代|节省|節省",
+                          re.I)
 _TARGET_WORDS = re.compile(
     r"\b(targets?|targeting|aim|plan|(?:aims|aiming|plans|planned|planning)\s+to|goals?|will|by 20\d\d|"
     r"by (?:the end of )?(?:year|month|phase) \d+|by (?:Y|FY|M)\d{1,2}|next (?:three|two|five|\d+) years|over the next)\b"
-    r"|目標|目标|未來|未来",
+    r"|目標|目标|未來|未来|預計|预计|力爭|力争|到\s*20\d\d\s*年|第[一二三四五1-5]\s*年",
     re.I)
 # A purpose clause is a goal, not a result: "USD 10m to reach 1 million students".
 _GOAL_BEFORE = re.compile(
@@ -317,7 +323,8 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
         if is_target:
             add_target(text, comparable)
             continue
-        for match in list(_PEOPLE_RE.finditer(text)) + list(_PEOPLE_ZH.finditer(text)):
+        for match in (list(_PEOPLE_RE.finditer(text)) + list(_PEOPLE_ZH.finditer(text))
+                      + list(_HOUSEHOLDS_ZH.finditer(text))):
             groups = match.groups()
             value = _number(groups[0], groups[1] if len(groups) > 2 else None)
             noun = groups[-1].lower()
@@ -358,7 +365,7 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
             if better:
                 out.depth = Figure(depth_val, text, level, verified, raw_value=stated, effect_size=effect,
                                    context=comparable)
-        for pattern in (_CO2_RE, _CO2_UNIT_RE):
+        for pattern in (_CO2_RE, _CO2_UNIT_RE, _CO2_ZH):
             for m in pattern.finditer(text):
                 if not _AVOID_WORDS.search(text) or re.search(r"\bper\s+(?:kg|unit|item)", text, re.I):
                     continue
@@ -630,6 +637,9 @@ _STAKEHOLDER_WORDS = {
     "seniors": "older people", "長者": "older people", "长者": "older people", "學生": "students",
     "学生": "students", "病人": "patients", "農民": "farmers", "农民": "farmers", "居民": "residents",
     "用戶": "users", "用户": "users", "婦女": "women", "妇女": "women", "兒童": "children", "儿童": "children",
+    "養殖戶": "farming households", "养殖户": "farming households", "農戶": "farming households",
+    "农户": "farming households", "漁民": "fishers", "渔民": "fishers", "漁戶": "fishing households",
+    "渔户": "fishing households", "戶": "households", "户": "households",
 }
 
 
