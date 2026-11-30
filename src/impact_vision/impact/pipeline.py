@@ -281,6 +281,9 @@ def assess_document(
 ) -> AssessmentBundle:
     """Run the full no-LLM assessment chain on one document.
 
+    ``description`` is the company summary shown in reports; scores always read
+    the document itself (minus problem / market / team / ask sections).
+
     ``thesis_path`` is the fund thesis YAML to gate against; without it the
     usual search applies (``IMPACT_VISION_FUND_THESIS``, ``data/fund_thesis.yaml``,
     then the bundled example, which the memo labels as such).
@@ -344,7 +347,15 @@ def assess_document(
             company.stage = stage_key  # type: ignore[assignment]
     company.description = description or text[:1000]
     # Scorers read the whole document minus problem/market/team/ask sections.
-    company.assessment_text = scoring_text(text) if not description else ""
+    # A caller's description used to *replace* that text for 5D / SDG /
+    # greenwashing / risks, so a short summary could hide the risk section.
+    # It is now the display summary only.
+    company.assessment_text = scoring_text(text)
+    if description:
+        warnings.append(run_warning(
+            "description_display_only",
+            "A description was passed: it is shown as the company summary, but every score reads the full "
+            "document (a description no longer narrows the scored text)."))
     company.sdg_claims = list(sdg_claims) if sdg_claims is not None else list(inferred.sdg_claims)
     # IDs the document cites explicitly ("PI4060: 45,000") beat mapped values.
     explicit = dict(inferred.reported_metrics)
