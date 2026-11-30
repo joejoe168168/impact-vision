@@ -1,13 +1,13 @@
 # Impact DD checklist
 
-The built-in due diligence checklist includes **122 questions** across **34 categories**, sourced from:
+The built-in due diligence checklist includes **131 questions** across **35 categories**, sourced from:
 
 - **GIIN Impact Toolkit** - The Impact Due Diligence Guide
 - **Pacific Community Ventures** - Impact DD Emerging Best Practices
 - **Seraf Toolbox** - Impact Investing Due Diligence Checklist
 - **Impact Management Project (IMP)** - Five Dimensions of Impact
 - **AFME / Neotas / OECD** - ESG Due Diligence frameworks
-- **Sector-specific**: 15 sectors including fintech, healthcare, agriculture, energy, education, manufacturing, transport, construction, tourism, retail, mining, media, professional services, waste management, and ICT
+- **Sector-specific**: 16 sectors including fintech, healthcare, agriculture, aquaculture, energy, education, manufacturing, transport, construction, tourism, retail, mining, media, professional services, waste management, and ICT
 
 Each addressed question is assessed using **NESTA Standards of Evidence**,
 the same ladder the report uses for claims: level 1 (an account of what is
@@ -15,7 +15,7 @@ done, including activity counts), level 2 (data showing change), level 3
 (causality shown with a comparison or control group, including RCTs), level 4
 (independent replication or evaluation) and level 5 (replicated at scale).
 
-Questions are organized into **34 categories** (18 core + 15 sector-specific + 1 SDG):
+Questions are organized into **35 categories** (18 core + 16 sector-specific + 1 SDG):
 
 <details>
 <summary><strong>Core Categories (18)</strong></summary>
@@ -44,13 +44,14 @@ Questions are organized into **34 categories** (18 core + 15 sector-specific + 1
 </details>
 
 <details>
-<summary><strong>Sector-Specific Categories (15 sectors)</strong></summary>
+<summary><strong>Sector-Specific Categories (16 sectors)</strong></summary>
 
 | Sector | Qs | Covers |
 |--------|---:|--------|
 | Fintech | 5 | Over-indebtedness, client protection, effective interest rate, digital literacy, responsible AI |
 | Healthcare | 5 | Health regulations, patient safety, clinical efficacy, affordability, data privacy |
 | Agriculture | 5 | Farmer income, sustainable farming, climate resilience, food safety, land tenure |
+| Aquaculture | 9 | Fishmeal sourcing, FCR, survival, stocking density, antibiotics, effluent, escapes, stunning, live feed (asked with the Agriculture set) |
 | Energy | 5 | CO2e avoided, energy access, e-waste, affordability, grid reliability |
 | Education | 5 | Learning outcomes, underserved learners, pedagogy, digital safety, employment |
 | Manufacturing | 2 | Circular economy, pollution prevention, worker safety |

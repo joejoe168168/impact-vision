@@ -7,6 +7,10 @@
 sector_sdg_relevance:
   agriculture: {1: 0.6, 2: 0.9, 3: 0.3, 6: 0.5, 8: 0.5, 12: 0.7, 13: 0.6, 15: 0.7}
   livestock: {1: 0.5, 2: 0.8, 3: 0.3, 6: 0.4, 8: 0.4, 12: 0.6, 13: 0.7, 15: 0.5}
+  # Aquaculture: food (2), aquatic life incl. wild-fish feed inputs and effluent (14),
+  # feed efficiency (12), antimicrobial use (3), land and freshwater ecosystems (15),
+  # producer livelihoods (8), water quality (6).
+  aquaculture: {1: 0.4, 2: 0.8, 3: 0.5, 6: 0.5, 8: 0.5, 12: 0.6, 14: 0.7, 15: 0.5}
   healthcare: {1: 0.4, 3: 0.9, 5: 0.3, 8: 0.4, 10: 0.5, 17: 0.3}
   health: {1: 0.4, 3: 0.9, 5: 0.3, 8: 0.4, 10: 0.5, 17: 0.3}
   energy: {7: 0.9, 8: 0.5, 9: 0.5, 11: 0.4, 13: 0.8}

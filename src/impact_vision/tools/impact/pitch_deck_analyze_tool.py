@@ -39,6 +39,7 @@ SECTOR_THEME_MAP = {
     "agricultural": ["Smallholder Agriculture", "Food Security"],
     "smallholder": ["Smallholder Agriculture"],
     "livestock": ["Smallholder Agriculture", "Food Security"],
+    "aquaculture": ["Smallholder Agriculture", "Food Security"],
     "biogas": ["Renewable Energy"],
     "water": ["Water", "Sustainable Water Management"],
     # "housing" alone matched pig pens ("slatted housing", "group-housing").
@@ -740,6 +741,14 @@ _SECTOR_KEYWORDS: dict[str, tuple[str, ...]] = {
                     "livestock", "pig", "pigs", "swine", "piggery", "piggeries", "hog", "hogs",
                     "sow", "sows", "poultry", "cattle", "dairy", "outgrower", "harvest",
                     "veterinary", "feed"),
+    # Its own sector, not Agriculture: a fish-farm deck needs SDG 14, the fish
+    # welfare / live-feed / fishmeal questions and the effluent negative impacts.
+    "Aquaculture": ("水产", "水產", "养殖户", "養殖戶", "鳜鱼", "鱖魚", "鱼塘", "魚塘", "渔业", "漁業", "渔民", "漁民",
+                    "aquaculture", "aquafarming", "fish farm", "fish farms", "fish farming", "fish farmer",
+                    "fish farmers", "fishery", "fisheries", "fishmeal", "fingerling", "fingerlings",
+                    "hatchery", "hatcheries", "shrimp", "prawn", "prawns", "salmon", "tilapia", "carp",
+                    "catfish", "mandarin fish", "bait fish", "mariculture", "fish pond", "fish ponds",
+                    "seafood", "recirculating aquaculture"),
     "Energy": ("太陽能", "太阳能", "能源", "電力", "电力", "energy", "solar", "wind", "renewable", "electricity", "cleantech", "mini-grid",
                "off-grid", "grid", "heat pump", "heat pumps", "gas boiler", "gas boilers", "heating",
                "retrofit", "retrofits", "energy efficiency", "insulation", "battery", "batteries"),

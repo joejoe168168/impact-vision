@@ -69,6 +69,17 @@ sectors:
     - OI6709   # Waste Produced: Total
     - OI3757   # Occupational Injuries
   livestock: *agriculture
+  # IRIS+ 5.3c has no fish-welfare, antimicrobial-use, feed-conversion or
+  # survival metric: those are custom KPIs (DD questions SQ01-SQ09 ask for them).
+  aquaculture:
+    - PI9991   # Supplier Individuals: Smallholder
+    - PI7852   # Payments to Supplier Individuals: Smallholder
+    - PI1405   # Average Supplier Agricultural Yield: Smallholder
+    - OI0386   # Water Discharged
+    - OI3798   # Stream Nutrient Levels Assessment
+    - OI7860   # Wastewater Treatment Compliance
+    - OI5929   # Biodiversity Assessment
+    - OI3757   # Occupational Injuries
   energy:
     - PI4060   # Client Individuals: Total
     - PI2822   # Client Individuals: Provided New Access

@@ -85,6 +85,9 @@ duration_years:
   education: {mean: 3, sigma: 0.5}
   healthcare: {mean: 2, sigma: 0.5}
   agriculture: {mean: 3, sigma: 0.5}
+  # Same as agriculture: a converted farm keeps the margin and practice change for
+  # several production cycles (illustrative, like every prior here).
+  aquaculture: {mean: 3, sigma: 0.5}
   fintech: {mean: 2, sigma: 0.5}
   real estate: {mean: 10, sigma: 0.4}
   water: {mean: 5, sigma: 0.4}

@@ -24,6 +24,7 @@
       {%- if source %} · {{ t('source', source=source) }}{% endif %}
     </p>
     <p class="notice">{{ notice }}{% if lang_note %} {{ lang_note }}{% endif %}</p>
+    {% if run_warnings %}<div class="notice" role="note" style="border-left:3px solid currentColor;padding-left:8px"><strong>{{ t('run_warnings_title') }}</strong><ul style="margin:4px 0 0 18px;padding:0">{% for w in run_warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
     <p class="ai-badges" aria-label="{{ t('ai_title') }}">{% for b in ai.badges %}<span class="chip ai{{ ' generated' if ai.generated else '' }}"><span class="dot" aria-hidden="true"></span>{{ b }}</span> {% endfor %}</p>
   </div>
   </div>

@@ -849,6 +849,8 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
         "targets": [dict(x, status_label=_label(t, "tstatus_", x.get("status")))
                     for x in (data.get("target_tracking") or {}).get("targets", []) if isinstance(x, dict)],
         "feedback": data.get("beneficiary_feedback"),
+        # Run warnings (unknown sector, narrowed scoring text, ...): engine messages, shown in English.
+        "run_warnings": [str(w.get("message", "")) for w in data.get("warnings") or [] if isinstance(w, dict)],
     }
     view["impact"] = _impact(data, t, lang)
     view["ai"] = _ai(data, t)

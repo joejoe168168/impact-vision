@@ -83,6 +83,9 @@ class AssessmentBundle:
             "ai_disclosure": ai_provenance_for_report(self.report_data).disclosure,
             "ai_marking": machine_marking(ai_provenance_for_report(self.report_data)),
             "methodology": self.assessment.methodology,
+            # Things the run did that change how the numbers read (unknown
+            # sector, scoring scope, ...). Shown in the CLI summary and report.
+            "warnings": [w["message"] for w in self.report_data.get("warnings") or []],
         }
 
 
@@ -255,6 +258,11 @@ def read_document(path: str | Path) -> str:
     )
 
 
+def run_warning(code: str, message: str) -> dict[str, str]:
+    """One entry of ``report_data['warnings']``: printed in the summary and shown in the report."""
+    return {"code": code, "message": message}
+
+
 def assess_document(
     text: str,
     *,
@@ -306,12 +314,26 @@ def assess_document(
     inferred = _extract_company_model(
         text, name or "Company", themes_guess, _detect_sdg_goals(text, []), [], None
     )
+    from impact_vision.tools.impact.common import is_known_sector
+
+    warnings: list[dict[str, str]] = []
+    scoring_sector = sector or inferred.sector
+    if sector and not is_known_sector(sector):
+        # An unknown sector used to fall back to the keyword baselines of every
+        # sector the text mentions (max of all), which inflated 5D and SDG.
+        fallback = inferred.sector if is_known_sector(inferred.sector) else ""
+        warnings.append(run_warning(
+            "unknown_sector",
+            f"Unknown sector '{sector}': the engine has no baseline, SDG relevance, DD set or negative-impact "
+            f"list for it. Scored as '{fallback or 'no sector'}' (inferred from the text) instead. Pass a "
+            "known sector (e.g. agriculture, aquaculture, livestock, energy, fintech) to choose explicitly."))
+        scoring_sector = fallback
 
     iv = ImpactVision()
     assessment = iv.assess_company_text(
         name or inferred.name,
         text=text,
-        sector=sector or inferred.sector,
+        sector=scoring_sector,
         geography=geography or inferred.geography,
         impact_themes=impact_themes if impact_themes is not None else inferred.impact_themes,
     )
@@ -397,6 +419,7 @@ def assess_document(
         # (regex, or llm when a key is configured); no narrative is AI-drafted.
         "ai_usage": {"drafting": "none"},
         "methodology": assessment.methodology,
+        "warnings": warnings,
     }
     from impact_vision.impact.report_templates.decision_report import decision_from_scorecard
 
@@ -701,6 +724,8 @@ def format_summary(bundle: AssessmentBundle) -> str:
     if getattr(bundle.thesis, "is_example", False):
         lines.append(f"  Fund thesis:      bundled example ({bundle.thesis.name}). Use --thesis <file> or "
                      "data/fund_thesis.yaml for your own.")
+    for message in s.get("warnings") or []:
+        lines.append(f"  WARNING:          {message}")
     return "\n".join(lines)
 
 

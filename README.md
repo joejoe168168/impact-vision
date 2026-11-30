@@ -78,7 +78,7 @@ browser chat or the `assess_deal` agent tool. Impact Vision will:
 3. **Estimate expected impact with a range** (people reached × depth of
    change × duration, P10–P50–P90 by evidence level), then score the 5
    Dimensions of Impact and material SDGs.
-4. **Run sector-specific impact due diligence** (122 questions from GIIN, PCV,
+4. **Run sector-specific impact due diligence** (131 questions from GIIN, PCV,
    Seraf, IMP and AFME) and list what to ask the founders.
 5. **Review greenwashing risk** claim by claim.
 6. **Give a verdict**: *Ready for IC*, *Evidence plan required* (with what to
@@ -441,7 +441,7 @@ impact-vision catalog search "climate"
 # ESG / sustainability frameworks
 impact-vision framework list | scan "company description" | xref OI4112 | hkfrs-s1 report.pdf | hkex-esg report.pdf
 
-# Due-diligence checklist (122 questions / 34 categories)
+# Due-diligence checklist (131 questions / 35 categories)
 impact-vision dd list [--category "What (Outcomes)"] · dd categories
 impact-vision dd analyze "text or /path/to/doc.txt"
 impact-vision monitoring request "SunPath" --period 2026 --email cfo@… | remind   # annual results
@@ -569,7 +569,7 @@ impact-vision/
 ├── data/
 │   ├── raw/                           # IRIS+ Excel file (not committed)
 │   ├── processed/                     # JSON catalog cache (auto-generated)
-│   ├── dd_checklist.yaml              # 122 DD questions / 34 categories
+│   ├── dd_checklist.yaml              # 131 DD questions / 35 categories
 │   ├── regulatory/                    # Watch-list, jurisdictions, packs, SFDR 2.0 facts (sourced)
 │   ├── methodology/v1.yaml            # Every scoring weight and threshold (versioned)
 │   ├── standards_registry.yaml · benchmarks.yaml · concordance.yaml · hk_taxonomy.yaml
@@ -595,7 +595,7 @@ impact-vision/
 
 ## DD Checklist
 
-**122 questions** across **34 categories** (18 core, 15 sector sets, SDG),
+**131 questions** across **35 categories** (18 core, 16 sector sets, SDG),
 drawn from the GIIN Impact Toolkit, Pacific Community Ventures, Seraf, the
 Impact Management Project and AFME/OECD ESG due diligence. Each answered question
 is graded on the NESTA standards of evidence (1 = narrative … 5 = rigorous
@@ -613,7 +613,7 @@ cross-references to IRIS+ metric IDs via the shared
 |----------|-----------|----------|
 | **Core taxonomy** | GIIN IRIS+ 5.3c | ~787 metrics, SDG mappings, 5-Dimension tags |
 | | UN SDGs | 17 Goals, 169 Targets |
-| | Impact DD Checklist | 122 questions / 34 categories (GIIN, PCV, Seraf, IMP, AFME + 15 sectors) with NESTA evidence (1-5) |
+| | Impact DD Checklist | 131 questions / 35 categories (GIIN, PCV, Seraf, IMP, AFME + 16 sectors) with NESTA evidence (1-5) |
 | | Sector Benchmarks | 18 sectors (GIIN survey data) with aggregated 5D scores and coverage |
 | | Cross-Reference Mapping | 61 concepts mapped across IRIS+/GRI/EDCI/SFDR PAI/SASB/TCFD/ESRS/ISSB/PCAF/SBTi/TNFD/CDP/EU Taxonomy |
 | **ESG disclosure** | SASB | 17 industries, 77+ material topics |

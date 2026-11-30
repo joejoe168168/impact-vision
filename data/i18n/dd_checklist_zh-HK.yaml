@@ -16,6 +16,7 @@ categories:
   sector_fintech: "行業：金融科技／普惠金融"
   sector_health: "行業：醫療健康"
   sector_agriculture: "行業：農業"
+  sector_aquaculture: "行業：水產養殖"
   sector_energy: "行業：能源／潔淨能源"
   sector_education: "行業：教育"
   sector_manufacturing: "行業：製造業"
@@ -343,6 +344,35 @@ questions:
   - id: SA05
     category: sector_agriculture
     question: "公司在土地使用權及天然資源影響方面的政策為何？"
+
+  # ---- 行業專屬：水產養殖 ----
+  - id: SQ01
+    category: sector_aquaculture
+    question: "使用甚麼飼料？其中魚粉和魚油的來源如何（佔飼料比例、魚種、副產品還是整條野生魚、認證）？"
+  - id: SQ02
+    category: sector_aquaculture
+    question: "飼料系數（FCR）是多少？如何量度，涵蓋多少養殖場或養殖周期？"
+  - id: SQ03
+    category: sector_aquaculture
+    question: "由放苗到收穫的成活率／死亡率是多少？按周期和場地分別是多少？"
+  - id: SQ04
+    category: sector_aquaculture
+    question: "採用甚麼放養密度？監測哪些魚類福利指標（水質、損傷、行為）？"
+  - id: SQ05
+    category: sector_aquaculture
+    question: "如何管理疾病和寄生蟲？每個周期記錄了多少抗生素和其他藥物使用（休藥期多長）？"
+  - id: SQ06
+    category: sector_aquaculture
+    question: "尾水（氮、磷、淤泥）在排放前如何處理和監測？"
+  - id: SQ07
+    category: sector_aquaculture
+    question: "如何防止逃逸，以及疾病或外來遺傳物質擴散到野生種群？"
+  - id: SQ08
+    category: sector_aquaculture
+    question: "魚類如何屠宰：宰殺前是否先致暈？是否限制處理和運輸時間？"
+  - id: SQ09
+    category: sector_aquaculture
+    question: "是否使用活餌（餌料魚）？每噸產量涉及多少動物？是否有替代計劃？"
 
   # ---- 行業專屬：能源／潔淨能源 ----
   - id: SE01
