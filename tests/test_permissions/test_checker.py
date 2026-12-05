@@ -223,6 +223,9 @@ class TestSensitivePathProtection:
             "*/.kube/config": "/home/u/.kube/config",
             "*/.openharness/credentials.json": "/home/u/.openharness/credentials.json",
             "*/.openharness/copilot_auth.json": "/home/u/.openharness/copilot_auth.json",
+            "*/.openharness/session.key": "/home/u/.openharness/session.key",
+            "*/.openharness/mcp_tokens.json": "/home/u/.openharness/mcp_tokens.json",
+            "*/web-reports/.share.key": "/home/u/.impact-vision/web-reports/.share.key",
         }
         test_path = example_paths[pattern]
         checker = PermissionChecker(PermissionSettings(mode=PermissionMode.FULL_AUTO))

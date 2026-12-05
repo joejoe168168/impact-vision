@@ -328,6 +328,10 @@ EN: dict[str, str] = {
     "cond_condition_precedent": "Condition precedent",
     "cond_covenant": "Covenant",
     "cond_reporting": "Reporting requirement",
+    "sec_summary": "Executive summary",
+    "summary_impact": "Headline expected impact: {p50} {unit} (P10 {p10} – P90 {p90}).",
+    "summary_no_impact": "Expected impact is not yet quantified from the supplied documents.",
+    "summary_eq": "Evidence quality is {score}/100 ({label}).",
     "why_also": "; also reported, not the headline: {items}",
 }
 
@@ -639,6 +643,10 @@ ZH_HK: dict[str, str] = {
     'cond_condition_precedent': '先決條件',
     'cond_covenant': '契諾',
     'cond_reporting': '匯報要求',
+    'sec_summary': '執行摘要',
+    'summary_impact': '主要預期影響：{p50} {unit}（P10 {p10} – P90 {p90}）。',
+    'summary_no_impact': '根據所提供的文件，目前尚未能量化預期影響。',
+    'summary_eq': '證據質素為 {score}/100（{label}）。',
     'why_also': '；另有報告（非主要數字）：{items}',
 }
 
@@ -950,6 +958,10 @@ ZH_CN: dict[str, str] = {
     'cond_condition_precedent': '先决条件',
     'cond_covenant': '约束性条款',
     'cond_reporting': '报告要求',
+    'sec_summary': '执行摘要',
+    'summary_impact': '主要预期影响：{p50} {unit}（P10 {p10} – P90 {p90}）。',
+    'summary_no_impact': '根据所提供的文件，目前尚未能量化预期影响。',
+    'summary_eq': '证据质量为 {score}/100（{label}）。',
     'why_also': '；另有报告（非主要数字）：{items}',
 }
 

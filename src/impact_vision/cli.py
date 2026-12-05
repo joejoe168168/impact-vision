@@ -127,10 +127,13 @@ def dashboard_cmd(
 
 @app.command("assess")
 def assess_cmd(
-    file: Path = typer.Argument(..., help="Pitch deck or memo (.pdf, .docx, .pptx, .txt, .md)"),
+    files: list[Path] = typer.Argument(..., help="Pitch deck / memo / KPI sheet (.pdf, .docx, .pptx, .xlsx, .csv, .txt, .md)"),
     name: str = typer.Option("", "--name", help="Company name (inferred if omitted)"),
     sector: str = typer.Option("", "--sector", "-s", help="Sector, e.g. agriculture, 'Financial Services'"),
     geography: str = typer.Option("", "--geography", "-g", help="Country or region"),
+    stage: str = typer.Option("", "--stage", help="Pipeline/investment stage (e.g. screening, ic_review, invested)"),
+    period: str = typer.Option("", "--period", help="Reporting period when saving (e.g. 2026)"),
+    save: bool = typer.Option(False, "--save", help="Save the assessment onto the company record"),
     audience: str = typer.Option(
         "full", "--audience", "-a", help="Report audience: full, ic, lp, regulator, public"
     ),
@@ -142,39 +145,58 @@ def assess_cmd(
     thesis: Optional[Path] = typer.Option(
         None, "--thesis", help="Your fund thesis YAML (see data/fund_thesis.example.yaml); default: data/fund_thesis.yaml"),
 ) -> None:
-    """Assess one pitch deck / memo and write the impact report, IC memo and DD report.
+    """Assess one or more pitch decks / memos / KPI files and write the deliverables.
 
     Runs fully offline — no API key needed.
     """
-    from impact_vision.impact.pipeline import AUDIENCES, assess_file, format_summary, write_deliverables
+    from impact_vision.impact.pipeline import (
+        AUDIENCES,
+        assess_file,
+        assess_files,
+        format_summary,
+        save_bundle,
+        write_deliverables,
+    )
 
     if audience not in AUDIENCES:
         print(f"--audience must be one of: {', '.join(AUDIENCES)}", file=sys.stderr)
         raise typer.Exit(2)
     try:
-        bundle = assess_file(file, name=name, sector=sector, geography=geography, audience=audience,
-                             thesis_path=thesis)
+        if len(files) == 1:
+            bundle = assess_file(files[0], name=name, sector=sector, geography=geography, stage=stage,
+                                 audience=audience, thesis_path=thesis)
+        else:
+            bundle = assess_files(files, name=name, sector=sector, geography=geography, stage=stage,
+                                  audience=audience, thesis_path=thesis)
     except (FileNotFoundError, ValueError, ImportError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise typer.Exit(1) from exc
+    assessment_id = ""
+    if save:
+        assessment_id = save_bundle(bundle, period=period, stage=stage)
     from impact_vision.impact.report_templates.pdf import PdfUnavailable
 
     try:
-        files = write_deliverables(bundle, out_dir, pdf=pdf, lang=lang)
+        written = write_deliverables(bundle, out_dir, pdf=pdf, lang=lang)
     except PdfUnavailable as exc:
-        files = write_deliverables(bundle, out_dir, lang=lang)
+        written = write_deliverables(bundle, out_dir, lang=lang)
         print(f"Note: {exc}", file=sys.stderr)
+    summary_payload = bundle.summary()
+    if assessment_id:
+        summary_payload["assessment_id"] = assessment_id
     if as_json:
-        print(json.dumps(bundle.summary(), indent=2, default=str))
+        print(json.dumps(summary_payload, indent=2, default=str))
     else:
         print(format_summary(bundle))
+        if assessment_id:
+            print(f"Saved assessment_id: {assessment_id}")
         print("\nWrote:")
-        for f in files:
+        for f in written:
             print(f"  {f}")
     if open_report:
         import webbrowser
 
-        webbrowser.open(files[0].resolve().as_uri())
+        webbrowser.open(written[0].resolve().as_uri())
 
 
 @app.command("compare")
@@ -182,6 +204,8 @@ def compare_cmd(
     files: list[Path] = typer.Argument(..., help="Two or more pitch decks / memos to put side by side"),
     out_dir: Path = typer.Option(Path("impact-vision-output"), "--out-dir", "-o", help="Output folder"),
     as_json: bool = typer.Option(False, "--json", help="Print the comparison as JSON"),
+    open_report: bool = typer.Option(False, "--open", help="Open comparison.html in a browser"),
+    lang: str = typer.Option("en", "--lang", help="Report language: en, zh-HK, zh-CN"),
     thesis: Optional[Path] = typer.Option(None, "--thesis", help="Your fund thesis YAML"),
 ) -> None:
     """Compare two or more deals side by side. No composite score and no winner.
@@ -201,8 +225,13 @@ def compare_cmd(
         raise typer.Exit(1) from exc
     comparison = compare_bundles(bundles)
     out_dir.mkdir(parents=True, exist_ok=True)
+    html_out = render_comparison_html(comparison)
+    if lang and not lang.lower().startswith("en"):
+        from impact_vision.impact.report_templates.localize_html import localize_html
+
+        html_out = localize_html(html_out, lang)
     html_path = out_dir / "comparison.html"
-    html_path.write_text(render_comparison_html(comparison), encoding="utf-8")
+    html_path.write_text(html_out, encoding="utf-8")
     json_path = out_dir / "comparison.json"
     json_path.write_text(json.dumps(comparison, indent=2, default=str), encoding="utf-8")
     if as_json:
@@ -210,6 +239,51 @@ def compare_cmd(
     else:
         print(format_comparison(comparison))
         print(f"\nWrote:\n  {html_path}\n  {json_path}")
+    if open_report:
+        import webbrowser
+
+        webbrowser.open(html_path.resolve().as_uri())
+
+
+@app.command("diff")
+def diff_cmd(
+    older: str = typer.Argument(..., help="Older saved assessment ID or document path"),
+    newer: str = typer.Argument(..., help="Newer saved assessment ID or document path"),
+    as_json: bool = typer.Option(False, "--json", help="Print the diff as JSON"),
+) -> None:
+    """Compare two assessments longitudinally (P50 delta, evidence quality, claims, blockers)."""
+    from impact_vision.impact.company_record import diff_assessments, diff_assessments_by_id
+    from impact_vision.impact.pipeline import assess_file
+
+    p_old, p_new = Path(older), Path(newer)
+    if p_old.is_file() and p_new.is_file():
+        b_old = assess_file(p_old)
+        b_new = assess_file(p_new)
+        diff = diff_assessments(
+            {"summary": b_old.summary(), **b_old.report_data},
+            {"summary": b_new.summary(), **b_new.report_data},
+        )
+    else:
+        diff = diff_assessments_by_id(older, newer)
+        if diff is None:
+            print(f"Error: assessment not found ({older!r} or {newer!r})", file=sys.stderr)
+            raise typer.Exit(1)
+
+    if as_json:
+        print(json.dumps(diff, indent=2, default=str))
+        return
+
+    p50 = diff["expected_impact_p50"]
+    evq = diff["evidence_quality"]
+    p50_delta_str = f"{p50['delta']:+.2f}" if isinstance(p50.get("delta"), (int, float)) else "n/a"
+    evq_delta_str = f"{evq['delta']:+.2f}" if isinstance(evq.get("delta"), (int, float)) else "n/a"
+    print(f"Assessment Longitudinal Diff ({older} -> {newer})")
+    print("=" * 60)
+    print(f"  Gate Verdict:         {diff['gate']['from']} -> {diff['gate']['to']}")
+    print(f"  Expected Impact P50:  {p50['from']} -> {p50['to']} {p50.get('unit', '')} (delta {p50_delta_str})".rstrip())
+    print(f"  Evidence Quality:     {evq['from']} -> {evq['to']} (delta {evq_delta_str})")
+    print(f"  Claims (added/lost):  +{len(diff['claims_added'])} / -{len(diff['claims_removed'])}")
+    print(f"  Metrics changed:      {len(diff['metrics_changed'])}")
 
 
 @app.command("demo")
@@ -356,13 +430,15 @@ def serve_web(
 
     from impact_vision.api_gateway.security import ensure_launch_token
 
-    url = f"http://{host}:{port}"
+    browser_host = "127.0.0.1" if host in {"0.0.0.0", ""} else ("[::1]" if host == "::" else host)
+    url = f"http://{browser_host}:{port}"
     launch_token = ensure_launch_token(host)
+    open_url = f"{url}/?token={launch_token}" if launch_token else url
     secured = bool(os.environ.get("IMPACT_VISION_API_KEY"))
     print(f"Impact Vision → {url}")
     if launch_token:
         print("  · Bound beyond this machine, so a one-time token was generated.")
-        print(f"    Open: {url}/?token={launch_token}")
+        print(f"    Open: {open_url}")
     print(f"  · Chat UI:      {url}/")
     print(f"  · Tool console: {url}/console")
     print(f"  · OpenAPI:      {url}/docs")
@@ -374,7 +450,7 @@ def serve_web(
         import threading
         import webbrowser
 
-        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+        threading.Timer(1.5, lambda: webbrowser.open(open_url)).start()
 
     uvicorn.run(
         "impact_vision.web.app:app",
@@ -477,7 +553,7 @@ def monitoring_request(
     period: str = typer.Option(..., help="Reporting year, e.g. 2026"),
     email: str = typer.Option("", help="Contact at the company (gets reminders)"),
     due: str = typer.Option("", help="Due date (ISO); default 31 March of the next year"),
-    base_url: str = typer.Option("http://127.0.0.1:8788", help="Where serve-web is reachable"),
+    base_url: str = typer.Option("http://127.0.0.1:8787", help="Where serve-web is reachable"),
 ) -> None:
     """Create the yearly results request and print the private portal link."""
     from impact_vision.impact.annual_monitoring import create_request
@@ -489,6 +565,26 @@ def monitoring_request(
         raise typer.Exit(1) from None
     print(f"{base_url.rstrip('/')}/portal/{made['token']}")
     print(f"Due {made['due']}. Send the link to the company; it is shown once.", file=sys.stderr)
+
+
+@monitoring_app.command("list")
+def monitoring_list(
+    company: str = typer.Option("", "--company", "-c", help="Filter by company name"),
+    as_json: bool = typer.Option(False, "--json", help="Print requests as JSON"),
+) -> None:
+    """List open and submitted annual monitoring requests."""
+    from impact_vision.impact.annual_monitoring import list_requests
+
+    rows = list_requests(company)
+    if as_json:
+        print(json.dumps(rows, indent=2, default=str))
+        return
+    if not rows:
+        print("No monitoring requests found.")
+        return
+    for r in rows:
+        print(f"{r['company']} · {r['period']} · status={r['status']} · due={r['due']}"
+              + (f" · {r['contact_email']}" if r.get("contact_email") else ""))
 
 
 @monitoring_app.command("remind")
@@ -889,14 +985,17 @@ def framework_list_cmd() -> None:
 def _read_text_or_path(value: str) -> str:
     """Return file contents when *value* is an existing path, else *value* itself.
 
+    Supports PDF, DOCX, PPTX, TXT, and MD via ``pipeline.read_document``.
     Long pasted text must not be probed as a path (OSError: File name too long).
     """
     if len(value) < 1024 and "\n" not in value:
         try:
             path = Path(value)
             if path.is_file():
-                return path.read_text(encoding="utf-8")
-        except OSError:
+                from impact_vision.impact.pipeline import read_document
+
+                return read_document(path)
+        except (OSError, ValueError, ImportError):
             pass
     return value
 
@@ -919,6 +1018,7 @@ def framework_scan_cmd(
     from impact_vision.impact.frameworks.theory_of_change import assess_toc_alignment
     from impact_vision.impact.frameworks.unpri import assess_unpri_alignment
 
+    description = _read_text_or_path(description)
     print("MULTI-FRAMEWORK ESG SCAN")
     print(f"{'=' * 50}")
     words = len(description.split())
@@ -956,6 +1056,71 @@ def framework_scan_cmd(
     toc = assess_toc_alignment(description)
     print(f"ToC: {toc['coverage_pct']}% alignment ({toc['addressed']}/{toc['total_principles']})")
 
+    from impact_vision.impact.assurance import assess_issa5000_readiness
+    from impact_vision.impact.frameworks.asean_taxonomy import assess_asean_taxonomy
+    from impact_vision.impact.frameworks.b_corp_v2 import assess_b_corp_v2
+    from impact_vision.impact.frameworks.icma_impact import assess_icma_impact
+    from impact_vision.impact.frameworks.impact_frontiers_norms import assess_iprn_alignment
+    from impact_vision.impact.frameworks.iso_53001 import assess_iso_53001_readiness
+    from impact_vision.impact.frameworks.tnfd import assess_nature_disclosures
+
+    iso = assess_iso_53001_readiness(document_text=description)
+    print(f"ISO/UNDP 53001:2026: {iso['overall_readiness_pct']}% readiness ({iso['readiness_tier']})")
+    bcorp = assess_b_corp_v2(document_text=description)
+    print(f"B Lab Standards V2: {bcorp['topics_passed']}/{bcorp['topics_total']} mandatory topics ({bcorp['readiness_pct']}%)")
+    iprn = assess_iprn_alignment(document_text=description)
+    print(f"Impact Frontiers IPRN: {iprn['coverage_pct']}% ({iprn['addressed_requirements']}/{iprn['total_requirements']} norms)")
+    issa = assess_issa5000_readiness(document_text=description)
+    print(f"ISSA 5000 Assurance: {issa['readiness_pct']}% ({issa['domains_met']}/{issa['domains_required']} domains)")
+    nature = assess_nature_disclosures(document_text=description, sector=sector)
+    print(f"ISSB Nature / TNFD LEAP: {nature['coverage_pct']}% ({nature['disclosure_count_addressed']}/{nature['disclosure_count_total']} disclosures)")
+    asean = assess_asean_taxonomy(document_text=description, sector=sector)
+    print(f"ASEAN Taxonomy v3 / MAS SAT: {asean['traffic_light']} ({asean['essential_criteria_met']}/{asean['essential_criteria_total']} essential criteria)")
+    icma = assess_icma_impact(document_text=description)
+    print(f"ICMA Harmonised Impact / SLBP: {icma['overall_readiness_pct']}% ({icma['instrument_mode']})")
+
+
+@framework_app.command("assess")
+def framework_assess_cmd(
+    framework: str = typer.Argument(..., help="Framework key (see `impact-vision framework list`)"),
+    target: str = typer.Argument("", help="Report / deck path or inline text (optional for `list` mode)"),
+    action: str = typer.Option("assess", "--action", "-a", help="Action: assess, list, match, classify, migrate"),
+    sector: str = typer.Option("", "--sector", "-s", help="Company sector"),
+    category: str = typer.Option("", "--category", "-c", help="Optional category / size tier / assurance level"),
+    as_json: bool = typer.Option(False, "--json", help="Print structured metadata JSON"),
+) -> None:
+    """Assess or browse any framework in FRAMEWORK_CATALOG from a document or text."""
+    import asyncio
+
+    from pydantic import ValidationError as PydanticValidationError
+
+    from impact_vision.tools.base import ToolExecutionContext
+    from impact_vision.tools.impact.framework_tool import FrameworkInput, FrameworkTool
+
+    doc_text = _read_text_or_path(target) if target else ""
+    fw_key = {"sfdr": "sfdr_pai", "eu_tax": "eu_taxonomy"}.get(framework.strip().lower(), framework.strip().lower())
+    try:
+        args = FrameworkInput(
+            framework=fw_key,  # type: ignore[arg-type]
+            action=action,  # type: ignore[arg-type]
+            sector=sector,
+            category=category,
+            description=doc_text[:600] if doc_text else "",
+            document_text=doc_text,
+        )
+    except PydanticValidationError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise typer.Exit(2) from None
+
+    res = asyncio.run(FrameworkTool().execute(args, ToolExecutionContext(cwd=Path.cwd())))
+    if res.is_error:
+        print(f"Error: {res.output}", file=sys.stderr)
+        raise typer.Exit(1)
+    if as_json and res.metadata:
+        print(json.dumps(res.metadata, ensure_ascii=False, indent=2, default=str))
+    else:
+        print(res.output)
+
 
 @framework_app.command("hkfrs-s1")
 def framework_hkfrs_s1(
@@ -972,6 +1137,58 @@ def framework_hkfrs_s1(
         print(f"Error: {exc}", file=sys.stderr)
         raise typer.Exit(1) from None
     print(to_text(hkfrs_s1_gap(text, lang=lang)))
+
+
+@framework_app.command("hkfrs-s2")
+def framework_hkfrs_s2(
+    path: str = typer.Argument(..., help="Climate / sustainability / annual report (PDF, DOCX, MD, TXT)"),
+    lang: str = typer.Option("en", help="en or zh-HK (labels)"),
+    as_json: bool = typer.Option(False, "--json", help="Print the full result as JSON"),
+) -> None:
+    """HKFRS S2 (= IFRS S2) climate disclosure gap check (English or Traditional Chinese)."""
+    from impact_vision.impact.frameworks.hkfrs_s2 import hkfrs_s2_gap, to_text
+    from impact_vision.impact.pipeline import read_document
+
+    try:
+        text = read_document(path)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise typer.Exit(1) from None
+    result = hkfrs_s2_gap(text, lang=lang)
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(to_text(result))
+
+
+@framework_app.command("hk-pack")
+def framework_hk_pack(
+    path: str = typer.Argument(..., help="ESG / annual report (PDF, DOCX, MD, TXT)"),
+    issuer: str = typer.Option(
+        "main_board", help="largecap (Part D mandatory from FY2026), main_board (comply or explain) or gem"
+    ),
+    lang: str = typer.Option("en", help="en or zh-HK (labels)"),
+    company: str = typer.Option("Issuer", "--company", "-c", help="Issuer or company name"),
+    as_json: bool = typer.Option(False, "--json", help="Print the full result as JSON"),
+) -> None:
+    """Unified Hong Kong sustainability assessment (HKEX C2 + HKFRS S1 + HKFRS S2 + HK Taxonomy)."""
+    from impact_vision.impact.frameworks.hk_pack import assess_hk_pack, to_text
+    from impact_vision.impact.frameworks.hkex_esg import ISSUERS
+    from impact_vision.impact.pipeline import read_document
+
+    if issuer not in ISSUERS:
+        print(f"Error: --issuer must be one of {', '.join(ISSUERS)}", file=sys.stderr)
+        raise typer.Exit(2)
+    try:
+        text = read_document(path)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise typer.Exit(1) from None
+    result = assess_hk_pack(text, company_name=company, issuer=issuer, lang=lang)
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(to_text(result))
 
 
 @framework_app.command("hkex-esg")
@@ -2586,9 +2803,15 @@ def framework_sfdr2_cmd(
     ]
     result = migrate_from_v1(article, rows)
     if threshold != 0.70:
-        from impact_vision.impact.frameworks.sfdr_recast import classify_sfdr_v2
+        from impact_vision.impact.frameworks.sfdr_recast import SFDRv2Category, classify_sfdr_v2
 
-        result["result"] = classify_sfdr_v2(rows, result["result"].category, threshold)
+        target_cat = (
+            SFDRv2Category(result["suggested_category"])
+            if result.get("suggested_category")
+            else result["result"].category
+        )
+        result["result"] = classify_sfdr_v2(rows, target_cat, threshold)
+        result["gaps"] = result["result"].gaps
     print(json.dumps(result, indent=2, default=str))
 
 
@@ -2622,5 +2845,6 @@ def dd_disclosure_cmd(
 ) -> None:
     """Analyze a report against a four-pillar disclosure checklist."""
     from impact_vision.impact.disclosure_checklist import analyze_disclosure
+    from impact_vision.impact.pipeline import read_document
 
-    print(json.dumps(analyze_disclosure(topic, report.read_text(encoding="utf-8")), indent=2))
+    print(json.dumps(analyze_disclosure(topic, read_document(report)), indent=2))

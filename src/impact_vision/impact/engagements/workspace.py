@@ -235,12 +235,13 @@ class EngagementWorkspace:
             raise ValueError(
                 f"Invalid engagement transition {engagement.status} -> {next_status}"
             )
+        prev_status = engagement.status
         engagement.status = next_status
         engagement.updated_at = _now()
         self._audit(
             "engagement.transitioned",
             engagement_id=engagement.engagement_id,
-            from_status=engagement.status,
+            from_status=prev_status,
             to_status=next_status,
             actor=actor,
         )
@@ -759,9 +760,15 @@ class EngagementWorkspace:
 
     def import_state(self, payload: dict) -> None:
         """Restore a workspace from an :meth:`export_state` snapshot."""
+        from impact_vision.impact.engagements.toc_builder import KPIFramework, ToCCanvas
+
         self._engagements.clear()
         for raw in payload.get("engagements", []):
             engagement = Engagement.model_validate(raw)
+            if isinstance(engagement.toc_canvas, dict):
+                engagement.toc_canvas = ToCCanvas.model_validate(engagement.toc_canvas)
+            if isinstance(engagement.kpi_framework, dict):
+                engagement.kpi_framework = KPIFramework.model_validate(engagement.kpi_framework)
             self._engagements[engagement.engagement_id] = engagement
 
     # ------------------------------------------------------------------ internals

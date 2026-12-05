@@ -56,6 +56,13 @@
   {% if verdict.confidence %}<p class="confidence">{{ verdict.confidence }}</p>{% endif %}
 </section>
 
+{% elif section == 'summary' %}
+<section id="sec-summary" class="card" aria-labelledby="h-summary">
+  <h2 id="h-summary">{{ icons.summary | safe }}{{ t('sec_summary') }}</h2>
+  {% if summary.overview %}<p style="margin:4px 0 8px">{{ summary.overview }}</p>{% endif %}
+  {% if summary.impact %}<p class="small" style="margin:0"><strong>{{ summary.impact }}</strong>{% if summary.eq %} <span class="muted">{{ summary.eq }}</span>{% endif %}</p>{% endif %}
+</section>
+
 {% elif section == 'kpis' %}
 <section class="kpis" aria-label="{{ t('kpis_label') }}">
   {% for k in kpis %}

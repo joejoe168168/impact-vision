@@ -196,6 +196,19 @@ class ImpactVision:
         exclusion_detail: str = "",
     ) -> DealScorecard:
         thesis = thesis or self.load_thesis(thesis_path)
+        text = assessment.company.assessment_text or assessment.company.description or ""
+        if exclusion_pass is None and text:
+            from impact_vision.impact.exclusions import screen_exclusions
+
+            ex = screen_exclusions(text)
+            exclusion_pass = bool(ex["passed"])
+            if not exclusion_pass and not exclusion_detail and ex.get("hits"):
+                h = ex["hits"][0]
+                exclusion_detail = f"Exclusion: {h['label']} — “{h['sentence']}”"
+        if greenwashing_score is None and text:
+            from impact_vision.impact.greenwashing import assess_greenwashing
+
+            greenwashing_score = assess_greenwashing(assessment.company).overall_score
         return evaluate_deal(
             assessment,
             thesis,
@@ -218,6 +231,23 @@ class ImpactVision:
     ):
         thesis = thesis or self.load_thesis(thesis_path)
         scorecard = scorecard or self.evaluate_deal_against_thesis(assessment, thesis=thesis)
+        if "expected_impact" not in kwargs:
+            text = assessment.company.assessment_text or assessment.company.description or ""
+            if text or assessment.impact_claims:
+                from impact_vision.impact.expected_impact import assess_expected_impact
+                from impact_vision.impact.greenwashing import assess_greenwashing
+
+                gw = assess_greenwashing(assessment.company) if text else None
+                kwargs["expected_impact"] = assess_expected_impact(
+                    assessment.impact_claims,
+                    text,
+                    sector=assessment.company.sector or "",
+                    company_name=assessment.company.name,
+                    greenwashing=gw,
+                    v1_checks=[c.model_dump(mode="json") for c in scorecard.checks],
+                    full_text=text,
+                    geography=assessment.company.geography or "",
+                )
         return render_ic_memo(
             assessment, scorecard, thesis,
             output_format=output_format, path=path, **kwargs,

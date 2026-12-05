@@ -116,7 +116,7 @@ class ReactBackendHost:
                 if request.type == "shutdown":
                     await self._emit(BackendEvent(type="shutdown"))
                     break
-                if request.type in ("permission_response", "question_response"):
+                if request.type in ("permission_response", "question_response", "mcp_auth_response", "cancel"):
                     continue
                 if request.type == "list_sessions":
                     await self._handle_list_sessions()
@@ -150,9 +150,16 @@ class ReactBackendHost:
                 if not line:
                     continue
                 self._busy = True
+                self._line_task = asyncio.create_task(self._process_line(line))
                 try:
-                    should_continue = await self._process_line(line)
+                    should_continue = await self._line_task
+                except asyncio.CancelledError:
+                    await self._emit(BackendEvent(type="transcript_item",
+                                                  item=TranscriptItem(role="system", text="[Cancelled]")))
+                    await self._emit(BackendEvent(type="line_complete"))
+                    should_continue = True
                 finally:
+                    self._line_task = None
                     self._busy = False
                 if not should_continue:
                     await self._emit(BackendEvent(type="shutdown"))
@@ -188,6 +195,16 @@ class ReactBackendHost:
                 future = self._question_requests[request.request_id]
                 if not future.done():
                     future.set_result(request.answer or "")
+                continue
+            if request.type == "cancel":
+                task = getattr(self, "_line_task", None)
+                if task is not None and not task.done():
+                    task.cancel()
+                continue
+            if request.type == "mcp_auth_response":
+                mcp_reqs = getattr(self, "_mcp_auth_requests", {})
+                if request.request_id in mcp_reqs and not mcp_reqs[request.request_id].done():
+                    mcp_reqs[request.request_id].set_result(request.value or "")
                 continue
             await self._request_queue.put(request)
 

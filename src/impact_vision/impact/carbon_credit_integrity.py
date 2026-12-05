@@ -1,4 +1,4 @@
-"""ICVCM/VCMI-aligned carbon-credit integrity screen (as of 2026-06)."""
+"""ICVCM/VCMI & Paris Agreement Article 6.4 (PACM) carbon-credit integrity screen (as of 2026-12)."""
 
 from __future__ import annotations
 
@@ -55,6 +55,12 @@ CCP_ELIGIBLE_PROGRAMS = {
         "label": "Puro.earth",
         "source": "https://icvcm.org/",
     },
+    "unfccc_pacm": {
+        "status": "eligible",
+        "as_of": "2026-12",
+        "label": "UNFCCC Paris Agreement Crediting Mechanism (Article 6.4ERs)",
+        "source": "https://unfccc.int/process-and-meetings/the-paris-agreement/article-64-mechanism",
+    },
 }
 
 PROGRAM_ALIASES = {
@@ -81,6 +87,15 @@ PROGRAM_ALIASES = {
     "puro": "puro_earth",
     "puro.earth": "puro_earth",
     "puro_earth": "puro_earth",
+    "pacm": "unfccc_pacm",
+    "unfccc pacm": "unfccc_pacm",
+    "unfccc_pacm": "unfccc_pacm",
+    "article 6 4": "unfccc_pacm",
+    "article_6_4": "unfccc_pacm",
+    "6 4er": "unfccc_pacm",
+    "6 4ers": "unfccc_pacm",
+    "6.4er": "unfccc_pacm",
+    "6.4ers": "unfccc_pacm",
 }
 
 # Named methodologies that ICVCM has approved or that are commonly treated as
@@ -178,6 +193,28 @@ METHODOLOGY_ALIASES = {
     "puro-biochar": "puro-biochar",
     "isometric biochar": "isometric-biochar",
     "isometric-biochar": "isometric-biochar",
+    "acm-0002": "acm0002",
+    "acm0002": "acm0002",
+    "ams-i.d": "ams-i.d",
+    "ams-id": "ams-i.d",
+    "ams i.d": "ams-i.d",
+}
+
+# Methodologies explicitly rejected by ICVCM for CCP labelling due to weak additionality
+# (e.g. legacy CDM grid-connected renewable electricity generation).
+CCP_REJECTED_METHODOLOGIES = {
+    "acm0002": {
+        "status": "rejected",
+        "as_of": "2026-12",
+        "label": "ACM0002 Grid-connected electricity generation from renewable sources",
+        "source": "https://icvcm.org/",
+    },
+    "ams-i.d": {
+        "status": "rejected",
+        "as_of": "2026-12",
+        "label": "AMS-I.D Grid-connected renewable electricity generation (small-scale)",
+        "source": "https://icvcm.org/",
+    },
 }
 
 
@@ -202,6 +239,9 @@ class CarbonCredit(BaseModel):
     ccp_labelled: bool | None = None
     article_6_authorized: bool = False
     corresponding_adjustment: bool | None = None
+    omge_2pct_cancelled: bool | None = None
+    sop_5pct_adaptation_levy: bool | None = None
+    host_country_loa: bool | None = None
     project_type: str = ""
 
 
@@ -225,13 +265,25 @@ def screen_credits(
             vcmi_claim_tier="non_compliant",
             flags=["no credits supplied"],
         )
-    flags, scores, statuses = [], [], []
+    flags: list[str] = []
+    scores: list[int] = []
+    statuses: list[Literal["ccp_labelled", "ccp_eligible_program", "not_eligible", "unknown"]] = []
+    citations = ["ICVCM Core Carbon Principles", "VCMI Claims Code"]
+    saw_pacm = False
     for credit in credits:
         program = normalize_program(credit.program)
         method = normalize_methodology(credit.methodology_id)
         program_known = program in CCP_ELIGIBLE_PROGRAMS
         method_known = method in CCP_APPROVED_METHODOLOGIES
-        if credit.ccp_labelled is True:
+        method_rejected = method in CCP_REJECTED_METHODOLOGIES
+        status: Literal["ccp_labelled", "ccp_eligible_program", "not_eligible", "unknown"]
+        if method_rejected:
+            status = "not_eligible"
+            score = 25
+            flags.append(
+                f"ICVCM CCP-rejected methodology (additionality risk): {credit.methodology_id}"
+            )
+        elif credit.ccp_labelled is True:
             status = "ccp_labelled"
             score = 85
         elif program_known and method_known:
@@ -248,6 +300,30 @@ def screen_credits(
         else:
             status = "unknown"
             score = 30
+        if program == "unfccc_pacm":
+            saw_pacm = True
+            if credit.omge_2pct_cancelled is False:
+                flags.append(
+                    "PACM 6.4ER missing mandatory 2% Overall Mitigation in Global Emissions (OMGE) cancellation"
+                )
+                score -= 15
+            if credit.sop_5pct_adaptation_levy is False:
+                flags.append(
+                    "PACM 6.4ER missing mandatory 5% Share of Proceeds (SOP) adaptation levy"
+                )
+                score -= 10
+            if (
+                not method_rejected
+                and credit.corresponding_adjustment is True
+                and credit.omge_2pct_cancelled is not False
+                and credit.sop_5pct_adaptation_levy is not False
+            ):
+                score = max(score, 85 if (credit.ccp_labelled or credit.host_country_loa) else 78)
+            elif credit.corresponding_adjustment is not True and not credit.article_6_authorized:
+                flags.append(
+                    "PACM 6.4ER without host-country Corresponding Adjustment is a mitigation contribution unit (not eligible for offsetting claims without CA)"
+                )
+                score -= 10
         statuses.append(status)
         if credit.vintage < 2016:
             flags.append("pre-2016 vintage")
@@ -255,11 +331,13 @@ def screen_credits(
         if credit.vintage > 2026:
             flags.append(f"future vintage {credit.vintage}")
             score -= 10
-        if not method_known:
+        if not method_known and not method_rejected and program != "unfccc_pacm":
             flags.append(f"non-CCP or unconfirmed methodology: {credit.methodology_id}")
         if credit.article_6_authorized and credit.corresponding_adjustment is not True:
             flags.append("Article 6 authorization lacks confirmed corresponding adjustment")
         scores.append(max(0, score))
+    if saw_pacm:
+        citations.append("UNFCCC Paris Agreement Article 6.4 (PACM)")
     if claim_text:
         from impact_vision.impact.greenwashing import assess_greenwashing
         from impact_vision.impact.models import Company
@@ -292,7 +370,7 @@ def screen_credits(
         status = "not_eligible"
     else:
         status = "unknown"
-    tier = (
+    tier: Literal["compliant", "at_risk", "non_compliant"] = (
         "compliant"
         if weighted >= 75 and not any("neutrality" in f for f in flags)
         else "at_risk"
@@ -300,13 +378,18 @@ def screen_credits(
         else "non_compliant"
     )
     return CreditIntegrityResult(
-        credit_score=weighted, ccp_status=status, vcmi_claim_tier=tier, flags=sorted(set(flags))
+        credit_score=weighted,
+        ccp_status=status,
+        vcmi_claim_tier=tier,
+        flags=sorted(set(flags)),
+        citations=citations,
     )
 
 
 __all__ = [
     "CCP_APPROVED_METHODOLOGIES",
     "CCP_ELIGIBLE_PROGRAMS",
+    "CCP_REJECTED_METHODOLOGIES",
     "METHODOLOGY_ALIASES",
     "PROGRAM_ALIASES",
     "CarbonCredit",

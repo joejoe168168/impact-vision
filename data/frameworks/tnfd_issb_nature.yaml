@@ -1,0 +1,37 @@
+schema_version: 1
+standard: "ISSB Nature-Related Disclosures Exposure Draft (Practice Statement 1) & TNFD v1.0 LEAP"
+version: "ED-2026-10 / TNFD-1.0"
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+source: "IFRS Foundation / ISSB (BEES Project Exposure Draft Oct 2026; comments to 2027-02-19) & TNFD"
+source_url: "https://www.ifrs.org/projects/work-plan/biodiversity-ecosystems-and-ecosystem-services/ed-cl-nature-related-disclosures/"
+
+leap_phases:
+  Locate:
+    title: "Locate interface with nature (biomes, priority & ecologically sensitive locations)"
+    cues: ['\bleap\b.*locate', 'biodiversity-sensitive', 'ecologically sensitive', 'key biodiversity area', '\bkba\b', 'natura 2000', 'protected area', 'ramsar', 'priority location', 'geolocation', 'watershed', 'encore']
+  Evaluate:
+    title: "Evaluate dependencies and impacts on ecosystem services (land, freshwater, ocean, atmosphere)"
+    cues: ['ecosystem service', 'nature-related dependenc', 'soil health', 'pollination', 'water withdrawal', 'water stress', 'land-use change', 'deforestation', 'habitat', 'encore']
+  Assess:
+    title: "Assess material nature-related physical, transition, and systemic risks & opportunities"
+    cues: ['nature-related risk', 'biodiversity risk', 'physical.*nature', 'nature.*scenario', 'wwf risk filter', 'double materiality.*nature', 'financial effect.*nature', 'financial planning.*nature', 'water scarcity risk']
+  Prepare:
+    title: "Prepare targets, GBF Target 15 alignment, FPIC safeguards, and ISSB S1/TNFD disclosures"
+    cues: ['nature-positive', 'no net loss', 'net positive biodiversity', 'kunming-montreal', 'gbf target 15', 'science-based targets for nature', '\bsbtn\b', 'tnfd report', 'nature action plan']
+
+disclosure_cues:
+  "G.A": ['board.*nature', 'board.*biodiversity', 'board.*sustainability committee', 'board oversight.*environmental']
+  "G.B": ['management.*nature', 'chief sustainability', 'esg committee.*nature', 'management.*biodiversity']
+  "G.C": ['indigenous peoples', 'local communities', '\bfpic\b', 'free, prior and informed consent', 'community consultation', 'land tenure', 'traditional knowledge']
+  "S.A": ['nature-related dependenc', 'nature-related impact', 'biodiversity impact', 'ecosystem service']
+  "S.B": ['business model.*nature', 'value chain.*biodiversity', 'regenerative.*supply chain', 'financial planning.*nature']
+  "S.C": ['nature.*scenario', 'resilience.*ecosystem', 'wwf risk filter', 'encore.*scenario', 'climate-nature scenario']
+  "S.D": ['priority location', 'protected area', 'biodiversity-sensitive', 'water-stressed', 'hectares', 'geolocation', 'site-level']
+  "R.A1": ['direct operations.*nature', 'site.*biodiversity assessment', 'environmental impact assessment', '\beia\b']
+  "R.A2": ['upstream.*deforestation', 'supply chain.*traceability', 'supplier.*biodiversity', 'value chain.*nature', 'eudr']
+  "R.B": ['mitigation hierarchy', 'avoid, minimise, restore', 'habitat restoration', 'water stewardship', 'zero deforestation']
+  "R.C": ['enterprise risk.*nature', 'integrated.*risk management', 'erm.*biodiversity', 'overall risk management']
+  "M.A": ['water withdrawal', 'water consumption', 'pollutant', 'nature-related risk.*metric', 'financial exposure.*nature']
+  "M.B": ['hectares restored', 'hectares under sustainable', 'mean species abundance', '\bmsa\b', 'biodiversity footprint', 'deforestation-free', 'soil organic carbon']
+  "M.C": ['no net loss', 'nature-positive target', 'zero deforestation by', 'water reduction target', 'gbf target 15', 'sbtn target']

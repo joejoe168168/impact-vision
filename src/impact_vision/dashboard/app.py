@@ -393,8 +393,11 @@ def _deck_assessment():
     from impact_vision.impact.pipeline import assess_file
     from impact_vision.impact.report_templates.decision_report import render_decision_report
 
-    upload = st.file_uploader("Pitch deck or investment memo", type=["pdf", "docx", "md", "txt"],
-                              help="Read locally; nothing is sent to a model.")
+    upload = st.file_uploader(
+        "Pitch deck, memo or KPI sheet",
+        type=["pdf", "docx", "pptx", "xlsx", "csv", "md", "txt"],
+        help="Read locally; nothing is sent to a model.",
+    )
     c1, c2, c3 = st.columns(3)
     name = c1.text_input("Company name (optional)", "", help="Detected from the document if empty")
     sector = c2.selectbox("Sector", ["Detect from the document", *sector_options()])
@@ -424,13 +427,28 @@ def _deck_assessment():
     st.subheader(s["company"])
     st.caption(" · ".join(x for x in (s.get("sector"), s.get("geography")) if x))
     k1, k2, k3, k4 = st.columns(4)
-    gate = {"INSUFFICIENT EVIDENCE": "Not ready"}.get(s["gate"], s["gate"].title())
-    k1.metric("IC gate", gate, help=s["gate"].capitalize())
+    gate_raw = str(s.get("gate") or "")
+    gate_labels = {
+        "READY FOR IC": "Ready for IC",
+        "EVIDENCE PLAN REQUIRED": "Evidence plan",
+        "FAILS THESIS": "Fails thesis",
+        "INSUFFICIENT EVIDENCE": "Not ready",
+        "PASS": "Pass",
+        "WARN": "Conditional",
+        "FAIL": "Fail",
+    }
+    gate = gate_labels.get(gate_raw, gate_raw.title() or "—")
+    k1.metric("IC gate", gate, help=gate_raw.capitalize() if gate_raw else "")
     k2.metric(f"5 Dimensions · grade {s.get('five_d_grade') or '—'}", f"{s['five_d_score'] or 0:.1f} / 5")
     k3.metric(f"Greenwashing · {(s.get('greenwashing_class') or '').lower() or '—'}",
               f"{s['greenwashing_risk'] or 0:.0f} / 100")
     k4.metric("Top SDGs", ", ".join(str(g["goal"]) for g in s["top_sdgs"]) or "—")
-    (st.success if "PASS" in s["gate"] else st.warning)(s["recommendation"])
+    gate_callout = (
+        st.success if gate_raw in {"PASS", "READY FOR IC"}
+        else st.error if gate_raw in {"FAIL", "FAILS THESIS"}
+        else st.warning
+    )
+    gate_callout(s["recommendation"])
 
     v1, v2 = st.columns(2)
     audience = v1.selectbox("Report edition", ["full", "ic", "lp", "regulator", "public"],
@@ -578,27 +596,61 @@ def _framework_scan_tab():
     sector = st.text_input("Sector (for SASB matching)", "Technology", key="fw_sector")
 
     if st.button("Run Framework Scan", type="primary"):
-        from impact_vision.impact.frameworks.sasb import match_sasb_industry
-        from impact_vision.impact.frameworks.tcfd import assess_tcfd_alignment
-        from impact_vision.impact.frameworks.sfdr_pai import assess_sfdr_compliance
+        from impact_vision.impact.assurance import assess_issa5000_readiness
+        from impact_vision.impact.frameworks.b_corp_v2 import assess_b_corp_v2
         from impact_vision.impact.frameworks.edci import assess_edci_coverage
-        from impact_vision.impact.frameworks.unpri import assess_unpri_alignment
+        from impact_vision.impact.frameworks.icma_impact import assess_icma_impact
+        from impact_vision.impact.frameworks.impact_frontiers_norms import assess_iprn_alignment
+        from impact_vision.impact.frameworks.iso_53001 import assess_iso_53001_readiness
+        from impact_vision.impact.frameworks.sasb import match_sasb_industry
+        from impact_vision.impact.frameworks.sfdr_pai import assess_sfdr_compliance
+        from impact_vision.impact.frameworks.tcfd import assess_tcfd_alignment
         from impact_vision.impact.frameworks.theory_of_change import assess_toc_alignment
+        from impact_vision.impact.frameworks.tnfd import assess_nature_disclosures
+        from impact_vision.impact.frameworks.unpri import assess_unpri_alignment
 
-        fw_names = ["TCFD/IFRS S2", "SFDR PAI", "EDCI", "UNPRI", "ToC (RS Group)"]
         tcfd = assess_tcfd_alignment(description)
         sfdr = assess_sfdr_compliance(company_description=description)
         edci = assess_edci_coverage(company_description=description)
         unpri = assess_unpri_alignment(fund_description=description)
         toc = assess_toc_alignment(description=description)
+        iso = assess_iso_53001_readiness(document_text=description)
+        bcorp = assess_b_corp_v2(document_text=description)
+        iprn = assess_iprn_alignment(document_text=description)
+        issa = assess_issa5000_readiness(document_text=description)
+        nature = assess_nature_disclosures(document_text=description, sector=sector)
+        icma = assess_icma_impact(document_text=description)
+
+        fw_names = [
+            "TCFD/IFRS S2",
+            "SFDR PAI",
+            "EDCI",
+            "UNPRI",
+            "ToC",
+            "ISO 53001",
+            "B Corp V2",
+            "Impact Frontiers",
+            "ISSA 5000",
+            "ISSB Nature/TNFD",
+            "ICMA Impact",
+        ]
         fw_pcts = [
             tcfd["overall_coverage"],
             sfdr["coverage_pct"],
             edci["coverage_pct"],
             unpri["overall_coverage"],
             toc["coverage_pct"],
+            iso["overall_readiness_pct"],
+            bcorp["readiness_pct"],
+            iprn["coverage_pct"],
+            issa["readiness_pct"],
+            nature["coverage_pct"],
+            icma["overall_readiness_pct"],
         ]
-        fw_colors = ["#1976d2", "#7b1fa2", "#2e7d32", "#f57c00", "#00838f"]
+        fw_colors = [
+            "#1976d2", "#7b1fa2", "#2e7d32", "#f57c00", "#00838f",
+            "#1b5e20", "#4527a0", "#0277bd", "#ad1457", "#2e7d32", "#ef6c00",
+        ]
 
         fig_overview = go.Figure(
             data=[
@@ -667,6 +719,41 @@ def _framework_scan_tab():
                 toc["coverage_pct"] / 100,
                 text=f"{toc['coverage_pct']}% ({toc['addressed']}/{toc['total_principles']})",
             )
+
+    st.divider()
+    st.subheader("Single-Framework Deep Dive (All 2025–2027 Standards)")
+    from impact_vision.tools.impact.framework_tool import FRAMEWORK_CATALOG
+
+    fw_options = {key: f"{name} ({key})" for key, name, _ in FRAMEWORK_CATALOG if key != "all"}
+    chosen_fw = st.selectbox(
+        "Choose a standard",
+        list(fw_options.keys()),
+        index=list(fw_options.keys()).index("iso_53001") if "iso_53001" in fw_options else 0,
+        format_func=lambda k: fw_options[k],
+        key="fw_deep_dive_key",
+    )
+    if st.button("Assess Selected Standard", key="fw_deep_dive_btn"):
+        import asyncio
+        from pathlib import Path
+        from impact_vision.tools.base import ToolExecutionContext
+        from impact_vision.tools.impact.framework_tool import FrameworkInput, FrameworkTool
+
+        res = asyncio.run(
+            FrameworkTool().execute(
+                FrameworkInput(
+                    framework=chosen_fw,  # type: ignore[arg-type]
+                    action="assess",
+                    sector=sector,
+                    description=description[:600],
+                    document_text=description,
+                ),
+                ToolExecutionContext(cwd=Path.cwd()),
+            )
+        )
+        if res.is_error:
+            st.warning(res.output)
+        else:
+            st.code(res.output, language="text")
 
 
 def _esg_toolbox_tab():
@@ -879,6 +966,9 @@ def _portfolio_tab():
             )
 
         st.write(f"Loaded {len(companies)} companies")
+        if not companies:
+            st.warning("No company rows found in the uploaded CSV.")
+            return
 
         if st.button("Analyze Portfolio", type="primary"):
             from impact_vision.impact.five_dimensions import assess_five_dimensions
@@ -957,13 +1047,44 @@ def _portfolio_tab():
             st.subheader("Company Comparison")
             st.dataframe(df, use_container_width=True)
 
+            from impact_vision.impact.portfolio_home import build_portfolio_home, render_portfolio_home
             from impact_vision.impact.portfolio_rollup import build_portfolio_report
             from impact_vision.impact.report_templates.portfolio_report import render_portfolio_report
 
+            home_records = [
+                {
+                    "company": c.name,
+                    "summary": {
+                        "company": c.name,
+                        "sector": c.sector,
+                        "geography": c.geography,
+                        "gate": "PASS" if company_details[c.name]["fd"].overall_score >= 3.0 else "WARN",
+                        "five_d_score": company_details[c.name]["fd"].overall_score,
+                        "top_sdgs": [
+                            {"goal": a.goal, "name": a.goal_name, "score": a.score}
+                            for a in company_details[c.name]["sdg"]
+                            if a.score > 0
+                        ][:5],
+                    },
+                    "report_data": {
+                        "company": c.model_dump(mode="json"),
+                        "five_dimensions": company_details[c.name]["fd"].model_dump(mode="json"),
+                        "sdg_alignments": [a.model_dump(mode="json") for a in company_details[c.name]["sdg"]],
+                    },
+                }
+                for c in companies
+            ]
+            dl_col1, dl_col2 = st.columns(2)
+            dl_col1.download_button(
+                "Download Portfolio Home (HTML)",
+                render_portfolio_home(build_portfolio_home(home_records)),
+                file_name="portfolio-home.html",
+                mime="text/html",
+            )
             portfolio_html = render_portfolio_report(
                 build_portfolio_report(companies, {c.name: [] for c in companies})
             )
-            st.download_button(
+            dl_col2.download_button(
                 "Download v6 portfolio report",
                 portfolio_html,
                 file_name="portfolio-impact-report.html",

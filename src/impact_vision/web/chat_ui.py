@@ -583,8 +583,9 @@ function addSetupCard(text) {
     '<strong>Connect a model to start chatting</strong>' +
     '<p></p>' +
     '<p class="setup-alt">No key yet? Deck analysis works offline: <a href="#" class="setup-analyze">analyze a pitch deck</a>, ' +
-    'or run <code>impact-vision assess deck.pdf</code>.</p>';
+    '<a href="#" class="setup-settings">open Settings</a>, or run <code>impact-vision assess deck.pdf</code>.</p>';
   card.querySelector('.setup-analyze').onclick = (e) => { e.preventDefault(); pickDeck(); };
+  card.querySelector('.setup-settings').onclick = (e) => { e.preventDefault(); openSettings(); };
   card.querySelector('p').textContent = text;
   el.appendChild(card);
   thread().appendChild(el);
@@ -665,7 +666,10 @@ function addTool(item) {
   $('.tool-name', el).textContent = item.tool_name || 'tool';
   $('.tool-sum', el).textContent = toolSummary(item.tool_input);
   $('.tool-in', el).textContent = JSON.stringify(item.tool_input || {}, null, 2);
+  $('.tool-head', el).tabIndex = 0;
+  $('.tool-head', el).setAttribute('role', 'button');
   $('.tool-head', el).onclick = () => el.classList.toggle('open');
+  $('.tool-head', el).onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.classList.toggle('open'); } };
   const wrap = document.createElement('div');
   wrap.className = 'msg';
   wrap.appendChild(el);
@@ -908,7 +912,10 @@ function renderSessions() {
       '</span>';
     $('.conv-title', el).textContent = s.title || 'New chat';
     el.title = (s.title || '') + '  ·  ' + (s.message_count || 0) + ' messages';
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
     el.onclick = (e) => { if (!e.target.closest('button')) openSession(s.session_id); };
+    el.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); openSession(s.session_id); } };
     $('[data-ren]', el).onclick = async (e) => {
       e.stopPropagation();
       const next = prompt('Rename conversation', s.title || '');
@@ -1047,7 +1054,8 @@ async function uploadFiles(fileList) {
    ------------------------------------------------------------------- */
 const DECK_EXT = /\.(pdf|md|markdown|txt|docx|pptx|csv|xlsx)$/i;
 const GATE_TONE = (g) => /PASS|READY/.test(g) ? 'ok' : /FAIL/.test(g) ? 'bad' : 'warn';
-const FILE_LABEL = [['_impact_report.html', 'Report HTML'], ['_ic_memo.html', 'IC memo'], ['_ic_memo.docx', 'IC memo .docx'],
+const FILE_LABEL = [['_impact_report.html', 'Report HTML'], ['_ic_onepager.html', 'IC one-pager'],
+  ['_ic_memo.html', 'IC memo'], ['_ic_memo.docx', 'IC memo .docx'],
   ['_dd_report.html', 'DD report'], ['_dd_questionnaire.docx', 'DD questions .docx'], ['_data.xlsx', 'Data .xlsx'],
   ['_data.csv', 'Data .csv'], ['_summary.json', 'Summary .json']];
 
@@ -1178,7 +1186,11 @@ function fillReportCard(card, rep) {
 }
 
 async function loadReports() {
-  try { S.reports = (await api('/reports')).reports || []; renderPanel(); } catch (e) { /* non-fatal */ }
+  try {
+    S.reports = (await api('/reports')).reports || [];
+    if (S.reports.length && !S.artifacts.length && S.tab === 'artifacts') S.tab = 'reports';
+    renderPanel();
+  } catch (e) { /* non-fatal */ }
 }
 
 function viewerParams() {
@@ -1263,17 +1275,68 @@ async function createShare() {
   await refreshShare();
 }
 
+async function downloadViewerHtml() {
+  const rep = S.viewing; if (!rep) return;
+  try {
+    if (rep.portfolio || rep.engagements || rep.lp) {
+      const html = await (await authed(viewerUrl())).text();
+      const blob = new Blob([html], {type: 'text/html'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (rep.engagements ? 'engagements' : rep.lp ? 'lp_impact_report' : 'portfolio_home') + '.html';
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      return;
+    }
+    const res = await authed('/api/v1/chat/reports/' + rep.id + '/export?format=html&' + viewerParams());
+    const blob = await res.blob();
+    const disp = res.headers.get('content-disposition') || '';
+    const m = disp.match(/filename="([^"]+)"/);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = (m && m[1]) || ('impact_report_' + $('#vAudience').value + '.html');
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) { toast('Download failed: ' + e.message); }
+}
+
+function printViewer() {
+  const frame = $('#viewerFrame');
+  try {
+    if (frame && frame.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); return; }
+  } catch (e) { /* fallback to new tab */ }
+  openViewerTab();
+}
+
 async function signOff() {
   const rep = S.viewing; if (!rep) return;
+  const ov = $('#signOffOverlay');
   let name = '';
   try { name = localStorage.getItem('iv_author') || ''; } catch (e) { /* storage blocked */ }
-  name = (prompt('Sign off this report as (your name). This records that you reviewed it and take editorial responsibility:', name) || '').trim();
-  if (!name) return;
-  const note = (prompt('What did you check? (optional)', '') || '').trim();
+  $('#soReviewer').value = name;
+  $('#soNote').value = '';
+  $('#soHistory').innerHTML = '';
+  ov.classList.add('show');
+  setTimeout(() => $('#soReviewer').focus(), 30);
   try {
-    await api('/reports/' + rep.id + '/sign-off', {method: 'POST', body: JSON.stringify({reviewer: name, note})});
-    try { localStorage.setItem('iv_author', name); } catch (e) { /* storage blocked */ }
-    toast('Signed off by ' + name);
+    const full = await api('/reports/' + rep.id);
+    const list = (full.sign_offs || []).slice().reverse();
+    if (list.length) {
+      $('#soHistory').innerHTML = '<div class="co-sec" style="margin-top:8px">Prior sign-offs</div><ul class="co-ev">' +
+        list.map((s) => '<li><b>' + esc(s.reviewer) + '</b> · <small>' + esc((s.at || '').replace('T', ' ').slice(0, 16)) + '</small>' +
+          (s.note ? '<br>' + esc(s.note) : '') + '</li>').join('') + '</ul>';
+    }
+  } catch (e) { /* non-fatal */ }
+}
+
+async function submitSignOff() {
+  const rep = S.viewing; if (!rep) return;
+  const name = $('#soReviewer').value.trim();
+  const note = $('#soNote').value.trim();
+  if (!name) { toast('Enter the reviewer name to sign off'); $('#soReviewer').focus(); return; }
+  try {
+    const out = await api('/reports/' + rep.id + '/sign-off', {method: 'POST', body: JSON.stringify({reviewer: name, note})});
+    const who = (out && out.reviewer) || name;
+    try { localStorage.setItem('iv_author', who); } catch (e) { /* storage blocked */ }
+    $('#signOffOverlay').classList.remove('show');
+    toast('Signed off by ' + who);
     renderViewer();
   } catch (e) { toast('Sign-off failed: ' + e.message); }
 }
@@ -1287,7 +1350,32 @@ async function refreshShare() {
     $('#shareUrl').value = location.origin + out.path;
     $('#shareExp').textContent = (out.reused ? 'Existing link · ' : '') + 'Read-only · expires ' +
       new Date(out.expires_at * 1000).toLocaleDateString();
+    await loadActiveShares(rep.id);
   } catch (e) { toast('Share failed: ' + e.message); }
+}
+
+async function loadActiveShares(reportId) {
+  const box = $('#shareList'); if (!box) return;
+  try {
+    const res = await api('/reports/' + reportId + '/shares');
+    const live = (res.shares || []).filter((s) => s.status === 'live');
+    if (!live.length) { box.innerHTML = ''; return; }
+    box.innerHTML = live.map((s) =>
+      '<span class="chip" style="background:var(--bg-elev)">' +
+        esc(s.audience.toUpperCase() + ' · ' + s.lang + ' · ' + (s.views || 0) + ' views') +
+        ' <button type="button" data-revoke="' + esc(s.jti) + '" title="Revoke this share link">Revoke</button>' +
+      '</span>'
+    ).join(' ');
+    box.querySelectorAll('[data-revoke]').forEach((btn) => {
+      btn.onclick = async () => {
+        try {
+          await api('/reports/' + reportId + '/shares/' + encodeURIComponent(btn.dataset.revoke), {method: 'DELETE'});
+          toast('Share link revoked');
+          loadActiveShares(reportId);
+        } catch (e) { toast('Revoke failed: ' + e.message); }
+      };
+    });
+  } catch (e) { box.innerHTML = ''; }
 }
 
 /* ---------------------------------------------------------------------
@@ -1511,7 +1599,17 @@ function renderPanel() {
           '<path d="M8 2v8M4.5 7L8 10.5 11.5 7M3 13h10"/></svg></a>';
       $('.fname', el).textContent = a.name;
       $('.fmeta', el).textContent = (a.exists ? fmtSize(a.size) : 'missing') + ' · ' + a.tool;
-      $('a', el).href = '/api/v1/chat/artifacts/download?path=' + encodeURIComponent(a.path);
+      const dlLink = $('a', el);
+      dlLink.href = '#';
+      dlLink.onclick = async (e) => {
+        e.preventDefault();
+        try {
+          const blob = await (await authed('/api/v1/chat/artifacts/download?path=' + encodeURIComponent(a.path))).blob();
+          const tmp = document.createElement('a');
+          tmp.href = URL.createObjectURL(blob); tmp.download = a.name || 'artifact'; tmp.click();
+          setTimeout(() => URL.revokeObjectURL(tmp.href), 4000);
+        } catch (err) { toast('Download failed: ' + err.message); }
+      };
       el.title = a.path;
       body.appendChild(el);
     });
@@ -1749,6 +1847,7 @@ function applyTheme() {
    ------------------------------------------------------------------- */
 async function boot() {
   applyTheme();
+  if (window.innerWidth <= 900) $('#app').classList.add('rail-hidden');
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
   const ta = $('#input');
@@ -1785,8 +1884,15 @@ async function boot() {
     if (S.analyzeNext) analyzeFiles(e.target.files); else uploadFiles(e.target.files);
     S.analyzeNext = false; e.target.value = '';
   };
-  $('#vAudience').onchange = renderViewer; $('#vLang').onchange = renderViewer; $('#vTheme').onchange = renderViewer;
-  $('#vClose').onclick = closeViewer; $('#vOpen').onclick = openViewerTab; $('#vShare').onclick = createShare; $('#vSign').onclick = signOff;
+  $('#vAudience').onchange = renderViewer;
+  $('#vLang').onchange = () => { renderViewer(); if ($('#shareBox').classList.contains('show')) refreshShare(); };
+  $('#vTheme').onchange = renderViewer;
+  $('#vClose').onclick = closeViewer; $('#vOpen').onclick = openViewerTab;
+  $('#vDownload').onclick = downloadViewerHtml; $('#vPrint').onclick = printViewer;
+  $('#vShare').onclick = createShare; $('#vSign').onclick = signOff;
+  $('#soClose').onclick = () => $('#signOffOverlay').classList.remove('show');
+  $('#soCancel').onclick = () => $('#signOffOverlay').classList.remove('show');
+  $('#soSubmit').onclick = submitSignOff;
   $('#shareAudience').onchange = refreshShare; $('#shareDays').onchange = refreshShare;
   $('#shareCopy').onclick = async () => {
     try { await navigator.clipboard.writeText($('#shareUrl').value); toast('Link copied'); }
@@ -1817,6 +1923,7 @@ async function boot() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#railSearch').focus(); }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
     if (e.key === 'Escape') {
+      if ($('#signOffOverlay').classList.contains('show')) { $('#signOffOverlay').classList.remove('show'); return; }
       if ($('#viewer').classList.contains('show')) { closeViewer(); return; }
       if ($('#companyOverlay').classList.contains('show')) { $('#companyOverlay').classList.remove('show'); return; }
       if ($('#settingsOverlay').classList.contains('show')) $('#settingsOverlay').classList.remove('show');
@@ -1950,10 +2057,27 @@ _HTML = r"""<!DOCTYPE html>
 
 <!-- ============ permission / question modal ============ -->
 <div class="overlay" id="promptOverlay">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="promptTitle">
     <div class="modal-head"><h3 id="promptTitle">Permission required</h3></div>
     <div class="modal-body" id="promptBody"></div>
     <div class="modal-foot" id="promptFoot"></div>
+  </div>
+</div>
+
+<!-- ============ sign-off modal (EU AI Act Art 50) ============ -->
+<div class="overlay" id="signOffOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="signOffTitle">
+    <div class="modal-head"><h3 id="signOffTitle">Sign off report</h3><button class="icon-btn" id="soClose" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="note" style="margin-bottom:14px">Records editorial review under EU AI Act Art. 50 and ISSA 5000 provenance rules, stamping a SHA-256 digest of the report data onto the audit trail and deliverables.</div>
+      <div class="field"><label for="soReviewer">Reviewer name</label><input id="soReviewer" placeholder="e.g. Jane Chan, Investment Director"></div>
+      <div class="field"><label for="soNote">Verification notes (optional)</label><textarea id="soNote" rows="3" placeholder="What figures, source pages, or assumptions did you verify?"></textarea></div>
+      <div id="soHistory"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="soCancel" type="button">Cancel</button>
+      <button class="btn primary" id="soSubmit" type="button">Record sign-off</button>
+    </div>
   </div>
 </div>
 
@@ -1967,10 +2091,10 @@ _HTML = r"""<!DOCTYPE html>
 
 <!-- ============ settings modal ============ -->
 <div class="overlay" id="settingsOverlay">
-  <div class="modal wide">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-head">
-      <h3>Settings</h3>
-      <button class="icon-btn" id="settingsClose">✕</button>
+      <h3 id="settingsTitle">Settings</h3>
+      <button class="icon-btn" id="settingsClose" aria-label="Close">✕</button>
     </div>
     <div class="modal-body" id="settingsBody"></div>
   </div>
@@ -1988,6 +2112,8 @@ _HTML = r"""<!DOCTYPE html>
       <option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option>
     </select></label>
     <label>Theme <select id="vTheme"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <button class="btn" id="vDownload" type="button">Download HTML</button>
+    <button class="btn" id="vPrint" type="button">Print / PDF</button>
     <button class="btn" id="vOpen" type="button">Open in new tab</button>
     <button class="btn report-only" id="vSign" type="button" title="Record that you reviewed this report (EU AI Act Art 50)">Sign off…</button>
     <button class="btn primary report-only" id="vShare" type="button">Share…</button>
@@ -2003,11 +2129,12 @@ _HTML = r"""<!DOCTYPE html>
     <input id="shareUrl" readonly aria-label="Share link">
     <button class="btn" id="shareCopy" type="button">Copy link</button>
     <span id="shareExp" style="color:var(--text-dim)"></span>
+    <div id="shareList" style="width:100%;display:flex;flex-wrap:wrap;gap:6px"></div>
   </div>
-  <iframe id="viewerFrame" title="Report preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+  <iframe id="viewerFrame" title="Report preview" sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>/*__JS__*/</script>
 </body>
 </html>"""

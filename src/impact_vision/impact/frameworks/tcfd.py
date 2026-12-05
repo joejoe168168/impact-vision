@@ -158,7 +158,7 @@ def assess_tcfd_alignment(
         "Governance": ["board", "governance", "oversight", "committee", "management role", "climate governance"],
         "Strategy": ["climate risk", "opportunity", "scenario", "resilience", "transition", "physical risk", "2 degree", "1.5 degree", "net zero"],
         "Risk Management": ["risk identification", "risk assessment", "risk management", "mitigation", "risk process", "enterprise risk"],
-        "Metrics & Targets": ["emission", "scope 1", "scope 2", "scope 3", "GHG", "carbon", "target", "reduction target", "net zero target", "science-based"],
+        "Metrics & Targets": ["emission", "scope 1", "scope 2", "scope 3", "ghg", "carbon", "target", "reduction target", "net zero target", "science-based"],
     }
 
     total = 0

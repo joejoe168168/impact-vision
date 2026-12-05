@@ -53,7 +53,9 @@ def assess_negative_impacts(sector: str, text: str) -> dict[str, Any]:
         controls = []
         quotes = []
         for c in item.get("controls", []):
-            hit = next((x for x in sentences if asserts_phrase(c, x)), "")
+            cs = c.strip()
+            wb = bool(len(cs) <= 4 and cs.replace("-", "").isalnum())
+            hit = next((x for x in sentences if asserts_phrase(c, x, word_boundary=wb)), "")
             if not hit:
                 continue
             controls.append(c)

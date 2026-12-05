@@ -22,7 +22,7 @@ def sfdr2_facts() -> dict[str, Any]:
     """Shared SFDR 2.0 facts (categories, exclusions, threshold, positions)."""
     from impact_vision.impact.knowledge import load_knowledge
 
-    return load_knowledge("regulatory/sfdr2.yaml")
+    return dict(load_knowledge("regulatory/sfdr2.yaml"))
 
 
 class SFDRv2Category(str, Enum):
@@ -51,6 +51,13 @@ class PortfolioHolding(BaseModel):
     weight: float = Field(ge=0, le=1)
     follows_esg_strategy: bool = False
     sector_flags: list[str] = Field(default_factory=list)
+    taxonomy_capex_share: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="Share of CapEx aligned with EU Taxonomy (0-1); >=0.20 required for fossil-fuel transition holdings under the 2026-11-19 provisional agreement.",
+    )
+    has_paris_phaseout_plan: bool = True
 
 
 class SFDRv2Result(BaseModel):
@@ -61,6 +68,9 @@ class SFDRv2Result(BaseModel):
     exclusion_breaches: list[ExclusionBreach] = Field(default_factory=list)
     migration_note: str = ""
     gaps: list[str] = Field(default_factory=list)
+    mandatory_pai_focus: list[str] = Field(default_factory=list)
+    naming_gate_compliant: bool = True
+    professional_aif_opt_out_eligible: bool = False
     legal_status: str = "proposal"
     as_of: str = Field(default_factory=lambda: str(sfdr2_facts()["as_of"]))
     position: str = "council"
@@ -82,21 +92,30 @@ def _expand_flag(flag: str) -> list[str]:
     return list(sfdr2_facts().get("flag_aliases", {}).get(flag, [flag]))
 
 
+_ESG_MARKETING_TERMS = ("sustainable", "sustainability", "esg", "green", "transition", "impact", "climate", "net-zero", "net zero")
+
+
 def classify_sfdr_v2(
     holdings: list[PortfolioHolding],
     target_category: SFDRv2Category,
     threshold: float | None = None,
     *,
-    position: Literal["commission", "council", "parliament"] = "council",
+    position: Literal["commission", "council", "parliament", "provisional_agreement"] = "council",
+    fund_name: str = "",
+    professional_investors_only: bool = False,
 ) -> SFDRv2Result:
-    threshold = float(sfdr2_facts()["threshold"]) if threshold is None else threshold
+    facts = sfdr2_facts()
+    threshold = float(facts["threshold"]) if threshold is None else threshold
     if not 0 <= threshold <= 1:
         raise ValueError("threshold must be between 0 and 1")
     total_weight = sum(item.weight for item in holdings)
     aligned_weight = sum(item.weight for item in holdings if item.follows_esg_strategy)
     strategy_share = aligned_weight / total_weight if total_weight else 0.0
-    descriptions = sfdr2_facts()["exclusions"]
+    descriptions = facts["exclusions"]
+    capex_floor = float(facts.get("transition_fossil_taxonomy_capex_floor", 0.20))
     breaches: list[ExclusionBreach] = []
+    fossil_flags = {"coal_1pct", "oil_10pct", "gas_50pct", "fossil_fuel"}
+
     for holding in holdings:
         hit: set[str] = set()
         for flag in holding.sector_flags:
@@ -111,27 +130,70 @@ def classify_sfdr_v2(
                         detail=f"{descriptions.get(exclusion_id, exclusion_id)}: excluded for the "
                                f"proposed {SFDR_V2_CATEGORY_LABELS[target_category.value]} category",
                     ))
+        # Nov 2026 provisional agreement: fossil-fuel holdings in Transition funds require
+        # a Paris-aligned phase-out plan AND >=20% EU Taxonomy-aligned CapEx.
+        if (
+            position == "provisional_agreement"
+            and target_category is SFDRv2Category.TRANSITION
+            and (set(holding.sector_flags) & fossil_flags)
+        ):
+            if not holding.has_paris_phaseout_plan:
+                breaches.append(
+                    ExclusionBreach(
+                        exclusion_id="fossil_missing_paris_plan",
+                        category=target_category,
+                        holding_name=holding.name,
+                        flag="fossil_transition",
+                        detail="2026-11-19 provisional agreement: fossil-fuel holding in Transition lacks a Paris-aligned GHG phase-out plan",
+                    )
+                )
+            if holding.taxonomy_capex_share is not None and holding.taxonomy_capex_share < capex_floor:
+                breaches.append(
+                    ExclusionBreach(
+                        exclusion_id="fossil_taxonomy_capex_below_20pct",
+                        category=target_category,
+                        holding_name=holding.name,
+                        flag="fossil_transition",
+                        detail=(
+                            f"2026-11-19 provisional agreement: fossil-fuel holding Taxonomy CapEx "
+                            f"{holding.taxonomy_capex_share:.0%} is below the {capex_floor:.0%} Transition floor"
+                        ),
+                    )
+                )
+
     gaps: list[str] = []
-    if strategy_share < threshold:
+    if strategy_share < threshold and target_category is not SFDRv2Category.UNCATEGORISED:
         gaps.append(f"Binding-strategy share {strategy_share:.1%} is below {threshold:.0%}")
     if breaches:
         gaps.append(f"Resolve {len(breaches)} mandatory-exclusion breach(es)")
     eligible = not gaps and target_category is not SFDRv2Category.UNCATEGORISED
+    final_category = target_category if eligible else SFDRv2Category.UNCATEGORISED
+
+    uses_esg_name = any(term in fund_name.lower() for term in _ESG_MARKETING_TERMS) if fund_name else False
+    naming_ok = True
+    if uses_esg_name and final_category is SFDRv2Category.UNCATEGORISED and not professional_investors_only:
+        naming_ok = False
+        gaps.append(
+            f"Fund name '{fund_name}' uses ESG/sustainability wording without qualifying for Sustainable, Transition, or ESG Basics"
+        )
+
+    pai_focus = list((facts.get("mandatory_pai_focus") or {}).get(final_category.value, []))
     return SFDRv2Result(
         position=position,
-        category=target_category if eligible else SFDRv2Category.UNCATEGORISED,
+        category=final_category,
         eligible=eligible,
         strategy_share=round(strategy_share, 6),
         threshold=threshold,
         exclusion_breaches=breaches,
         gaps=gaps,
-        category_label=SFDR_V2_CATEGORY_LABELS[
-            (target_category if eligible else SFDRv2Category.UNCATEGORISED).value
-        ],
+        mandatory_pai_focus=pai_focus,
+        naming_gate_compliant=naming_ok,
+        professional_aif_opt_out_eligible=bool(professional_investors_only),
+        category_label=SFDR_V2_CATEGORY_LABELS[final_category.value],
     )
 
 
-def migrate_from_v1(article: str, holdings: list[PortfolioHolding]) -> dict:
+def migrate_from_v1(article: str, holdings: list[PortfolioHolding]) -> dict[str, Any]:
     article = str(article).strip().lower().removeprefix("article ").removeprefix("art ")
     suggested = {
         "9": SFDRv2Category.SUSTAINABLE,

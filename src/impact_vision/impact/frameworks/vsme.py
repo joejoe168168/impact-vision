@@ -106,14 +106,14 @@ _BASIC: list[VSMEDisclosure] = [
         description="Number of employees by contract type and gender; country breakdown.",
         data_points=["headcount", "headcount_by_gender", "headcount_by_contract"],
         keywords=["employees", "headcount", "workforce", "gender", "contract", "permanent", "temporary"],
-        iris_cross_refs=["OI3757"], esrs_cross_refs=["S1-6"],
+        iris_cross_refs=["OI8869"], esrs_cross_refs=["S1-6"],
     ),
     VSMEDisclosure(
         code="B9", name="Workforce — health and safety", module="basic", pillar="social",
         description="Work-related accidents and number of fatalities.",
         data_points=["recordable_accidents", "fatalities", "accident_rate"],
         keywords=["health and safety", "accident", "injury", "fatality", "occupational", "incident rate"],
-        esrs_cross_refs=["S1-14"],
+        iris_cross_refs=["OI3757"], esrs_cross_refs=["S1-14"],
     ),
     VSMEDisclosure(
         code="B10", name="Workforce — remuneration, collective bargaining and training",

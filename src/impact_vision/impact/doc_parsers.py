@@ -68,6 +68,17 @@ class OCRBackend(Protocol):
     def ocr_page(self, page: object) -> str: ...  # a pymupdf.Page
 
 
+def _split_command(template: str) -> list[str]:
+    """Split a command template into argv without mangling Windows backslashes."""
+    if os.name == "nt":
+        parts = shlex.split(template, posix=False)
+        return [
+            p[1:-1] if len(p) >= 2 and p[0] == p[-1] and p[0] in {'"', "'"} else p
+            for p in parts
+        ]
+    return shlex.split(template)
+
+
 class CommandOCR:
     """A local OCR / layout model behind a command template with ``{image}``."""
 
@@ -79,15 +90,26 @@ class CommandOCR:
     def available(self) -> bool:
         if "{image}" not in self.template:
             return False
-        argv = shlex.split(self.template)
+        try:
+            argv = _split_command(self.template)
+        except ValueError:
+            return False
         return bool(argv) and shutil.which(argv[0]) is not None
 
     def ocr_page(self, page: object) -> str:
         with tempfile.TemporaryDirectory() as tmp:
             image = Path(tmp) / "page.png"
             page.get_pixmap(dpi=OCR_DPI).save(str(image))  # type: ignore[attr-defined]
-            argv = [part.replace("{image}", str(image)) for part in shlex.split(self.template)]
-            done = subprocess.run(argv, capture_output=True, text=True, timeout=OCR_TIMEOUT_S, check=False)  # nosec B603
+            argv = [part.replace("{image}", str(image)) for part in _split_command(self.template)]
+            done = subprocess.run(  # nosec B603
+                argv,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=OCR_TIMEOUT_S,
+                check=False,
+            )
             if done.returncode != 0:
                 raise RuntimeError(f"OCR command failed ({done.returncode}): {done.stderr.strip()[:200]}")
             return done.stdout

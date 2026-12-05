@@ -19,12 +19,12 @@ serialise to JSON, YAML or the IC memo template.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 
-InstrumentType = Literal["il-loan", "soc", "impact-carry"]
+InstrumentType = Literal["il-loan", "soc", "impact-carry", "catalytic-stack"]
 
 
 class RateStep(BaseModel):
@@ -197,7 +197,7 @@ class KPICredibility(BaseModel):
 
 
 def score_kpi_credibility(
-    kpi: dict, toc_outcomes: list[str], benchmark: dict | None = None
+    kpi: dict[str, Any], toc_outcomes: list[str], benchmark: dict[str, Any] | None = None
 ) -> KPICredibility:
     description = str(kpi.get("description", "")).lower()
     relevance = (
@@ -247,8 +247,8 @@ class PbRMilestone(BaseModel):
 
 
 def track_payment_by_results(
-    deal_terms, milestones: list[PbRMilestone], records, trail=None
-) -> dict:
+    deal_terms: Any, milestones: list[PbRMilestone], records: Any, trail: Any = None
+) -> dict[str, Any]:
     by_metric = {record.metric_id: record for record in records}
     rows, payments = [], 0.0
     for milestone in milestones:
@@ -280,11 +280,11 @@ class CarryStructure(BaseModel):
     model: Literal["reward", "forfeiture_escrow"]
     base_carry_pct: float
     at_risk_pct: float
-    triggers: list[dict] = Field(default_factory=list)
+    triggers: list[dict[str, Any]] = Field(default_factory=list)
     charity_fallback: str | None = None
 
 
-def simulate_carry(structure: CarryStructure, scenarios: list[dict]) -> dict:
+def simulate_carry(structure: CarryStructure, scenarios: list[dict[str, Any]]) -> dict[str, Any]:
     rows = []
     for scenario in scenarios:
         achievements = scenario.get("achievement", scenario.get("targets", {}))
@@ -323,7 +323,7 @@ class SAFITerms(BaseModel):
     outcome_schedule: list[PbRMilestone] = Field(default_factory=list)
 
 
-def simulate_safi(terms: SAFITerms, records) -> dict:
+def simulate_safi(terms: SAFITerms, records: Any) -> dict[str, Any]:
     tracked = track_payment_by_results({}, terms.outcome_schedule, records)
     verified = sum(1 for row in tracked["milestones"] if row["status"] == "verified")
     ratio = verified / len(terms.outcome_schedule) if terms.outcome_schedule else 0
@@ -334,6 +334,111 @@ def simulate_safi(terms: SAFITerms, records) -> dict:
         "conversion_value": round(terms.principal * (1 + discount), 2),
         "milestones": tracked["milestones"],
     }
+
+
+FourCRisk = Literal["country", "currency", "credit", "climate"]
+
+
+class CatalyticStackTerms(BaseModel):
+    """Blended-finance multi-tranche capital stack (Convergence 4Cs & IFC DFI Principles)."""
+
+    deal_name: str
+    senior_commercial_usd: float = Field(ge=0)
+    mezzanine_dfi_usd: float = Field(default=0.0, ge=0)
+    catalytic_first_loss_usd: float = Field(ge=0)
+    technical_assistance_grant_usd: float = Field(default=0.0, ge=0)
+    guarantee_coverage_usd: float = Field(default=0.0, ge=0)
+    expected_portfolio_loss_pct: float = Field(default=5.0, ge=0, le=100)
+    fragile_or_ldc_market: bool = False
+    risks_addressed: list[FourCRisk] = Field(default_factory=list)
+    total_deal_usd: float = 0.0
+    concessional_share_pct: float = 0.0
+    private_mobilization_ratio: float = 0.0
+    total_leverage_ratio: float = 0.0
+    catalytic_loss_absorbed_usd: float = 0.0
+    senior_residual_loss_pct: float = 0.0
+    minimum_concessionality_status: Literal["optimal", "under_protected", "potential_over_subsidy"] = "optimal"
+    four_cs_coverage: dict[str, bool] = Field(default_factory=dict)
+    governance_flags: list[str] = Field(default_factory=list)
+
+
+def design_catalytic_stack(
+    *,
+    deal_name: str,
+    senior_commercial_usd: float,
+    catalytic_first_loss_usd: float,
+    mezzanine_dfi_usd: float = 0.0,
+    technical_assistance_grant_usd: float = 0.0,
+    guarantee_coverage_usd: float = 0.0,
+    expected_portfolio_loss_pct: float = 5.0,
+    fragile_or_ldc_market: bool = False,
+    risks_addressed: list[FourCRisk] | None = None,
+) -> CatalyticStackTerms:
+    """Design and stress-test a blended-finance capital stack against IFC DFI & Convergence 4Cs norms."""
+    invested_capital = senior_commercial_usd + mezzanine_dfi_usd + catalytic_first_loss_usd
+    total_deal = invested_capital + technical_assistance_grant_usd
+    concessional_pool = catalytic_first_loss_usd + technical_assistance_grant_usd
+    concessional_pct = round(100.0 * concessional_pool / total_deal, 2) if total_deal > 0 else 0.0
+    private_mob_ratio = round(senior_commercial_usd / concessional_pool, 2) if concessional_pool > 0 else 0.0
+    total_leverage = (
+        round((senior_commercial_usd + mezzanine_dfi_usd) / concessional_pool, 2)
+        if concessional_pool > 0
+        else 0.0
+    )
+
+    expected_loss_usd = invested_capital * (expected_portfolio_loss_pct / 100.0)
+    loss_buffer_usd = catalytic_first_loss_usd + guarantee_coverage_usd
+    absorbed_by_catalytic = min(expected_loss_usd, loss_buffer_usd)
+    remaining_loss = max(0.0, expected_loss_usd - absorbed_by_catalytic - mezzanine_dfi_usd)
+    senior_loss_pct = round(100.0 * remaining_loss / senior_commercial_usd, 2) if senior_commercial_usd > 0 else 0.0
+
+    addressed = list(dict.fromkeys(risks_addressed or ["credit"]))
+    four_cs = {c: (c in addressed) for c in ("country", "currency", "credit", "climate")}
+
+    flags: list[str] = []
+    max_concessional_cap = 45.0 if fragile_or_ldc_market else 30.0
+    if loss_buffer_usd < expected_loss_usd:
+        status: Literal["optimal", "under_protected", "potential_over_subsidy"] = "under_protected"
+        flags.append(
+            f"First-loss + guarantee buffer (${loss_buffer_usd:,.0f}) is below expected portfolio loss (${expected_loss_usd:,.0f})."
+        )
+    elif concessional_pct > max_concessional_cap or (
+        expected_loss_usd > 0 and catalytic_first_loss_usd > 2.5 * expected_loss_usd and not fragile_or_ldc_market
+    ):
+        status = "potential_over_subsidy"
+        flags.append(
+            f"IFC DFI Principle 2 warning: concessional share ({concessional_pct}%) exceeds minimum-concessionality norms ({max_concessional_cap:.0f}% cap); document market-failure justification."
+        )
+    else:
+        status = "optimal"
+
+    if private_mob_ratio < 1.0 and senior_commercial_usd > 0:
+        flags.append(
+            f"Private mobilization ratio is {private_mob_ratio:.2f}x (< 1.0x commercial per $1 concessional); consider replacing grants with unfunded guarantees."
+        )
+    if not four_cs["currency"] and fragile_or_ldc_market:
+        flags.append("EMDE / LDC deal has no local-currency risk mitigation ('currency' in 4Cs); check TCX / FX facility coverage.")
+
+    return CatalyticStackTerms(
+        deal_name=deal_name,
+        senior_commercial_usd=senior_commercial_usd,
+        mezzanine_dfi_usd=mezzanine_dfi_usd,
+        catalytic_first_loss_usd=catalytic_first_loss_usd,
+        technical_assistance_grant_usd=technical_assistance_grant_usd,
+        guarantee_coverage_usd=guarantee_coverage_usd,
+        expected_portfolio_loss_pct=expected_portfolio_loss_pct,
+        fragile_or_ldc_market=fragile_or_ldc_market,
+        risks_addressed=addressed,  # type: ignore[arg-type]
+        total_deal_usd=round(total_deal, 2),
+        concessional_share_pct=concessional_pct,
+        private_mobilization_ratio=private_mob_ratio,
+        total_leverage_ratio=total_leverage,
+        catalytic_loss_absorbed_usd=round(absorbed_by_catalytic, 2),
+        senior_residual_loss_pct=senior_loss_pct,
+        minimum_concessionality_status=status,
+        four_cs_coverage=four_cs,
+        governance_flags=flags,
+    )
 
 
 __all__ = [
@@ -354,4 +459,6 @@ __all__ = [
     "track_payment_by_results",
     "simulate_carry",
     "simulate_safi",
+    "CatalyticStackTerms",
+    "design_catalytic_stack",
 ]

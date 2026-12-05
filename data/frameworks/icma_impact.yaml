@@ -1,0 +1,52 @@
+schema_version: 1
+standard: "ICMA Harmonised Framework for Impact Reporting & GSS+ / Sustainability-Linked Principles"
+version: "2025-2026"
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+source: "International Capital Market Association (ICMA) — GBP, SBP, SBG, Green Enabling Projects & SLBP"
+source_url: "https://www.icmagroup.org/sustainable-finance/impact-reporting/"
+
+use_of_proceeds_pillars:
+  - id: uop_1_use_of_proceeds
+    title: "1. Use of Proceeds (eligible Green, Social, Sustainability or Green Enabling categories)"
+    cues: ['use of proceeds', 'eligible green project', 'eligible social project', 'green bond', 'social bond', 'sustainability bond', 'green enabling']
+  - id: uop_2_project_selection
+    title: "2. Process for Project Evaluation & Selection (environmental/social objectives + DNSH exclusions)"
+    cues: ['project evaluation', 'project selection', 'sustainable finance committee', 'green bond framework', 'exclusion criteria', 'environmental and social risk']
+  - id: uop_3_management_of_proceeds
+    title: "3. Management of Proceeds (ring-fenced sub-account / register + unallocated proceeds tracking)"
+    cues: ['management of proceeds', 'ring-fenced', 'earmarked', 'proceeds register', 'unallocated proceeds', 'allocation tracking']
+  - id: uop_4_reporting_assurance
+    title: "4. Allocation & Harmonised Impact Reporting + External Review (SPO / post-issuance assurance)"
+    cues: ['second party opinion', '\bspo\b', 'allocation report', 'annual impact report', 'pro-rata', 'financed share', 'post-issuance verification']
+
+harmonised_impact_rules:
+  - id: hir_prorata_share
+    title: "Pro-rata / Financed Share Attribution (disclose issuer share of total project cost)"
+    cues: ['pro-rata', 'pro rata', 'financed share', 'share of total project', 'attribution factor']
+  - id: hir_ex_ante_vs_ex_post
+    title: "Explicit Ex-Ante Expected vs. Ex-Post Actual Impact Distinction"
+    cues: ['ex-ante', 'ex-post', 'expected.*annual', 'actual.*achieved', 'estimated vs actual', 'operational vs under construction']
+  - id: hir_core_sector_kpis
+    title: "ICMA Core Quantitative Sector Indicators (tCO2e avoided, MWh, m3 water, affordable units, beneficiaries)"
+    cues: ['tco2e avoided', 'ghg.*avoided', 'mwh.*generated', 'renewable capacity.*mw', 'm3.*water', 'affordable housing units', 'underserved.*beneficiaries', 'msme.*loans']
+  - id: hir_green_enabling_safeguards
+    title: "Green Enabling Projects Safeguards (value-chain necessity, no fossil lock-in, end-use transparency)"
+    cues: ['green enabling', 'no carbon lock-in', 'no fossil lock-in', 'critical mineral.*traceability', 'grid component', 'battery supply chain', 'end-use.*green']
+
+sustainability_linked_components:
+  - id: sl_1_kpi_selection
+    title: "1. Selection of Core, Material & Measurable KPIs"
+    cues: ['key performance indicator', '\bkpi\b.*material', 'core and material', 'scope 1.*scope 2', 'icma kpi registry']
+  - id: sl_2_spt_calibration
+    title: "2. Calibration of Ambitious Sustainability Performance Targets (SPTs beyond BAU)"
+    cues: ['sustainability performance target', '\bspt\b', 'beyond business-as-usual', 'beyond bau', 'baseline.*target', 'science-based', 'peer benchmark']
+  - id: sl_3_financial_characteristics
+    title: "3. Bond / Loan Financial Structural Characteristics (coupon step-up / margin ratchet)"
+    cues: ['coupon step-up', 'margin ratchet', 'margin adjustment', 'basis points', '\bbps\b', 'interest rate step', 'redemption premium']
+  - id: sl_4_reporting
+    title: "4. Annual SPT Progress Reporting"
+    cues: ['annual.*spt', 'sustainability-linked.*report', 'annual kpi performance', 'trigger event']
+  - id: sl_5_verification
+    title: "5. Mandatory Independent External Verification of SPT Performance"
+    cues: ['independent verification', 'external verifier', 'limited assurance', 'reasonable assurance', 'issa 5000', 'isae 3000', 'third-party audit']

@@ -1,0 +1,106 @@
+# ISO/UNDP 53001:2026 — Management systems for UN Sustainable Development Goals — Requirements
+# Coupled with the UNDP SDG Impact Standards for Private Equity Funds (4 pillars).
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+standard_id: ISO_53001
+version: "2026"
+published_date: "2026-09-28"
+source: "ISO and UNDP, ISO/UNDP 53001:2026 Management systems for UN Sustainable Development Goals — Requirements; UNDP SDG Impact Standards for Private Equity Funds"
+source_url: https://www.iso.org/standard/87966.html
+undp_source_url: https://sdgimpact.undp.org/practice-standards.html
+scope_note: >-
+  Published 28 September 2026 as the first certifiable international management system standard (MSS) for the
+  UN Sustainable Development Goals, using the ISO Harmonized Structure (Clauses 4-10, Plan-Do-Check-Act) and
+  incorporating the four UNDP SDG Impact Standards pillars (Strategy, Management Approach, Transparency,
+  Governance). Screening readiness check; third-party certification requires an accredited conformity audit.
+undp_pillars:
+  strategy: "Strategy — embed positive SDG outcomes and impact materiality into purpose and capital allocation"
+  management_approach: "Management Approach — integrate impact across operations, value chain, and investment lifecycle"
+  transparency: "Transparency — disclose positive and negative SDG performance, baselines, and independent assurance"
+  governance: "Governance — anchor stakeholder accountability, human rights, and oversight at board/IC level"
+clauses:
+  - id: clause_4_context
+    clause: "Clause 4"
+    pdca: Plan
+    undp_pillar: strategy
+    title: "Context of the organization, stakeholder needs, and SDG management system scope"
+    iris_refs: ["OI5929", "PD6121"]
+    cues:
+      - '\bsdg\s*\d+\b'
+      - '\bsustainable development goals?\b'
+      - '\bstakeholder\w*\b.{0,45}\b(?:engagement|needs|consultation|affected|mapping)\b'
+      - '\bvalue chain\b|\bsupply chain\b'
+      - '\boperating context\b|\bsystemic\b'
+    guidance: "Map internal/external context, affected stakeholders across the value chain, and define the boundaries of the SDG management system."
+  - id: clause_5_leadership
+    clause: "Clause 5"
+    pdca: Plan
+    undp_pillar: governance
+    title: "Leadership commitment, SDG policy, and board/IC roles and accountability"
+    iris_refs: ["OI1075", "OI8156"]
+    cues:
+      - '\b(?:board|investment committee|ic)\b.{0,55}\b(?:oversight|oversee|accountab|responsib|impact|sustainability|sdg)\b'
+      - '\b(?:impact|sustainability|esg|sdg|human rights) policy\b'
+      - '\b(?:chief|head|director) of (?:impact|sustainability|esg)\b'
+      - '\bexecutive\b.{0,45}\b(?:remuneration|incentive|compensation)\b'
+    guidance: "Establish a board-approved SDG/impact policy and assign explicit governance roles, responsibilities, and authorities."
+  - id: clause_6_planning
+    clause: "Clause 6"
+    pdca: Plan
+    undp_pillar: strategy
+    title: "Planning: double/impact materiality, positive & negative SDG risks, baseline & measurable objectives"
+    iris_refs: ["PI4060", "OI4112", "OI2764"]
+    cues:
+      - '\b(?:double )?materiality\b|\bsalient\b.{0,30}\brisks?\b'
+      - '\btheory of change\b|\bimpact thesis\b|\boutcomes? pathway\b'
+      - '\b(?:negative|adverse|unintended) impacts?\b|\bdo no significant harm\b|\bdnsh\b'
+      - '\b(?:baseline|base year)\b.{0,50}\b(?:target|objective|milestone|20[2-5]\d)\b'
+    guidance: "Assess positive and negative impacts (no cherry-picking / SDG-washing), set baselines, and establish time-bound SDG objectives."
+  - id: clause_7_support
+    clause: "Clause 7"
+    pdca: Do
+    undp_pillar: management_approach
+    title: "Resources, competence, documented data/AI controls, and stakeholder communication"
+    iris_refs: ["PI2998"]
+    cues:
+      - '\b(?:data quality|data governance|measurement system|monitoring system|audit trail)\b'
+      - '\b(?:training|capacity building|competence)\b'
+      - '\b(?:documented information|methodology|standard operating|controls)\b'
+      - '\bgrievance\b|\bwhistleblow'
+    guidance: "Resource the impact measurement system, train staff, control documented data and AI tools, and maintain external communication channels."
+  - id: clause_8_operation
+    clause: "Clause 8"
+    pdca: Do
+    undp_pillar: management_approach
+    title: "Operational planning, due diligence, investment/procurement integration, and value-chain controls"
+    iris_refs: ["OI1401", "OI1042"]
+    cues:
+      - '\bdue diligence\b|\bscreening\b|\bexclusion\b'
+      - '\b(?:covenant|side letter|shareholder agreement|term sheet|condition precedent)\b'
+      - '\b(?:supplier|procurement|value chain|investee|portfolio)\b.{0,50}\b(?:code|audit|engagement|stewardship|monitoring)\b'
+      - '\bhuman rights\b|\bungp\b|\boecd guidelines\b'
+    guidance: "Embed SDG/impact criteria and human-rights safeguards into operational workflows, procurement, deal screening, covenants, and stewardship."
+  - id: clause_9_evaluation
+    clause: "Clause 9"
+    pdca: Check
+    undp_pillar: transparency
+    title: "Performance evaluation, expected-vs-actual variance analysis, internal audit, and management review"
+    iris_refs: ["OI1479", "OI9604"]
+    cues:
+      - '\b(?:annual|quarterly|periodic) (?:monitoring|review|reporting)\b'
+      - '\b(?:expected vs\.? actual|actual vs\.? target|variance|progress against)\b'
+      - '\b(?:internal audit|independent verification|third[- ]party verification|external assurance|issa 5000|bluemark)\b'
+      - '\bmanagement review\b'
+    guidance: "Monitor SDG indicators against baselines and thresholds, conduct internal audits and management reviews, and prepare for external assurance."
+  - id: clause_10_improvement
+    clause: "Clause 10"
+    pdca: Act
+    undp_pillar: governance
+    title: "Nonconformity, remediation of adverse impacts, corrective action, and continual improvement"
+    iris_refs: []
+    cues:
+      - '\b(?:corrective action|remediation|remedy|capa|escalation)\b'
+      - '\b(?:continual|continuous) improvement\b|\blessons learned\b'
+      - '\b(?:non-?conformity|incident|underperformance)\b'
+      - '\bexit\b.{0,40}\b(?:impact|durability|sustainability)\b'
+    guidance: "Address nonconformities and adverse impacts through documented corrective action and remediation, feeding lessons back into strategy."

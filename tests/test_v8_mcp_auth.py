@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from contextlib import asynccontextmanager
 
 import httpx
@@ -31,9 +32,10 @@ async def _client(store):
 
 def test_tokens_are_hashed_scoped_and_revocable(store):
     token = store.create("analyst", ["read"])
-    raw = store.path.read_text()
+    raw = store.path.read_text(encoding="utf-8")
     assert token not in raw and "analyst" in raw
-    assert oct(store.path.stat().st_mode)[-3:] == "600"
+    if os.name != "nt":
+        assert oct(store.path.stat().st_mode)[-3:] == "600"
     who = store.verify(token)
     assert who and who.allows("read") and not who.allows("assess")
     assert store.verify("ivmcp_wrong") is None

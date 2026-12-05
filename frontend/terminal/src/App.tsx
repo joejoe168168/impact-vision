@@ -264,13 +264,20 @@ function AppInner({config}: {config: FrontendConfig}): React.JSX.Element {
 			return;
 		}
 
-		// --- Question modal (also appears while busy) ---
-		if (session.modal?.kind === 'question') {
+		// --- Question / MCP auth modals (also appear while busy) ---
+		if (session.modal?.kind === 'question' || session.modal?.kind === 'mcp_auth') {
+			if (key.escape) {
+				session.setModal(null);
+				setModalInput('');
+			}
 			return; // Let TextInput in ModalHost handle input
 		}
 
-		// --- Ignore input while busy ---
+		// --- Allow Escape to cancel an in-flight turn while busy ---
 		if (session.busy) {
+			if (key.escape) {
+				session.sendRequest({type: 'cancel'});
+			}
 			return;
 		}
 
@@ -345,6 +352,17 @@ function AppInner({config}: {config: FrontendConfig}): React.JSX.Element {
 				type: 'question_response',
 				request_id: session.modal.request_id,
 				answer: value,
+			});
+			session.setModal(null);
+			setModalInput('');
+			return;
+		}
+		if (session.modal?.kind === 'mcp_auth') {
+			session.sendRequest({
+				type: 'mcp_auth_response',
+				request_id: session.modal.request_id,
+				server_name: session.modal.server_name,
+				value,
 			});
 			session.setModal(null);
 			setModalInput('');

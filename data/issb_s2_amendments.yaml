@@ -1,5 +1,6 @@
 framework: IFRS S2
-as_of: "2025-12"
+as_of: "2025-12-15"
+last_verified: "2026-12-05"
 effective_date: "2027-01-01"
 early_application: true
 source_url: https://www.ifrs.org/news-and-events/news/2025/12/issb-issues-targeted-amendments-ifrs-s2/

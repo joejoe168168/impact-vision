@@ -2,8 +2,8 @@
 
 Impact Vision is an open-source AI-powered impact measurement and SDG alignment agent for VC and impact investment funds, built on top of OpenHarness.
 
-Current release: **0.20.0** (see `CLAUDE.md` and `CHANGELOG.md`; the rest of this file still describes 0.17.1), roadmap v7
-(`docs/roadmap-v7.md`), Waves 0–5. The v3 roadmap
+Current release: **0.21.0 (methodology 2.2.0 — roadmap v8)** (see `CLAUDE.md` and `CHANGELOG.md`). Roadmap v8
+(`docs/roadmap-v8.md`) covers security by default, Methodology 2.x, evidence-aware extraction, the company lifecycle, and 2025–2027 standards. The v3 roadmap
 (`docs/roadmap-v3.md`) and engineering plan
 (`docs/roadmap-v3-implementation.md`) describe the strategic shift toward
 causal-style claims, stakeholder voice as evidence, governed AI, and an
@@ -65,7 +65,7 @@ module. Progress so far:
 2. `pitch_deck_analyze` extracts text, identifies impact claims, maps to IRIS+/SDGs, runs DD checklist, auto-extracts a Company model
 3. Agent presents gaps and asks the most important unanswered DD questions (with NESTA evidence levels)
 4. Deeper scoring via `sdg_mapper`, `five_dimension_assess`, `gap_analysis` with sector benchmarks
-5. `cross_reference` tool maps metrics across all 22 framework modules
+5. `cross_reference` tool maps metrics across all 34 framework modules
 6. Greenwashing detection (standard + EU ECGT green claims + UK FCA + NLP) and regulatory compliance checks
 7. `impact_report` generates the final assessment (HTML with Plotly charts, XLSX, CSV, JSON)
 
@@ -178,7 +178,7 @@ the YAML with `as_of` / `source_url`. Consultant state persists through
 ## Project Structure
 
 ```
-src/openharness/
+src/impact_vision/
 ├── impact/                        # Impact measurement engine
 │   ├── models.py                  # Pydantic models (Metric, Company, Assessment, SDG, ImpactClaim)
 │   ├── catalog.py                 # IRIS+ 5.3c Excel ETL (263-column parser)
@@ -230,7 +230,7 @@ src/openharness/
 │   │   └── workspace.py           # In-memory store + audit-trail integration
 │   ├── report_templates/          # Jinja2-based HTML report template engine
 │   │   └── html_template.py       # Shared CSS, header/footer, SDG colors
-│   └── frameworks/                # ESG/sustainability frameworks (22 framework modules)
+│   └── frameworks/                # ESG/sustainability frameworks (34 framework modules)
 │       ├── sasb.py                # SASB industry-specific materiality (17 industries)
 │       ├── gri.py                 # GRI Universal + Topic Standards (34 standards)
 │       ├── tcfd.py                # TCFD / IFRS S2 climate disclosure (4 pillars)
@@ -252,7 +252,7 @@ src/openharness/
 │   ├── five_dimension_assess_tool.py  # 5-Dimension assessment + additionality
 │   ├── gap_analysis_tool.py       # Gap analysis vs Core Metrics
 │   ├── impact_report_tool.py      # Report generation (HTML/CSV/JSON/text/XLSX)
-│   ├── framework_tool.py          # Multi-framework ESG assessment (22 framework modules)
+│   ├── framework_tool.py          # Multi-framework ESG assessment (34 framework modules)
 │   ├── cross_reference_tool.py    # Cross-framework metric lookup
 │   ├── data_quality_tool.py       # Metric data quality assessment
 │   ├── metric_recommender_tool.py # IRIS+ metric recommendation engine
@@ -274,7 +274,7 @@ src/openharness/
 │   ├── engagement_suite_tool.py   # v4 Tracks 3-10 consolidated surface (65 actions; action='describe' lists payload keys)
 │   ├── common.py                  # Shared input normalization helpers
 │   └── portfolio_tool.py          # Portfolio batch analysis + scenario modeling
-├── dashboard/                     # Streamlit dashboard (5 tabs, optional auth)
+├── dashboard/                     # Streamlit dashboard (6 tabs, optional auth)
 │   └── app.py
 ├── skills/bundled/content/        # Agent skills (markdown knowledge)
 │   ├── iris-expert.md

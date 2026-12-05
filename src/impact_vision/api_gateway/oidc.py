@@ -59,9 +59,10 @@ _ALGS = {"RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384"}
 # (method or "*", path prefix, permission) — first match wins.
 ROUTE_PERMISSIONS: list[tuple[str, str, str]] = [
     ("*", "/api/v1/chat/providers", PERM_USER_ADMIN),
-    ("POST", "/api/v1/chat/reports", PERM_REPORT_PUBLISH_LP),  # creating share links
+    ("POST", "/api/v1/chat/reports", PERM_REPORT_PUBLISH_LP),  # creating share links (overridden for /sign-off below)
     ("DELETE", "/api/v1/chat/reports", PERM_DEAL_DELETE),
     ("GET", "/api/v1/chat/portfolio", PERM_PORTFOLIO_READ),
+    ("POST", "/api/v1/assessments/diff", PERM_DEAL_READ),
     ("POST", "/api/v1/chat/assess", PERM_REPORT_GENERATE),
     ("WS", "/ws/chat", PERM_DEAL_WRITE),
     ("POST", "/", PERM_DEAL_WRITE),
@@ -86,15 +87,20 @@ def _env(name: str, default: str = "") -> str:
 def _secret() -> bytes:
     raw = _env("SESSION_SECRET")
     if raw:
-        return raw.encode()
+        return raw.encode("utf-8")
     from impact_vision.config.paths import get_config_dir
 
     path = get_config_dir() / "session.key"
+    path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w") as fh:
-            fh.write(secrets.token_hex(32))
-    return Path(path).read_text().strip().encode()
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(secrets.token_hex(32))
+    return Path(path).read_text(encoding="utf-8").strip().encode("utf-8")
 
 
 def _b64(data: bytes) -> str:
@@ -153,6 +159,8 @@ def _session_identity(cookie: str) -> Identity | None:
 
 
 def required_permission(method: str, path: str) -> str:
+    if method == "POST" and path.startswith("/api/v1/chat/reports/") and path.rstrip("/").endswith("/sign-off"):
+        return str(PERM_DEAL_WRITE)
     for m, prefix, perm in ROUTE_PERMISSIONS:
         if (m == "*" or m == method) and path.startswith(prefix):
             return perm

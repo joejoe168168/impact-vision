@@ -1141,13 +1141,15 @@ def _registered_tool_names() -> set[str]:
 
 
 def register_registry_tools() -> list[str]:
-    """Expose every fund-profile impact tool that has no hand-written wrapper above."""
+    """Expose every fund-profile impact tool with its real Pydantic input schema."""
     from impact_vision.impact.surfaces import surface_tools
 
-    existing = _registered_tool_names()
+    tool_map = getattr(mcp._tool_manager, "_tools", None)  # noqa: SLF001
     added: list[str] = []
     for tool in surface_tools():
-        if tool.name in existing:
+        if isinstance(tool_map, dict):
+            tool_map.pop(tool.name, None)
+        elif tool.name in _registered_tool_names():
             continue
         try:
             mcp.add_tool(_generated_tool_fn(tool.name, tool.input_model),

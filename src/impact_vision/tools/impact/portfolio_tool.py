@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, Field
-from typing import Literal
+from typing import Any, Literal
 
 from impact_vision.impact.database import ensure_catalog_loaded
 from impact_vision.impact.five_dimensions import assess_five_dimensions
@@ -275,31 +275,36 @@ def _load_portfolio_file(file_path: str, context: ToolExecutionContext) -> list[
         return "YAML must contain a list of companies or a dict with 'companies' key"
 
     if path.suffix.lower() == ".csv":
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8-sig") as f:
             reader = csv.DictReader(f)
             companies = []
             for row in reader:
                 metrics = {}
+                clean_row: dict[str, Any] = {}
                 for key, val in row.items():
-                    normalized_key = key.strip().upper()
+                    if not key:
+                        continue
+                    k_clean = key.strip()
+                    clean_row[k_clean.lower()] = val.strip() if isinstance(val, str) else ""
+                    normalized_key = k_clean.upper()
                     if normalized_key.startswith(("PI", "OI", "OD", "FP", "PD")) and val:
-                        metrics[normalized_key] = val.strip()
+                        metrics[normalized_key] = str(val).strip()
                 companies.append(
-                    Company(
-                        name=row.get("name", row.get("company", "")),
-                        sector=row.get("sector", ""),
-                        description=row.get("description", ""),
-                        geography=row.get("geography", ""),
-                        impact_themes=[
-                            t.strip() for t in row.get("impact_themes", "").split(",") if t.strip()
+                    _dict_to_company({
+                        "name": clean_row.get("name") or clean_row.get("company") or "",
+                        "sector": clean_row.get("sector", ""),
+                        "description": clean_row.get("description", ""),
+                        "geography": clean_row.get("geography", ""),
+                        "impact_themes": [
+                            t.strip() for t in clean_row.get("impact_themes", "").split(",") if t.strip()
                         ],
-                        reported_metrics=metrics,
-                        sdg_claims=[
+                        "reported_metrics": metrics,
+                        "sdg_claims": [
                             int(x.strip())
-                            for x in row.get("sdg_claims", "").split(",")
+                            for x in clean_row.get("sdg_claims", "").split(",")
                             if x.strip().isdigit()
                         ],
-                    )
+                    })
                 )
             return companies
 

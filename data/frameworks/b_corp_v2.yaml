@@ -1,0 +1,108 @@
+# B Lab Standards V2 (Version 7 / New B Corp Certification Standards, 2025-2026)
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+standard_id: B_CORP_V2
+version: "2.0"
+published_date: "2025-04-08"
+source: "B Lab, New Standards for B Corp Certification (V2.0 / Version 7, published April 2025, phased rollout 2026+)"
+source_url: https://www.bcorporation.net/en-us/standards/performance-requirements/
+scope_note: >-
+  Replaces the legacy flexible 80-point B Impact Assessment (BIA) threshold with non-compensatory pass/fail
+  minimums across Foundation Requirements plus all seven Mandatory Impact Topics, scaled by company size tier
+  and verified by accredited third-party assurance providers at Year 0, Year 3, and Year 5 milestones.
+size_tiers:
+  micro_small: "Micro / Small (<50 FTE or <USD 10M revenue) — Year 0 foundational sub-requirements"
+  medium: "Medium (50–249 FTE or USD 10M–100M revenue) — formal policies, targets, and disaggregated tracking"
+  large: "Large (250–999 FTE or USD 100M–1B revenue) — value-chain due diligence and science-aligned targets"
+  enterprise: "Enterprise / MNC (1,000+ FTE or >USD 1B revenue) — full value-chain HRDD, net-zero transition plan, tax transparency"
+foundation_requirements:
+  - id: fnd_eligibility
+    title: "12+ months operations & prohibited-industry screen (weapons, fossil fuels, tobacco, gambling)"
+    cues: ['\b(?:founded|incorporated|operating since|established in)\b', '\bno[- ]?(?:tobacco|coal|weapons)\b|\bexclusion\b']
+  - id: fnd_legal_governance
+    title: "Legal stakeholder governance commitment in articles/charter (Benefit Corporation or equivalent)"
+    cues: ['\b(?:benefit corporation|public benefit|articles of association|mission lock|stakeholder governance|fiduciary)\b']
+  - id: fnd_risk_profile_dd
+    title: "Risk profile & human-rights / environmental risk-mitigation due diligence"
+    cues: ['\b(?:risk assessment|due diligence|risk register|salient risk|ungp|oecd)\b']
+topics:
+  - id: purpose_stakeholder_governance
+    code: PSG
+    title: "Purpose & Stakeholder Governance"
+    summary: "Embed a defined social or environmental purpose, stakeholder consultation, and board oversight into decision-making."
+    iris_refs: ["OI1075", "PD6121"]
+    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    cues:
+      - '\b(?:mission|purpose)\b.{0,50}\b(?:social|environmental|impact|benefit)\b'
+      - '\bstakeholder\w*\b.{0,45}\b(?:governance|engagement|board|consultation|feedback)\b'
+      - '\b(?:board|directors?)\b.{0,45}\b(?:oversight|review|impact|sustainability)\b'
+    guidance: "Adopt a clear impact purpose statement, consult material stakeholders, and record board review of social/environmental performance."
+  - id: fair_work
+    code: FW
+    title: "Fair Work"
+    summary: "Provide good-quality jobs, living-wage benchmarks, fair contracts, health & safety, and structured worker voice."
+    iris_refs: ["OI4202", "OI8869", "OI3757", "OI6525", "OI1401"]
+    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    cues:
+      - '\bliving wage\b|\bfair wage\b|\bminimum wage\b'
+      - '\b(?:worker|employee) (?:voice|survey|engagement|satisfaction|representation|union|collective bargaining)\b'
+      - '\b(?:occupational|workplace) (?:health|safety)\b|\bltifr\b|\binjur'
+      - '\bwritten contract\b|\bbenefits\b|\bpaid leave\b'
+    guidance: "Benchmark wages against a credible living wage, track worker feedback/engagement, and maintain written fair-work and OHS standards."
+  - id: jedi
+    code: JEDI
+    title: "Justice, Equity, Diversity & Inclusion"
+    summary: "Identify underrepresented groups, track workforce/leadership diversity and pay equity, and implement inclusive practices."
+    iris_refs: ["OI6213", "OI1571", "OI8156"]
+    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    cues:
+      - '\b(?:diversity|equity|inclusion|jedi|dei)\b'
+      - '\b(?:women|female|gender)\b.{0,40}\b(?:leadership|board|management|workforce|pay gap)\b'
+      - '\b(?:underrepresented|marginalized|accessible|anti-discrimination|equal opportunity)\b'
+    guidance: "Track gender and underrepresented-group representation, review pay equity, and implement at least two concrete JEDI actions with milestones."
+  - id: human_rights
+    code: HR
+    title: "Human Rights"
+    summary: "Prevent and mitigate negative human-rights impacts across own operations and the supply chain aligned with UNGPs."
+    iris_refs: ["OI1042", "OI1401"]
+    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    cues:
+      - '\bhuman rights\b|\bungp\b'
+      - '\b(?:forced labou?r|child labou?r|modern slavery)\b.{0,45}\b(?:policy|prohibit|audit|zero[- ]tolerance|screen|prevent)\b|\bsupplier code\b'
+      - '\bgrievance\b.{0,35}\b(?:mechanism|channel|hotline|process)\b'
+      - '\bsupply chain\b.{0,45}\b(?:due diligence|traceability|audit|assessment)\b'
+    guidance: "Publish a UNGP-aligned human-rights policy, maintain an accessible grievance mechanism, and screen Tier-1/salient suppliers."
+  - id: climate_action
+    code: CA
+    title: "Climate Action"
+    summary: "Measure annual GHG inventory (Scopes 1, 2, and relevant Scope 3), set science-based 1.5°C targets, and execute a transition plan."
+    iris_refs: ["OI4112", "OI9604", "OI1479", "OI2764"]
+    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    cues:
+      - '\bscope\s*1\b|\bscope\s*2\b'
+      - '\bscope\s*3\b|\bvalue[- ]chain emissions\b'
+      - '\b(?:science[- ]based|sbti|1\.5\s*°?c|net[- ]zero)\b.{0,45}\b(?:target|pathway|plan)\b'
+      - '\bclimate transition plan\b|\bdecarboni[sz]ation\b'
+    guidance: "Quantify Scopes 1 & 2 (plus Scope 3 for medium/large enterprises), set validated 1.5°C-aligned targets, and publish an actionable transition plan."
+  - id: environmental_stewardship_circularity
+    code: ESC
+    title: "Environmental Stewardship & Circularity"
+    summary: "Understand operational and supply-chain impacts on water, biodiversity, energy, waste, and circular resource design."
+    iris_refs: ["OI0263", "OI3637", "OI1346", "OI5929", "OI6697"]
+    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    cues:
+      - '\b(?:circular|recycl\w+|reusable|waste reduction|waste diverted|zero waste)\b'
+      - '\b(?:water withdrawal|water consumption|water stewardship|wastewater)\b'
+      - '\b(?:biodiversity|ecosystem|deforestation[- ]free|nature|renewable energy)\b'
+    guidance: "Assess material environmental footprints (energy, water, waste, biodiversity) and set measurable circularity and resource-stewardship targets."
+  - id: government_affairs_collective_action
+    code: GACA
+    title: "Government Affairs & Collective Action"
+    summary: "Participate in multi-stakeholder collective action, ensure responsible policy/lobbying alignment, and uphold tax governance (large/enterprise)."
+    iris_refs: []
+    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    cues:
+      - '\b(?:collective action|industry initiative|coalition|standard[- ]setting|open[- ]source|partnership)\b'
+      - '\b(?:responsible lobbying|trade association|public policy|political contribution)\b'
+      - '\b(?:tax strategy|tax governance|country[- ]by[- ]country|anti[- ]corruption|anti[- ]bribery)\b'
+    guidance: "Align public policy and trade-association memberships with sustainability commitments, collaborate on systemic industry progress, and disclose responsible tax governance (large/enterprise)."

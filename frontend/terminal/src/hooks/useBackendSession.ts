@@ -131,8 +131,12 @@ export function useBackendSession(config: FrontendConfig, onExit: (code?: number
 				queueTranscriptItem({role: 'log', text: line});
 				return;
 			}
-			const event = JSON.parse(line.slice(PROTOCOL_PREFIX.length)) as BackendEvent;
-			handleEvent(event);
+			try {
+				const event = JSON.parse(line.slice(PROTOCOL_PREFIX.length)) as BackendEvent;
+				handleEvent(event);
+			} catch {
+				queueTranscriptItem({role: 'log', text: line});
+			}
 		});
 
 		child.on('exit', (code) => {

@@ -14,6 +14,7 @@ class ImpactLinkedFinanceInput(BaseModel):
         "design_loan",
         "design_soc",
         "design_carry",
+        "design_catalytic_stack",
     ]
     payload: dict[str, Any] = Field(default_factory=dict)
     records: list[dict] = Field(default_factory=list)
@@ -22,7 +23,11 @@ class ImpactLinkedFinanceInput(BaseModel):
 
 class ImpactLinkedFinanceTool(BaseTool):
     name = "impact_linked_finance"
-    description = "Design impact-linked finance instruments, score KPI credibility, verify PbR milestones, and simulate carry or SAFI economics."
+    description = (
+        "Design impact-linked and blended finance instruments (IL-loans, Social Outcomes Contracts, "
+        "impact-gated carry, and Convergence 4Cs catalytic capital stacks), score KPI credibility, "
+        "verify PbR milestones, and simulate carry or SAFI economics."
+    )
     input_model = ImpactLinkedFinanceInput
 
     def is_read_only(self, arguments: BaseModel) -> bool:
@@ -62,6 +67,8 @@ class ImpactLinkedFinanceTool(BaseTool):
                 result = bf.design_il_loan(**args.payload).model_dump()
             elif args.action == "design_soc":
                 result = bf.design_soc(**args.payload).model_dump()
+            elif args.action == "design_catalytic_stack":
+                result = bf.design_catalytic_stack(**args.payload).model_dump()
             else:
                 result = bf.design_impact_carry(**args.payload).model_dump()
             return ToolResult(output=json.dumps(result, default=str), metadata=result)

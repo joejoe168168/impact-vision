@@ -1,5 +1,6 @@
 schema_version: 1
-as_of: '2026-10-06'
+as_of: '2026-12-05'
+last_verified: '2026-12-05'
 source_note: Versioned standards registry. Each row is one standard version; source_url points at the issuing body.
 standards:
 - standard_id: IRIS_PLUS
@@ -326,10 +327,9 @@ standards:
   - biodiversity
   - TNFD
   notes: Exposure Draft 'IFRS Sustainability Disclosure Practice Statement 1 Nature-related Disclosures' published
-    October 2026; comments close 2027-02-19 (120 days). Draws on the TNFD recommendations. A Practice Statement
-    is not required for a statement of compliance with ISSB Standards; the ISSB asks whether it should become
-    a Standard. Mapping to frameworks/tnfd.py waits for the final text.
-  last_verified: '2026-11-10'
+    October 2026; comments close 2027-02-19 (120 days). Draws on the TNFD LEAP recommendations; screened via
+    frameworks/tnfd.py (`assess_nature_disclosures`, framework='issb_nature' or 'tnfd').
+  last_verified: '2026-12-05'
 - standard_id: GRI_101
   name: 'GRI 101: Biodiversity 2024'
   version: '2024'
@@ -514,3 +514,336 @@ standards:
   - Principle 8
   - Principle 9
   notes: Principle 7 covers impact at exit; Principle 8 covers review, documentation, and learning.
+- standard_id: ISO_53001
+  name: 'ISO/UNDP 53001:2026 Management systems for UN Sustainable Development Goals — Requirements'
+  version: '2026'
+  effective_date: '2026-09-28'
+  source_url: https://www.iso.org/standard/87966.html
+  aliases:
+  - ISO 53001
+  - ISO/UNDP 53001
+  scope:
+  - SDG management system
+  - Plan-Do-Check-Act
+  - impact materiality
+  requirement_ids:
+  - Clause 4
+  - Clause 5
+  - Clause 6
+  - Clause 7
+  - Clause 8
+  - Clause 9
+  - Clause 10
+  notes: Published 2026-09-28; world's first certifiable international management system standard for the SDGs.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: UNDP_SDG_IMPACT
+  name: UNDP SDG Impact Standards for Private Equity Funds
+  version: '1.0'
+  source_url: https://sdgimpact.undp.org/practice-standards.html
+  aliases:
+  - SDG Impact Standards
+  - UNDP SDG Impact
+  scope:
+  - strategy
+  - management approach
+  - transparency
+  - governance
+  notes: Four-pillar impact management standards integrated into ISO/UNDP 53001:2026.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: B_CORP_V2
+  name: B Lab Standards V2 for B Corp Certification (Version 7)
+  version: '2.0'
+  effective_date: '2026-01-01'
+  source_url: https://www.bcorporation.net/en-us/standards/performance-requirements/
+  aliases:
+  - B Corp V2
+  - B Lab Standards V2
+  - BIA V7
+  scope:
+  - foundation requirements
+  - 7 mandatory impact topics
+  - third-party assurance
+  requirement_ids:
+  - PSG
+  - FW
+  - JEDI
+  - HR
+  - CA
+  - ESC
+  - GACA
+  notes: Published April 2025 with phased rollout from 2026; replaces the legacy 80-point flexible BIA score with non-compensatory pass/fail requirements across all 7 Impact Topics.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: IMPACT_FRONTIERS_IPRN
+  name: Impact Frontiers — Impact Performance Reporting Norms
+  version: '1.0'
+  effective_date: '2024-04-16'
+  source_url: https://impactfrontiers.org/norms/impact-performance-reporting-norms/
+  aliases:
+  - IPRN
+  - Impact Performance Reporting Norms
+  - Impact Frontiers Norms
+  scope:
+  - private-market LP impact reporting
+  - expected vs actual performance
+  - investor contribution
+  notes: Five-pillar voluntary norms for GP-to-LP impact performance reports in private markets.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: HKFRS_S2
+  name: HKFRS S2 Climate-related Disclosures
+  version: '2024'
+  effective_date: '2025-08-01'
+  source_url: https://www.hkicpa.org.hk/en/News/News%20Release/20240916_HKFRS%20S1_S2
+  aliases:
+  - HKFRS S2
+  - Hong Kong Climate Disclosure Standard
+  scope:
+  - climate disclosure
+  - Scope 1 2 3 GHG
+  - Hong Kong
+  notes: Fully aligned with IFRS S2 (HKICPA, effective 2025-08-01); HKEX consultation planned in 2027 for 2028-01-01 PAE mandate. Gap check in frameworks/hkfrs_s2.py and frameworks/hk_pack.py.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: FCA_SDR
+  name: UK FCA Sustainability Disclosure Requirements and Investment Labels (PS23/16)
+  version: PS23-16
+  effective_date: '2024-07-31'
+  source_url: https://www.fca.org.uk/publications/policy-statements/ps23-16-sustainability-disclosure-requirements-sdr-investment-labels
+  aliases:
+  - UK SDR
+  - Sustainability Impact Label
+  - FCA ESG Sourcebook
+  scope:
+  - investment labels
+  - 70% qualifying assets
+  - naming and marketing rules
+  notes: Anti-greenwashing rule from 2024-05-31, labels from 2024-07-31, naming & marketing rules from 2024-12-02. Eligibility check in frameworks/uk_sdr_impact.py.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: BLUEMARK_FUND_ID
+  name: BlueMark Fund ID Impact Accountability Benchmark
+  version: '2025'
+  source_url: https://bluemark.co/fund-id/
+  aliases:
+  - Fund ID
+  - BlueMark Verification
+  scope:
+  - strategy
+  - governance
+  - management
+  - reporting
+  notes: Four-pillar impact accountability rating (Bronze, Silver, Gold, Platinum).
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: TISFD
+  name: Taskforce on Inequality and Social-related Financial Disclosures
+  version: beta-2025
+  status: draft
+  source_url: https://www.tisfd.org/
+  aliases:
+  - TISFD
+  scope:
+  - inequality
+  - human rights
+  - living wage
+  notes: Conceptual framework launched September 2024; beta readiness screen in frameworks/tisfd.py.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: TNFD
+  name: Taskforce on Nature-related Financial Disclosures Recommendations
+  version: '1.0'
+  effective_date: '2023-09-18'
+  source_url: https://tnfd.global/recommendations-of-the-tnfd/
+  aliases:
+  - TNFD
+  - LEAP approach
+  scope:
+  - nature
+  - biodiversity
+  notes: 14 recommended disclosures across Governance, Strategy, Risk & Impact Management, and Metrics & Targets.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: SBTN
+  name: Science Based Targets Network Corporate Manual & Methods
+  version: v2-beta
+  status: draft
+  source_url: https://sciencebasedtargetsnetwork.org/
+  aliases:
+  - SBTN
+  scope:
+  - freshwater
+  - land
+  - ocean
+  notes: Five-step nature target-setting framework (Assess, Prioritise, Measure, Act, Track).
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: TWO_X
+  name: 2X Criteria for Gender-Lens Investing
+  version: '2024'
+  effective_date: '2024-06-01'
+  source_url: https://www.2xglobal.org/new-to-gender-lens-investing/why-invest-with-a-gender-lens/2x-criteria
+  aliases:
+  - 2X Criteria
+  - 2X Global
+  scope:
+  - gender-lens investing
+  - GBVH safeguards
+  notes: Six gender-lens dimensions plus mandatory governance and GBVH minimum safeguards.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: SASB
+  name: SASB Industry-Specific Sustainability Disclosure Standards (ISSB-maintained)
+  version: '2023-12'
+  source_url: https://sasb.ifrs.org/standards/
+  aliases:
+  - SASB
+  - SICS
+  scope:
+  - industry materiality
+  - IFRS S1/S2 industry guidance
+  notes: Maintained by the ISSB; referenced by IFRS S1/S2 and HKFRS S1/S2 for industry-based metrics.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: TCFD
+  name: Task Force on Climate-related Financial Disclosures
+  version: '2017-2023'
+  source_url: https://www.fsb-tcfd.org/
+  aliases:
+  - TCFD
+  scope:
+  - climate governance
+  - climate scenario analysis
+  notes: Subsumed into IFRS S2 / HKFRS S2 from 2024; retained for legacy LP and jurisdictional mandates.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: UNPRI
+  name: UN Principles for Responsible Investment Reporting Framework
+  version: '2025'
+  source_url: https://www.unpri.org/about-us/what-are-the-principles-for-responsible-investment
+  aliases:
+  - PRI
+  - UN PRI
+  scope:
+  - responsible investment
+  - stewardship
+  notes: Six Principles for Responsible Investment across 27 signatory actions.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: CDP
+  name: CDP Corporate Integrated Environmental Questionnaire
+  version: '2025'
+  source_url: https://www.cdp.net/en/companies
+  aliases:
+  - CDP Climate
+  - CDP Water
+  - CDP Forests
+  scope:
+  - environmental disclosure
+  - climate water forests
+  notes: Integrated corporate questionnaire aligned with IFRS S2, TNFD, and ESRS.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: CA_SB253
+  name: California Climate Corporate Data Accountability Act (SB 253 & SB 261, as amended by SB 219)
+  version: SB-219
+  effective_date: '2026-08-10'
+  source_url: https://ww2.arb.ca.gov/our-work/programs/california-corporate-greenhouse-gas-reporting-program
+  aliases:
+  - SB 253
+  - SB 261
+  - CARB Climate Disclosure
+  scope:
+  - Scope 1 and 2 assurance
+  - Scope 3 GHG
+  - climate financial risk
+  notes: Scope 1 and 2 reporting begins in 2026 (CARB first-year deadline 2026-08-10) with Scope 3 in 2027.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: ASEAN_TAXONOMY
+  name: ASEAN Taxonomy for Sustainable Finance & MAS Singapore-Asia Taxonomy (SAT)
+  version: '3.0'
+  effective_date: '2024-06-01'
+  source_url: https://www.mas.gov.sg/development/sustainable-finance/singapore-asia-taxonomy
+  aliases:
+  - ASEAN Taxonomy v3
+  - Singapore-Asia Taxonomy
+  - SAT
+  scope:
+  - sustainable finance taxonomy
+  - amber transition finance
+  - early coal phase-out
+  notes: Multi-tiered Green / Amber / Red traffic-light system across six focus sectors and three enabling sectors,
+    paired with MAS TRACTION Transition Credits integrity criteria for managed coal phase-outs.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: ICMA_HIR
+  name: ICMA Harmonised Framework for Impact Reporting & GSS+ / Sustainability-Linked Principles
+  version: '2025-2026'
+  source_url: https://www.icmagroup.org/sustainable-finance/impact-reporting/
+  aliases:
+  - ICMA Harmonised Impact Reporting
+  - Green Bond Principles
+  - Social Bond Principles
+  - Green Enabling Projects
+  - SLBP
+  scope:
+  - use-of-proceeds reporting
+  - sustainability-linked debt
+  - green enabling projects
+  notes: Covers ICMA GBP/SBP/SBG 4 pillars, Harmonised Impact Reporting (pro-rata attribution, ex-ante vs ex-post),
+    Green Enabling Projects safeguards, and SLBP/SLLP 5-component verification.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: SBTI_FINZ
+  name: SBTi Financial Institutions Net-Zero (FINZ) Standard
+  version: V1.0
+  effective_date: '2025-07-22'
+  source_url: https://sciencebasedtargets.org/financial-institutions
+  aliases:
+  - SBTi FINZ
+  - Financial Institutions Net-Zero Standard
+  scope:
+  - private equity climate alignment
+  - portfolio coverage
+  - fossil fuel phase-out
+  notes: Published July 2025; coexists with FINT V2 through 2026-12-31 and becomes mandatory for new FI target
+    submissions from 2027-01-01. Screened via frameworks/sbti.py (`assess_sbti_finz`, framework='sbti_finz').
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: GIIN_COMPASS
+  name: 'GIIN COMPASS: The Methodology for Comparing and Assessing Impact'
+  version: '2024-2026'
+  source_url: https://thegiin.org/publication/post/compass-the-methodology-for-comparing-and-assessing-impact/
+  aliases:
+  - GIIN COMPASS
+  - Scale Pace Efficiency
+  scope:
+  - impact performance comparison
+  - scale pace efficiency
+  - capital efficiency
+  notes: Standardizes quantitative cross-portfolio impact performance comparison across Scale, Pace, and Efficiency
+    without collapsing incompatible outcome units into a composite score. Implemented in frameworks/giin_compass.py.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'
+- standard_id: UNFCCC_PACM
+  name: Paris Agreement Crediting Mechanism (Article 6.4ERs) & ICVCM Core Carbon Principles
+  version: '2026-12'
+  effective_date: '2024-11-11'
+  source_url: https://unfccc.int/process-and-meetings/the-paris-agreement/article-64-mechanism
+  aliases:
+  - PACM
+  - Article 6.4
+  - 6.4ERs
+  - ICVCM CCP
+  scope:
+  - carbon credit integrity
+  - corresponding adjustment
+  - OMGE and adaptation share of proceeds
+  notes: Operational UNFCCC Article 6.4 crediting mechanism requiring 2% OMGE cancellation, 5% adaptation Share of
+    Proceeds, and Host Party Corresponding Adjustment for offsetting claims, paired with ICVCM CCP methodology
+    screening in impact/carbon_credit_integrity.py.
+  as_of: '2026-12-05'
+  last_verified: '2026-12-05'

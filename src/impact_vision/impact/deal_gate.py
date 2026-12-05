@@ -12,6 +12,7 @@ thresholds without touching code.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -219,9 +220,27 @@ def evaluate_deal(
         )
 
     # Sector forbidden / required
-    sector = (assessment.company.sector or "").lower()
+    from impact_vision.tools.impact.common import normalize_sector
+
+    sector_raw = (assessment.company.sector or "").strip()
+    sector = sector_raw.lower()
+    sector_norm = normalize_sector(sector_raw)
+
+    def _sector_matches(target: str) -> bool:
+        t = target.strip().lower()
+        if not t or not sector:
+            return False
+        t_norm = normalize_sector(t)
+        if t_norm and sector_norm and t_norm == sector_norm and t in {"fintech", "financial services", "healthcare",
+                                                                      "health", "agriculture", "energy", "education",
+                                                                      "water", "real estate", "manufacturing",
+                                                                      "transport", "retail", "technology", "tourism",
+                                                                      "waste management", "mining", "construction"}:
+            return True
+        return bool(re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", sector))
+
     if gate.forbidden_sectors:
-        is_forbidden = any(f.lower() in sector for f in gate.forbidden_sectors)
+        is_forbidden = any(_sector_matches(f) for f in gate.forbidden_sectors)
         checks.append(
             GateCheck(
                 name="Forbidden sector check",
@@ -236,7 +255,7 @@ def evaluate_deal(
             )
         )
     if gate.required_sectors:
-        is_required = any(r.lower() in sector for r in gate.required_sectors)
+        is_required = any(_sector_matches(r) for r in gate.required_sectors)
         checks.append(
             GateCheck(
                 name="Required sector check",

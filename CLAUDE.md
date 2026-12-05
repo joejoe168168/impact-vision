@@ -2,7 +2,7 @@
 
 Impact Vision is an open-source AI-powered impact measurement and SDG alignment agent for VC and impact investment funds, built on top of OpenHarness.
 
-Current release: **0.20.0 (methodology 2.2.0 — roadmap v8)**. Roadmap v8
+Current release: **0.21.0 (methodology 2.2.0 — roadmap v8)**. Roadmap v8
 (`docs/roadmap-v8.md`) covers security by default, Methodology 2.x,
 evidence-aware extraction, the company lifecycle and the team platform. Its
 "Progress" section lists what remains. The v3 roadmap
@@ -67,7 +67,7 @@ module. Progress so far:
 2. `pitch_deck_analyze` extracts text, identifies impact claims, maps to IRIS+/SDGs, runs DD checklist, auto-extracts a Company model
 3. Agent presents gaps and asks the most important unanswered DD questions (with NESTA evidence levels)
 4. Deeper scoring via `sdg_mapper`, `five_dimension_assess`, `gap_analysis` with sector benchmarks
-5. `cross_reference` tool maps metrics across all 25 framework modules
+5. `cross_reference` tool maps metrics across all 34 framework modules
 6. Greenwashing detection (standard + EU ECGT green claims + UK FCA + NLP) and regulatory compliance checks
 7. `impact_report` generates the final assessment (HTML with Plotly charts, XLSX, CSV, JSON)
 
@@ -247,7 +247,7 @@ src/impact_vision/
 │   │   └── workspace.py           # In-memory store + audit-trail integration
 │   ├── report_templates/          # Jinja2-based HTML report template engine
 │   │   └── html_template.py       # Shared CSS, header/footer, SDG colors
-│   └── frameworks/                # ESG/sustainability frameworks (25 framework modules)
+│   └── frameworks/                # ESG/sustainability frameworks (34 framework modules)
 │       ├── sasb.py                # SASB industry-specific materiality (17 industries)
 │       ├── gri.py                 # GRI Universal + Topic Standards (34 standards)
 │       ├── tcfd.py                # TCFD / IFRS S2 climate disclosure (4 pillars)
@@ -261,6 +261,8 @@ src/impact_vision/
 │       ├── hk_taxonomy.py         # v7 W4: Hong Kong Taxonomy eligibility/alignment screen
 │       ├── hkfrs_s1.py            # v8 W4: HKFRS S1 (= IFRS S1) gap check, en + zh-HK
 │       ├── hkex_esg.py            # HKEX ESG Code (Appendix C2) gap check: Part B / C / D, en + zh-HK
+│       ├── hkfrs_s2.py · hk_pack.py # HKFRS S2 (= IFRS S2) climate check + unified HK pack
+│       ├── iso_53001.py · b_corp_v2.py · impact_frontiers_norms.py · giin_compass.py · uk_sdr_impact.py
 │       ├── ifc_opim.py            # IFC Operating Principles for Impact Management
 │       └── cross_reference.py     # 61 cross-framework metric mappings
 ├── tools/impact/                  # Agent tools for LLM orchestration
@@ -271,7 +273,7 @@ src/impact_vision/
 │   ├── five_dimension_assess_tool.py  # 5-Dimension assessment + additionality
 │   ├── gap_analysis_tool.py       # Gap analysis vs Core Metrics
 │   ├── impact_report_tool.py      # Report generation (HTML/CSV/JSON/text/XLSX)
-│   ├── framework_tool.py          # Multi-framework ESG assessment (25 framework modules)
+│   ├── framework_tool.py          # Multi-framework ESG assessment (34 framework modules)
 │   ├── cross_reference_tool.py    # Cross-framework metric lookup
 │   ├── data_quality_tool.py       # Metric data quality assessment
 │   ├── metric_recommender_tool.py # IRIS+ metric recommendation engine
@@ -293,7 +295,7 @@ src/impact_vision/
 │   ├── engagement_suite_tool.py   # v4 Tracks 3-10 consolidated surface (65 actions; action='describe' lists payload keys)
 │   ├── common.py                  # Shared input normalization helpers
 │   └── portfolio_tool.py          # Portfolio batch analysis + scenario modeling
-├── dashboard/                     # Streamlit dashboard (5 tabs, optional auth)
+├── dashboard/                     # Streamlit dashboard (6 tabs, optional auth)
 │   └── app.py
 ├── skills/bundled/content/        # Agent skills (markdown knowledge)
 │   ├── iris-expert.md

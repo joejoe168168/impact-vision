@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -191,7 +191,7 @@ class EvidenceSufficiency(BaseModel):
     gaps: list[str] = Field(default_factory=list)
 
 
-def _issa_sufficiency(assertion: Assertion, graph) -> EvidenceSufficiency:
+def _issa_sufficiency(assertion: Assertion, graph: Any) -> EvidenceSufficiency:
     nodes = [node for node in graph.nodes if node.id in assertion.evidence_node_ids]
     independent = any(
         node.data.get("source_type")
@@ -201,7 +201,9 @@ def _issa_sufficiency(assertion: Assertion, graph) -> EvidenceSufficiency:
     )
     qualities = [int(node.data.get("quality_score", 50)) for node in nodes]
     average = sum(qualities) / len(qualities) if qualities else 0
-    band = "high" if average >= 80 else "medium" if average >= 50 else "low"
+    band: Literal["high", "medium", "low"] = (
+        "high" if average >= 80 else "medium" if average >= 50 else "low"
+    )
     reasonable = len(nodes) >= 2 and independent and band == "high"
     limited = len(nodes) >= 1 and band in {"high", "medium"}
     gaps = []
@@ -225,7 +227,12 @@ def _issa_sufficiency(assertion: Assertion, graph) -> EvidenceSufficiency:
     )
 
 
-def build_issa5000_pack(assessment, graph, trail, level: Literal["limited", "reasonable"]) -> dict:
+def build_issa5000_pack(
+    assessment: Any,
+    graph: Any,
+    trail: Any,
+    level: Literal["limited", "reasonable"],
+) -> dict[str, Any]:
     from impact_vision.impact.signed_feed import content_hash
 
     raw = (
@@ -275,6 +282,103 @@ def build_issa5000_pack(assessment, graph, trail, level: Literal["limited", "rea
     }
 
 
+def assess_issa5000_readiness(
+    *,
+    description: str = "",
+    document_text: str = "",
+    report_data: dict[str, Any] | None = None,
+    level: Literal["limited", "reasonable"] = "limited",
+    jurisdiction: str = "",
+    structured_inputs: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Comprehensive readiness screen for IAASB ISSA 5000 / HKICPA HKSSA 5000.
+
+    Evaluates preconditions & suitable criteria, double/single materiality
+    process documentation, internal controls & audit trail, value-chain
+    estimation controls, forward-looking target assumptions, qualitative
+    greenwashing scrutiny, AI/automation provenance + human reviewer sign-off,
+    and (for reasonable assurance) corroborating independent evidence.
+    """
+    import yaml
+
+    from impact_vision.impact._paths import data_path
+    from impact_vision.impact.ai_provenance import ai_provenance_for_report
+    from impact_vision.impact.negation import asserted
+
+    cfg = yaml.safe_load(data_path("frameworks", "issa_5000.yaml").read_text(encoding="utf-8")) or {}
+    inputs = dict(structured_inputs or {})
+    data = dict(report_data or {})
+    combined = f"{description}\n{document_text}".strip()
+    sentences = [
+        s.strip(" -•*\t")
+        for s in re.split(r"(?<=[.!?;])\s+|(?<=[。；！？])|\n+", combined)
+        if len(s.strip()) > 3
+    ]
+
+    prov = ai_provenance_for_report(data) if data else None
+    gw_score = float(((data.get("greenwashing") or {}).get("overall_score")) or inputs.get("greenwashing_score") or 0.0)
+    standard = recommended_assurance_standard("2026-12-15", jurisdiction=jurisdiction)
+
+    domain_rows: list[dict[str, Any]] = []
+    for dom in cfg.get("domains", []):
+        did = dom["id"]
+        required = level in (dom.get("required_for") or ["limited", "reasonable"])
+        ev: list[str] = []
+        for pattern in dom.get("cues", []):
+            rx = re.compile(pattern, re.IGNORECASE)
+            for s in sentences:
+                m = rx.search(s)
+                if m and asserted(s, m.start(), m.end()):
+                    ev.append(s if len(s) <= 170 else s[:167] + "…")
+                    break
+
+        if did == "ai_provenance_signoff" and prov is not None:
+            if prov.human_reviewed:
+                ev.append(f"Human review recorded ({prov.reviewer or 'reviewer'})")
+            elif prov.ai_generated:
+                ev = []  # Generative AI used without human editorial sign-off is an ISSA 5000 blocker
+        if did == "qualitative_greenwashing" and gw_score >= 60.0:
+            ev = []  # Elevated greenwashing risk blocks qualitative misstatement check
+        if did == "value_chain_estimates" and (data.get("expected_impact") or {}).get("outcomes"):
+            ev.append("Monte Carlo P10/P50/P90 uncertainty ranges computed")
+        if inputs.get(did) is True and not (did == "qualitative_greenwashing" and gw_score >= 60.0):
+            ev.append(f"Confirmed ({did})")
+
+        met = bool(ev)
+        domain_rows.append(
+            {
+                "id": did,
+                "ref": dom["ref"],
+                "title": dom["title"],
+                "required": required,
+                "met": met,
+                "evidence": ev[:2],
+                "guidance": dom.get("guidance", ""),
+            }
+        )
+
+    in_scope = [d for d in domain_rows if d["required"]]
+    met_count = sum(1 for d in in_scope if d["met"])
+    readiness_pct = round(100.0 * met_count / max(len(in_scope), 1), 1)
+    gaps = [f"{d['ref']} ({d['title']}): {d['guidance']}" for d in in_scope if not d["met"]]
+    if gw_score >= 60.0:
+        gaps.insert(0, f"Greenwashing risk score is {gw_score:.0f}/100 (>=60 finding threshold) — remediate unsubstantiated claims before assurance.")
+
+    return {
+        "standard": standard,
+        "effective_date": cfg.get("effective_date", "2026-12-15"),
+        "assurance_level": level,
+        "readiness_pct": readiness_pct,
+        "engagement_ready": met_count == len(in_scope) and gw_score < 60.0,
+        "domains_met": met_count,
+        "domains_required": len(in_scope),
+        "domains": domain_rows,
+        "gaps": gaps,
+        "source_url": cfg.get("source_url", ""),
+        "as_of": cfg.get("as_of", ""),
+    }
+
+
 __all__ = [
     "AssuranceLevel",
     "AssuranceStandard",
@@ -288,4 +392,5 @@ __all__ = [
     "Assertion",
     "EvidenceSufficiency",
     "build_issa5000_pack",
+    "assess_issa5000_readiness",
 ]

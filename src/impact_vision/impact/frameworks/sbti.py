@@ -14,6 +14,7 @@ References:
 from __future__ import annotations
 
 from datetime import date
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -187,3 +188,287 @@ def check_sbti_alignment(claim: SBTiClaim, *, today: date | None = None) -> SBTi
             for row in accepted
         ],
     )
+
+
+# ---------------------------------------------------------------------------
+# SBTi Financial Institutions Net-Zero (FINZ) Standard V1.0 (PE / Impact Funds)
+# ---------------------------------------------------------------------------
+
+FINZ_VERSION = "FINZ_V1.0"
+FINZ_MANDATORY_FROM = date(2027, 1, 1)  # FINT V2 coexists with FINZ V1.0 until 2026-12-31
+FINZ_PE_OWNERSHIP_THRESHOLD_PCT = 25.0
+FINZ_PE_GRACE_PERIOD_MONTHS = 24
+FINZ_PORTFOLIO_COVERAGE_2030_MIN_PCT = 50.0
+FINZ_PORTFOLIO_COVERAGE_2040_REQUIRED_PCT = 100.0
+
+
+class PEHoldingClimateInput(BaseModel):
+    """Single private-equity / venture / private-credit holding for SBTi FINZ screening."""
+
+    name: str
+    ownership_pct: float = 0.0
+    board_seat: bool = False
+    months_since_acquisition: int = 0
+    invested_value_usd: float = 1_000_000.0
+    has_sbti_validated_target: bool = False
+    fossil_fuel_expansion: bool = False
+    deforestation_exposed_unmitigated: bool = False
+
+
+class SBTiFINZInput(BaseModel):
+    """Inputs for SBTi Financial Institutions Net-Zero (FINZ V1.0) assessment."""
+
+    fund_name: str = "Impact Fund"
+    near_term_portfolio_coverage_2030_pct: float | None = None
+    portfolio_temperature_score_c: float | None = None
+    portfolio_coverage_2040_pct: float | None = None
+    net_zero_target_year: int | None = None
+    fossil_expansion_halt_policy: bool | None = None
+    deforestation_flag_policy: bool | None = None
+    pe_24m_onboarding_policy: bool | None = None
+    pcaf_cat15_inventory_disclosed: bool | None = None
+    gp_scope1_2_15c_aligned: bool | None = None
+    holdings: list[PEHoldingClimateInput] = Field(default_factory=list)
+
+
+class SBTiFINZResult(BaseModel):
+    fund_name: str
+    standard_version: str = FINZ_VERSION
+    overall_alignment: Literal["aligned", "partially_aligned", "not_aligned", "insufficient_data"]
+    readiness_pct: float
+    pillars_passed: int
+    pillars_total: int = 5
+    in_scope_pe_holdings: int = 0
+    grace_period_holdings: int = 0
+    active_pe_alignment_pct: float | None = None
+    fossil_policy_pass: bool
+    near_term_2030_pass: bool
+    net_zero_2050_pass: bool
+    pe_boundary_pass: bool
+    disclosure_and_ops_pass: bool
+    transition_window_note: str
+    findings: list[str] = Field(default_factory=list)
+    recommendations: list[str] = Field(default_factory=list)
+    references: list[str] = Field(
+        default_factory=lambda: [
+            "SBTi Financial Institutions Net-Zero (FINZ) Standard V1.0 (https://sciencebasedtargets.org/financial-institutions)",
+            "PCAF Global GHG Standard Part A — Scope 3 Category 15 Financed Emissions",
+        ]
+    )
+
+
+def assess_sbti_finz(
+    finz: SBTiFINZInput | None = None,
+    *,
+    description: str = "",
+    document_text: str = "",
+    reported_metrics: dict[str, Any] | None = None,
+    structured_inputs: dict[str, Any] | None = None,
+    today: date | None = None,
+) -> SBTiFINZResult:
+    """Assess a PE/VC or impact fund against SBTi FINZ V1.0."""
+    today = today or date.today()
+    raw = dict(structured_inputs or {})
+    if finz is None:
+        allowed = set(SBTiFINZInput.model_fields)
+        filtered = {k: v for k, v in raw.items() if k in allowed}
+        if "fund_name" not in filtered and raw.get("company_name"):
+            filtered["fund_name"] = str(raw["company_name"])
+        finz = SBTiFINZInput.model_validate(filtered)
+
+    blob = " ".join([description or "", document_text or ""]).strip()
+    lower = blob.lower()
+    metrics = reported_metrics or {}
+
+    findings: list[str] = []
+    recs: list[str] = []
+
+    # 1. Fossil-fuel expansion halt & deforestation / portfolio segmentation
+    fossil_cue = bool(
+        re.search(
+            r"\b(?:no new coal|fossil[- ]fuel exclusion|coal phase[- ]out|halt.*fossil|unabated fossil|fossil expansion)\b",
+            lower,
+        )
+    )
+    deforest_cue = bool(
+        re.search(r"\b(?:deforestation[- ]free|flag target|zero deforestation|eudr|forest risk)\b", lower)
+    )
+    holding_fossil_breach = any(h.fossil_fuel_expansion for h in finz.holdings)
+    holding_deforest_breach = any(h.deforestation_exposed_unmitigated for h in finz.holdings)
+    fossil_ok = (finz.fossil_expansion_halt_policy is True or (finz.fossil_expansion_halt_policy is None and fossil_cue)) and not holding_fossil_breach
+    deforest_ok = (finz.deforestation_flag_policy is True or (finz.deforestation_flag_policy is None and deforest_cue)) and not holding_deforest_breach
+    fossil_policy_pass = bool(fossil_ok and deforest_ok)
+    if holding_fossil_breach:
+        findings.append("Portfolio contains holding(s) engaged in unabated fossil-fuel expansion (breaches FINZ immediate halt rule).")
+    if holding_deforest_breach:
+        findings.append("Portfolio contains unmitigated deforestation-exposed holding(s) without FLAG transition plan.")
+    if fossil_policy_pass:
+        findings.append("Fossil-fuel expansion halt and deforestation/FLAG portfolio segmentation policies verified.")
+    else:
+        recs.append(
+            "Adopt an immediate halt to new unabated coal/oil/gas expansion financing and segment deforestation-exposed (FLAG) holdings."
+        )
+
+    # 2. PE boundary (>=25% ownership + board seat) & 24-month post-investment grace period
+    in_scope = [
+        h for h in finz.holdings if h.ownership_pct >= FINZ_PE_OWNERSHIP_THRESHOLD_PCT and h.board_seat
+    ]
+    grace = [h for h in in_scope if h.months_since_acquisition <= FINZ_PE_GRACE_PERIOD_MONTHS and not h.fossil_fuel_expansion]
+    mature = [h for h in in_scope if h not in grace]
+    active_align_pct: float | None = None
+    if mature:
+        total_val = sum(max(h.invested_value_usd, 0.0) for h in mature) or float(len(mature))
+        aligned_val = sum(
+            (max(h.invested_value_usd, 0.0) if sum(max(x.invested_value_usd, 0.0) for x in mature) > 0 else 1.0)
+            for h in mature
+            if h.has_sbti_validated_target
+        )
+        active_align_pct = round(100.0 * aligned_val / total_val, 1)
+
+    boundary_cue = bool(
+        re.search(r"\b(?:25%\s*ownership|board seat|24[- ]month|post[- ]investmentonboarding|grace period|stewardship)\b", lower)
+    )
+    pe_boundary_pass = bool(
+        finz.pe_24m_onboarding_policy is True
+        or boundary_cue
+        or (in_scope and (active_align_pct is None or active_align_pct >= FINZ_PORTFOLIO_COVERAGE_2030_MIN_PCT))
+    )
+    if in_scope:
+        findings.append(
+            f"PE active-ownership boundary (>=25% equity + board seat): {len(in_scope)} holding(s) in scope "
+            f"({len(grace)} in 24-month post-acquisition grace window)."
+        )
+    if not pe_boundary_pass:
+        recs.append(
+            "Encode SBTi FINZ private-equity boundary rules (>=25% ownership + board seat in mandatory scope; 24-month onboarding grace window for new non-fossil deals)."
+        )
+
+    # 3. Near-term 2030 portfolio coverage / temperature alignment target
+    cov_2030 = finz.near_term_portfolio_coverage_2030_pct
+    if cov_2030 is None and active_align_pct is not None:
+        cov_2030 = active_align_pct
+    temp_ok = finz.portfolio_temperature_score_c is not None and finz.portfolio_temperature_score_c <= 1.75
+    nt_cue = bool(
+        re.search(r"\b(?:portfolio coverage|temperature rating|2030.*target|finz|fint|1\.5\s*°?c\s*portfolio)\b", lower)
+    )
+    near_term_2030_pass = bool(
+        (cov_2030 is not None and cov_2030 >= FINZ_PORTFOLIO_COVERAGE_2030_MIN_PCT)
+        or temp_ok
+        or (cov_2030 is None and finz.portfolio_temperature_score_c is None and nt_cue)
+    )
+    if near_term_2030_pass:
+        detail = (
+            f"{cov_2030:.1f}% 2030 portfolio coverage"
+            if cov_2030 is not None
+            else f"{finz.portfolio_temperature_score_c:.2f}°C temperature rating"
+            if finz.portfolio_temperature_score_c is not None
+            else "documented 2030 portfolio alignment target"
+        )
+        findings.append(f"Near-term FI portfolio target meets FINZ pathway ({detail}).")
+    else:
+        recs.append(
+            "Set a 2030 near-term portfolio alignment target (>=50% SBTi-validated investees on linear path to 100% by 2040, or <=1.75°C Scope 1+2+3 temperature score)."
+        )
+
+    # 4. Long-term Net-Zero <=2050 & 100% 2040 portfolio coverage
+    nz_cue = bool(re.search(r"\b(?:net[- ]zero by 20(?:3\d|4\d|50)|2050 net[- ]zero|100%.*by 2040)\b", lower))
+    cov_2040_ok = finz.portfolio_coverage_2040_pct is None or finz.portfolio_coverage_2040_pct >= FINZ_PORTFOLIO_COVERAGE_2040_REQUIRED_PCT
+    net_zero_2050_pass = bool(
+        ((finz.net_zero_target_year is not None and finz.net_zero_target_year <= NET_ZERO_TARGET_LATEST_YEAR) or nz_cue)
+        and cov_2040_ok
+    )
+    if net_zero_2050_pass:
+        findings.append("Long-term fund net-zero target (<=2050 with 100% portfolio alignment trajectory) verified.")
+    else:
+        recs.append("Commit to 100% SBTi-aligned portfolio coverage by 2040 and fund-level net-zero by <=2050.")
+
+    # 5. PCAF Category 15 financed emissions & GP Scope 1+2 inventory
+    pcaf_cue = bool(
+        re.search(r"\b(?:pcaf|category 15|financed emissions|attribution factor|evic)\b", lower)
+        or any(k in metrics for k in ("OI4112", "OI1479", "PCAF_TCO2E", "FINANCED_EMISSIONS"))
+    )
+    ops_cue = bool(re.search(r"\b(?:scope 1\s*(?:and|&|\+)\s*2|operational emissions)\b", lower))
+    disclosure_and_ops_pass = bool(
+        (finz.pcaf_cat15_inventory_disclosed is True or pcaf_cue)
+        and (finz.gp_scope1_2_15c_aligned is not False)
+        and (finz.gp_scope1_2_15c_aligned is True or finz.pcaf_cat15_inventory_disclosed is True or ops_cue or pcaf_cue)
+    )
+    if disclosure_and_ops_pass:
+        findings.append("PCAF Scope 3 Category 15 financed-emissions disclosure and GP operational boundary addressed.")
+    else:
+        recs.append("Disclose annual Scope 3 Category 15 financed emissions (PCAF Part A) alongside GP Scope 1+2 1.5°C reductions.")
+
+    pillars = [
+        fossil_policy_pass,
+        pe_boundary_pass,
+        near_term_2030_pass,
+        net_zero_2050_pass,
+        disclosure_and_ops_pass,
+    ]
+    passed = sum(1 for p in pillars if p)
+    readiness_pct = round(100.0 * passed / len(pillars), 1)
+
+    has_signal = bool(
+        blob
+        or metrics
+        or finz.holdings
+        or finz.near_term_portfolio_coverage_2030_pct is not None
+        or finz.net_zero_target_year is not None
+        or finz.fossil_expansion_halt_policy is not None
+    )
+    if not has_signal:
+        overall: Literal["aligned", "partially_aligned", "not_aligned", "insufficient_data"] = "insufficient_data"
+    elif passed == 5 and not holding_fossil_breach:
+        overall = "aligned"
+    elif passed >= 3 and not holding_fossil_breach:
+        overall = "partially_aligned"
+    else:
+        overall = "not_aligned"
+
+    if today < FINZ_MANDATORY_FROM:
+        window_note = (
+            f"As of {today.isoformat()}, SBTi FINZ V1.0 coexists with FINT Criteria V2 through 2026-12-31; "
+            "FINZ V1.0 becomes required for new FI target submissions from 2027-01-01."
+        )
+    else:
+        window_note = (
+            f"As of {today.isoformat()}, SBTi FINZ V1.0 is the mandatory standard for new financial-institution submissions."
+        )
+
+    return SBTiFINZResult(
+        fund_name=finz.fund_name,
+        overall_alignment=overall,
+        readiness_pct=readiness_pct,
+        pillars_passed=passed,
+        in_scope_pe_holdings=len(in_scope),
+        grace_period_holdings=len(grace),
+        active_pe_alignment_pct=active_align_pct,
+        fossil_policy_pass=fossil_policy_pass,
+        near_term_2030_pass=near_term_2030_pass,
+        net_zero_2050_pass=net_zero_2050_pass,
+        pe_boundary_pass=pe_boundary_pass,
+        disclosure_and_ops_pass=disclosure_and_ops_pass,
+        transition_window_note=window_note,
+        findings=findings,
+        recommendations=recs,
+    )
+
+
+def finz_to_text(res: SBTiFINZResult) -> str:
+    lines = [
+        f"SBTi FINANCIAL INSTITUTIONS NET-ZERO ({res.standard_version}) — {res.fund_name}",
+        "=" * 64,
+        f"Overall Alignment: {res.overall_alignment.upper()} ({res.readiness_pct:.1f}% · {res.pillars_passed}/{res.pillars_total} pillars)",
+        f"Submission Window: {res.transition_window_note}",
+        "",
+        f"  [{'OK' if res.fossil_policy_pass else 'GAP'}] 1. Immediate Fossil Expansion Halt & FLAG Deforestation Policy",
+        f"  [{'OK' if res.pe_boundary_pass else 'GAP'}] 2. PE Active-Ownership Boundary (>=25% + Board Seat) & 24m Grace Period",
+        f"  [{'OK' if res.near_term_2030_pass else 'GAP'}] 3. Near-Term 2030 Portfolio Coverage (>=50%) / Temperature Target",
+        f"  [{'OK' if res.net_zero_2050_pass else 'GAP'}] 4. Long-Term Net-Zero (<=2050) & 100% Coverage by 2040",
+        f"  [{'OK' if res.disclosure_and_ops_pass else 'GAP'}] 5. PCAF Category 15 Financed Emissions & GP Scope 1+2 Alignment",
+    ]
+    if res.findings:
+        lines += ["", "Findings:"] + [f"  - {f}" for f in res.findings]
+    if res.recommendations:
+        lines += ["", "Recommendations:"] + [f"  - {r}" for r in res.recommendations]
+    return "\n".join(lines)

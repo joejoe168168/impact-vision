@@ -103,7 +103,7 @@ _SENTENCE_END = re.compile(r"(?<!\d)[.!?](?=\s|$)|(?<=\d)\.(?=\s|$)|[。！？]|
 
 
 _FORWARD_RE = re.compile(
-    r"\b(?:we\s+)?(?:target|aim|plan|intend|commit(?:ted)?\s+to|over\s+the\s+next|by\s+20[3-9]\d)\b",
+    r"\b(?:we\s+)?(?:target|aim|plan|intend|commit(?:ted)?\s+to|over\s+the\s+next|by\s+20(?:2[7-9]|[3-9]\d))\b",
     re.IGNORECASE,
 )
 

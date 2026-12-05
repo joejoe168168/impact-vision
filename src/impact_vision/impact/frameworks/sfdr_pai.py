@@ -577,9 +577,19 @@ class SFDR2Input(BaseModel):
         default=True,
         description="Model the Council-position phase-in / illiquid-asset deviations",
     )
-    position: Literal["commission", "council", "parliament"] = Field(
+    position: Literal["commission", "council", "parliament", "provisional_agreement"] = Field(
         default="council",
-        description="Which institution's text to model: commission, council or parliament",
+        description="Which legislative text to model: commission, council, parliament, or provisional_agreement (2026-11-19)",
+    )
+    fossil_taxonomy_capex_pct_min: float | None = Field(
+        default=None,
+        ge=0,
+        le=100,
+        description="Lowest EU Taxonomy-aligned CapEx % among fossil-fuel transition holdings (>=20% required under 2026-11-19 provisional agreement)",
+    )
+    professional_aif_opt_out: bool = Field(
+        default=False,
+        description="Alternative Investment Fund marketed exclusively to professional investors opting out of categorization",
     )
     # --- impact add-on (all three texts) ------------------------------------
     uses_impact_language: bool | None = Field(
@@ -721,6 +731,20 @@ def classify_sfdr2_category(input: SFDR2Input) -> SFDR2Classification:  # noqa: 
         caveats.append(
             f"Coal revenue up to {coal:g}%: Transition excludes coal power without a phase-out "
             "plan and any new coal, oil or gas projects. Confirm phase-out plans."
+        )
+    if (
+        input.position == "provisional_agreement"
+        and category == "transition"
+        and input.fossil_taxonomy_capex_pct_min is not None
+        and input.fossil_taxonomy_capex_pct_min < 20.0
+    ):
+        exclusion_flags.append(
+            f"Fossil-fuel holding Taxonomy CapEx ({input.fossil_taxonomy_capex_pct_min:g}%) is below the "
+            "20% floor set in the 2026-11-19 provisional agreement for Transition products."
+        )
+    if input.professional_aif_opt_out:
+        caveats.append(
+            "2026-11-19 provisional agreement: professional-only AIF opt-out claimed — verify strict retail-distribution ringfencing."
         )
     if exclusion_flags and category != "unclassified":
         rationale.append("Mandatory-exclusion breaches would disqualify the category claim until resolved.")

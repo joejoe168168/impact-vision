@@ -33,12 +33,13 @@ from impact_vision.impact.frameworks.pcaf import (
 )
 from impact_vision.impact.frameworks.sbti import (
     SBTiClaim, SBTiAlignmentCheck, check_sbti_alignment,
+    SBTiFINZInput, SBTiFINZResult, assess_sbti_finz,
 )
 from impact_vision.impact.frameworks.eu_taxonomy import (
     EconomicActivity, TaxonomyAlignmentResult, assess_taxonomy_alignment,
 )
 from impact_vision.impact.frameworks.tnfd import (
-    TNFDDisclosure, TNFDInput, TNFDAssessmentResult, TNFD_DISCLOSURES, assess_tnfd,
+    TNFDDisclosure, TNFDInput, TNFDAssessmentResult, TNFD_DISCLOSURES, assess_tnfd, assess_nature_disclosures,
 )
 from impact_vision.impact.frameworks.cdp import (
     CDPResponse, CDPIntakeResult, parse_cdp_responses,
@@ -54,6 +55,30 @@ from impact_vision.impact.frameworks.two_x import (
 from impact_vision.impact.frameworks.tisfd import (
     TISFDDisclosure, TISFDAssessmentResult, TISFD_DISCLOSURES,
     get_tisfd_disclosures, assess_tisfd_readiness,
+)
+from impact_vision.impact.frameworks.iso_53001 import (
+    assess_iso_53001_readiness, list_iso_53001_clauses,
+)
+from impact_vision.impact.frameworks.b_corp_v2 import (
+    assess_b_corp_v2, list_b_corp_v2_topics,
+)
+from impact_vision.impact.frameworks.impact_frontiers_norms import (
+    assess_iprn_alignment, list_iprn_requirements,
+)
+from impact_vision.impact.frameworks.hkfrs_s2 import hkfrs_s2_gap
+from impact_vision.impact.frameworks.hk_pack import assess_hk_pack
+from impact_vision.impact.frameworks.uk_sdr_impact import (
+    assess_uk_sdr_impact, list_uk_sdr_impact_criteria,
+)
+from impact_vision.impact.frameworks.asean_taxonomy import (
+    assess_asean_taxonomy, list_asean_taxonomy_activities,
+)
+from impact_vision.impact.frameworks.icma_impact import (
+    assess_icma_impact, list_icma_criteria,
+)
+from impact_vision.impact.frameworks.giin_compass import (
+    CompassIndicatorInput, CompassIndicatorResult,
+    assess_giin_compass, compute_compass_indicator, list_giin_compass_dimensions,
 )
 
 __all__ = [
@@ -74,6 +99,7 @@ __all__ = [
     "FinancedEmissionsInput", "FinancedEmissionsResult", "PCAFRollup",
     "calculate_financed_emissions", "rollup_pcaf",
     "SBTiClaim", "SBTiAlignmentCheck", "check_sbti_alignment",
+    "SBTiFINZInput", "SBTiFINZResult", "assess_sbti_finz",
     "EconomicActivity", "TaxonomyAlignmentResult", "assess_taxonomy_alignment",
     "TNFDDisclosure", "TNFDInput", "TNFDAssessmentResult", "TNFD_DISCLOSURES", "assess_tnfd",
     "CDPResponse", "CDPIntakeResult", "parse_cdp_responses",
@@ -83,4 +109,15 @@ __all__ = [
     "assess_2x_criteria", "screen_2x_from_text",
     "TISFDDisclosure", "TISFDAssessmentResult", "TISFD_DISCLOSURES",
     "get_tisfd_disclosures", "assess_tisfd_readiness",
+    # v0.21 2025-2026 standards
+    "assess_iso_53001_readiness", "list_iso_53001_clauses",
+    "assess_b_corp_v2", "list_b_corp_v2_topics",
+    "assess_iprn_alignment", "list_iprn_requirements",
+    "hkfrs_s2_gap", "assess_hk_pack",
+    "assess_uk_sdr_impact", "list_uk_sdr_impact_criteria",
+    "assess_asean_taxonomy", "list_asean_taxonomy_activities",
+    "assess_icma_impact", "list_icma_criteria",
+    "assess_nature_disclosures",
+    "CompassIndicatorInput", "CompassIndicatorResult",
+    "assess_giin_compass", "compute_compass_indicator", "list_giin_compass_dimensions",
 ]

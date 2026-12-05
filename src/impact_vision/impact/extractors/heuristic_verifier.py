@@ -24,13 +24,36 @@ from impact_vision.impact.extractors.base import (
 )
 
 
-_AUTHORITATIVE_SOURCES = (
-    "audited", "third party", "third-party", "verified by", "certified by",
-    "validated by", "assured by", "attested by", "iso", "sgs", "bureau veritas",
-    "deloitte", "kpmg", "ernst & young", "ey", "pwc", "pricewaterhousecoopers",
-    "moody's", "msci", "sustainalytics", "isos", "verra", "gold standard",
-    "sbti", "cdp",
+_AUTHORITATIVE_SOURCE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("audited", re.compile(r"\baudited\b", re.IGNORECASE)),
+    ("third-party", re.compile(r"\bthird[- ]party\b", re.IGNORECASE)),
+    ("verified by", re.compile(r"\bverified by\b", re.IGNORECASE)),
+    ("certified by", re.compile(r"\bcertified by\b", re.IGNORECASE)),
+    ("validated by", re.compile(r"\bvalidated by\b", re.IGNORECASE)),
+    ("assured by", re.compile(r"\bassured by\b", re.IGNORECASE)),
+    ("attested by", re.compile(r"\battested by\b", re.IGNORECASE)),
+    ("iso", re.compile(r"\biso[\s:-]*\d{4,5}\b", re.IGNORECASE)),
+    ("sgs", re.compile(r"\bsgs\b", re.IGNORECASE)),
+    ("bureau veritas", re.compile(r"\bbureau veritas\b", re.IGNORECASE)),
+    ("deloitte", re.compile(r"\bdeloitte\b", re.IGNORECASE)),
+    ("kpmg", re.compile(r"\bkpmg\b", re.IGNORECASE)),
+    ("ernst & young", re.compile(r"\bernst\s*&\s*young\b", re.IGNORECASE)),
+    ("ey", re.compile(r"\bEY\b")),
+    ("pwc", re.compile(r"\bpwc\b|\bpricewaterhousecoopers\b", re.IGNORECASE)),
+    ("moody's", re.compile(r"\bmoody'?s\b", re.IGNORECASE)),
+    ("msci", re.compile(r"\bmsci\b", re.IGNORECASE)),
+    ("sustainalytics", re.compile(r"\bsustainalytics\b", re.IGNORECASE)),
+    ("verra", re.compile(r"\bverra\b", re.IGNORECASE)),
+    ("gold standard", re.compile(r"\bgold standard\b", re.IGNORECASE)),
+    ("sbti", re.compile(r"\bsbti\b", re.IGNORECASE)),
+    ("cdp", re.compile(r"\bcdp\b", re.IGNORECASE)),
 )
+
+
+def _asserted_hit(pattern: re.Pattern[str], raw: str) -> bool:
+    from impact_vision.impact.negation import asserted
+
+    return any(asserted(raw, m.start(), m.end()) for m in pattern.finditer(raw or ""))
 _WEAK_LANGUAGE = (
     "could", "may", "might", "potentially", "approximately", "around", "roughly",
     "estimated", "estimate", "projected", "expected", "anticipated",
@@ -44,10 +67,15 @@ class HeuristicVerifier:
     def verify(
         self, claim: ExtractedClaim, *, context: dict | None = None
     ) -> VerificationResult:
-        text = (claim.text or "").lower()
-        corpus = ((context or {}).get("source_corpus") or "").lower()
+        raw_claim = claim.text or ""
+        raw_corpus = (context or {}).get("source_corpus") or ""
+        text = raw_claim.lower()
 
-        sources_hit = [s for s in _AUTHORITATIVE_SOURCES if s in text or s in corpus]
+        sources_hit = [
+            label
+            for label, pat in _AUTHORITATIVE_SOURCE_PATTERNS
+            if _asserted_hit(pat, raw_claim) or _asserted_hit(pat, raw_corpus)
+        ]
         weak_hit = [w for w in _WEAK_LANGUAGE if re.search(rf"\b{re.escape(w)}\b", text)]
 
         if claim.category == "commitment":

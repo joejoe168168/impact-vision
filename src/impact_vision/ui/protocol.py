@@ -19,6 +19,8 @@ class FrontendRequest(BaseModel):
         "submit_line",
         "permission_response",
         "question_response",
+        "mcp_auth_response",
+        "cancel",
         "list_sessions",
         "select_command",
         "apply_select_command",
@@ -28,6 +30,7 @@ class FrontendRequest(BaseModel):
     command: str | None = None
     value: str | None = None
     request_id: str | None = None
+    server_name: str | None = None
     allowed: bool | None = None
     answer: str | None = None
 

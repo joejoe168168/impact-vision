@@ -87,7 +87,8 @@ def origin_allowed(origin: str | None, host_header: str) -> bool:
     origin = origin.strip().rstrip("/")
     if not origin or origin == "null":
         return False
-    if origin in cors_origins():
+    origins = cors_origins()
+    if "*" in origins or origin in origins:
         return True
     return urlsplit(origin).netloc.lower() == (host_header or "").strip().lower()
 

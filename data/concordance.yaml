@@ -1,5 +1,6 @@
-version: "2026-10"
-as_of: "2026-08-29"
+version: "2026-12"
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
 source: Impact Vision editorial crosswalk built from each framework's published standard
 source_note: >
   Canonical extensions to the legacy cross-reference map. Target is the
@@ -58,7 +59,12 @@ entries:
       - {framework: iris, datapoint_id: OI0263, label: Water withdrawn, unit_hint: m3}
       - {framework: gri, datapoint_id: "303-3", label: Water withdrawal, unit_hint: m3, taxonomy_uri: "gri:WaterWithdrawal"}
       - {framework: esrs, datapoint_id: E3-4, label: Water consumption, unit_hint: m3, taxonomy_uri: "esrs:WaterConsumption"}
-      - {framework: sfdr_pai, datapoint_id: PAI-8, label: Emissions to water}
+  - concept_id: water_pollutant_emissions
+    match_quality: exact
+    refs:
+      - {framework: gri, datapoint_id: "303-4", label: Water discharge / priority substances, unit_hint: t, taxonomy_uri: "gri:WaterDischarge"}
+      - {framework: esrs, datapoint_id: E2-4, label: Emissions to water, unit_hint: t, taxonomy_uri: "esrs:PollutionToWater"}
+      - {framework: sfdr_pai, datapoint_id: PAI-8, label: Emissions to water, unit_hint: t}
   - concept_id: water_consumed
     match_quality: exact
     refs:

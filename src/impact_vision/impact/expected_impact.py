@@ -25,6 +25,7 @@ import math
 import re
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Iterable
 
 import yaml
@@ -36,7 +37,7 @@ V2_FILE = ("methodology", "v2.yaml")
 
 @lru_cache(maxsize=2)
 def _load(path: str) -> tuple[dict[str, Any], str]:
-    raw = open(path, "rb").read()  # noqa: SIM115 - tiny file
+    raw = Path(path).read_bytes()
     return yaml.safe_load(raw.decode("utf-8")) or {}, hashlib.sha256(raw).hexdigest()[:12]
 
 
@@ -81,8 +82,8 @@ _PEOPLE = (
 )
 _PEOPLE_RE = re.compile(
     _NUM + r"\s+(?:[a-z][\w-]*\s+){0,3}?(" + "|".join(re.escape(p) for p in _PEOPLE) + r")\b", re.I)
-# Chinese: "3,200 名長者" / "3200名长者"
-_ZH_DIGITS = "〇零一二兩两三四五六七八九十百千"
+# Chinese: "3,200 名長者" / "3200名长者" / "一萬二千名長者"
+_ZH_DIGITS = "〇零一二兩两三四五六七八九十百千萬万億亿"
 _PEOPLE_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*[名位個个戶户]\s*(長者|长者|學生|学生|病人|農民|农民|居民|用戶|用户|婦女|妇女|兒童|儿童)")
 _CHANGE_WORDS = (r"higher|lower|more|less|fewer|increase[sd]?|reduction|reduced|decrease[sd]?|cut|"
                  r"improve(?:d|ment)?|gain(?:ed)?|uplift|ris(?:e|en)|rose|grew|growth|drop(?:ped)?|fell|"
@@ -124,21 +125,26 @@ _CURRENCY_ALIASES = {"US$": "USD", "HK$": "HKD", "R$": "BRL", "S$": "SGD", "A$":
 _ZH_VALUE = {"〇": 0, "零": 0, "一": 1, "二": 2, "兩": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7,
              "八": 8, "九": 9}
 _ZH_UNIT = {"十": 10, "百": 100, "千": 1000}
+_ZH_BIG = {"萬": 10_000, "万": 10_000, "億": 100_000_000, "亿": 100_000_000}
 # Contexts where a count is accounts or traffic, not people served.
 _NOT_SERVED = re.compile(r"\b(?:registered|sign[- ]?ups?|signed\s+up|downloads?|downloaded|visits?|visitors|"
                          r"page\s*views|impressions|followers|waitlist(?:ed)?)\b", re.I)
 
 
 def _zh_number(raw: str) -> float:
-    """三千 → 3000, 一百二十 → 120, 十五 → 15."""
-    total, digit = 0, 0
+    """三千 → 3000, 一百二十 → 120, 十五 → 15, 一萬二千 → 12000, 一萬零五百 → 10500."""
+    grand, total, digit = 0, 0, 0
     for ch in raw:
-        if ch in _ZH_UNIT:
+        if ch in _ZH_BIG:
+            section = total + digit
+            grand += (section or 1) * _ZH_BIG[ch]
+            total, digit = 0, 0
+        elif ch in _ZH_UNIT:
             total += (digit or 1) * _ZH_UNIT[ch]
             digit = 0
-        else:
+        elif ch in _ZH_VALUE:
             digit = digit * 10 + _ZH_VALUE[ch]
-    return float(total + digit)
+    return float(grand + total + digit)
 
 
 def _number(raw: str, scale: str | None) -> float:
@@ -250,6 +256,10 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
             continue
         for match in list(_PEOPLE_RE.finditer(text)) + list(_PEOPLE_ZH.finditer(text)):
             groups = match.groups()
+            if match.re is _PEOPLE_RE and (groups[1] or "") == "m":
+                between = text[match.end(2):match.start(3)].strip().lower()
+                if between in {"of", "from", "to", "within", "near", "around", "away from"}:
+                    continue  # "500 m of households" is metres, not 500 million
             value = _number(groups[0], groups[1] if len(groups) > 2 else None)
             noun = groups[-1].lower()
             if "visit" in text[match.end():match.end() + 8].lower():
@@ -360,7 +370,7 @@ def _sigma(fig: Figure) -> float:
     return sigma
 
 
-def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool) -> list[Factor]:
+def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool, actual: bool = False) -> list[Factor]:
     p = params()
     who = "tCO2e" if climate else stakeholder_label(primary.noun)
     factors: list[Factor] = [Factor(
@@ -407,9 +417,14 @@ def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool) -> list[Fact
     at = p["attribution"]
     factors.append(Factor("Attribution", at["mean"], at["sigma"], "share credited to the enterprise", cap=1.0,
                           why_key="why_attribution"))
-    factors.append(Factor("Probability of success", float(_level_cfg(evidence_level)["p_success"]), 0.0,
-                          f"evidence level {evidence_level}", cap=1.0, why_key="why_p",
-                          why_args={"level": evidence_level}))
+    if actual:
+        factors.append(Factor("Probability of success", 1.0, 0.0,
+                              "realised actuals for the period (no forward-looking execution discount)",
+                              cap=1.0, why_key="why_p", why_args={"level": evidence_level}))
+    else:
+        factors.append(Factor("Probability of success", float(_level_cfg(evidence_level)["p_success"]), 0.0,
+                              f"evidence level {evidence_level}", cap=1.0, why_key="why_p",
+                              why_args={"level": evidence_level}))
     return factors
 
 
@@ -566,6 +581,7 @@ def _outcome_row(kind: str, inp: OutcomeInputs, primary: Figure, factors: list[F
         "spread": sim["spread"],
         "uncertainty": _words(sim["sigma"]),
         "drivers": sim["drivers"][:3],
+        "all_drivers": sim["drivers"],
         "factors": [{"name": f.name, "median": f.median, "sigma": f.sigma, "why": f.why,
                      "why_key": f.why_key, "why_args": f.why_args} for f in factors],
     }
@@ -655,7 +671,7 @@ def _share(outcome: dict[str, Any], factor: str) -> str:
 
 
 def _all_drivers(outcome: dict[str, Any]) -> list[dict[str, Any]]:
-    drivers: list[dict[str, Any]] = outcome.get("drivers", [])
+    drivers: list[dict[str, Any]] = outcome.get("all_drivers") or outcome.get("drivers") or []
     return drivers
 
 
@@ -728,5 +744,64 @@ def figure_dict(fig: Figure | None) -> dict[str, Any] | None:
     return asdict(fig) if fig is not None else None
 
 
-__all__ = ["assess_expected_impact", "evidence_quality", "headline", "methodology_mode", "params",
-           "read_outcomes", "stamp", "stakeholder_label"]
+def assess_actual_impact(
+    claims: Iterable[Any],
+    scoring_text: str = "",
+    *,
+    sector: str = "",
+    company_name: str = "",
+    adverse_people_depth: bool = False,
+    explicit_reach: float | None = None,
+    explicit_stakeholder: str = "people",
+) -> dict[str, Any]:
+    """Score realised post-investment actuals (C15b: no forward-looking execution discount)."""
+    claims = list(claims)
+    inp = read_outcomes(claims, scoring_text, sector=sector, full_text=scoring_text)
+    if inp.reach is None and explicit_reach is not None and explicit_reach >= 0:
+        lvl = max((_claim_fields(c)[1] for c in claims), default=1)
+        ver = any(_claim_fields(c)[2] for c in claims)
+        inp.reach = Figure(float(explicit_reach), f"{explicit_reach:g} {explicit_stakeholder} served", lvl, ver,
+                           explicit_stakeholder)
+    if adverse_people_depth and inp.reach is not None:
+        lvl = max((_claim_fields(c)[1] for c in claims), default=1)
+        inp.depth = Figure(0.0, "Reported outcome worsened during period", lvl, inp.reach.verified)
+    seed = f"{company_name}|actual|{scoring_text[:4000]}"
+    outcomes: list[dict[str, Any]] = []
+    if inp.reach is not None:
+        if inp.reach.value == 0 or (inp.depth is not None and inp.depth.value <= 0):
+            outcomes.append({
+                "kind": "people", "unit": "depth-weighted person-years",
+                "stakeholder": stakeholder_label(inp.reach.noun), "stakeholder_raw": inp.reach.noun,
+                "source": inp.reach.text, "evidence_level": inp.reach.level, "verified": inp.reach.verified,
+                "depth_measured": inp.depth is not None, "p10": 0.0, "p50": 0.0, "p90": 0.0,
+                "spread": None, "uncertainty": "narrow", "drivers": [], "all_drivers": [],
+                "factors": [{"name": "Reach", "median": inp.reach.value, "sigma": 0.0, "why": inp.reach.text,
+                             "why_key": "why_reported", "why_args": {}}],
+            })
+        else:
+            factors = _factors(inp, inp.reach, climate=False, actual=True)
+            sim = _simulate(factors, seed + "|people")
+            outcomes.append(_outcome_row("people", inp, inp.reach, factors, sim,
+                                         unit="depth-weighted person-years", per_usd=None))
+    if inp.tco2e_per_year is not None:
+        factors = _factors(inp, inp.tco2e_per_year, climate=True, actual=True)
+        sim = _simulate(factors, seed + "|climate")
+        outcomes.append(_outcome_row("climate", inp, inp.tco2e_per_year, factors, sim,
+                                     unit="tCO2e", per_usd=None))
+    eq = evidence_quality(inp, claims)
+    return {
+        "basis": "actual",
+        "methodology": stamp(),
+        "outcomes": outcomes,
+        "evidence_quality": eq,
+        "data_completeness_pct": None,
+        "targets": [],
+        "ask": None,
+        "evidence_plan": [],
+        "plausibility": [],
+        "gate": {"state": "ready", "label": "Actuals recorded", "reasons": [], "rationale": ""},
+    }
+
+
+__all__ = ["assess_actual_impact", "assess_expected_impact", "evidence_quality", "headline", "methodology_mode",
+           "params", "read_outcomes", "stamp", "stakeholder_label"]

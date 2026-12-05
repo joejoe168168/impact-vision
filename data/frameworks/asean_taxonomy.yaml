@@ -1,0 +1,113 @@
+schema_version: 1
+standard: "ASEAN Taxonomy for Sustainable Finance Version 3 & MAS Singapore-Asia Taxonomy (SAT)"
+version: "3.0"
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+source: "ASEAN Taxonomy Board (ATB) & Monetary Authority of Singapore (MAS) TRACTION Coalition"
+source_url: "https://www.mas.gov.sg/development/sustainable-finance/singapore-asia-taxonomy"
+
+environmental_objectives:
+  - id: eo1_mitigation
+    title: "Climate Change Mitigation"
+  - id: eo2_adaptation
+    title: "Climate Change Adaptation"
+  - id: eo3_ecosystems
+    title: "Protection of Healthy Ecosystems & Biodiversity"
+  - id: eo4_circularity
+    title: "Resource Resilience & Transition to Circular Economy"
+
+essential_criteria:
+  - id: dnsh
+    title: "Do No Significant Harm (DNSH)"
+    cues:
+      - '\bdnsh\b'
+      - 'do no significant harm'
+      - 'environmental impact assessment|\beia\b'
+      - 'pollution control|water stewardship|biodiversity safeguard'
+  - id: remedial_transition
+    title: "Remedial Measures to Transition (RMT)"
+    cues:
+      - 'remedial measure'
+      - 'time-bound.*plan|credible transition|sunset date'
+      - 'mitigation plan|corrective action'
+  - id: social_aspects
+    title: "Social & Human Rights Safeguards (ASEAN v3)"
+    cues:
+      - 'human rights|forced labour|child labour'
+      - 'freedom of association|collective bargaining|living wage'
+      - 'occupational health|worker safety|indigenous|community engagement|just transition'
+
+activities:
+  - activity_id: energy_renewables_storage
+    sector: "Energy"
+    title: "Solar, Wind, Hydropower & Grid Battery Storage"
+    default_tier: "green"
+    threshold_note: "Lifecycle emissions < 100 gCO2e/kWh (Green); 100-425 gCO2e/kWh time-bound pathway (Amber)"
+    cues: ['solar', 'photovoltaic', 'wind farm', 'wind power', 'battery storage', 'bess', 'hydropower', 'geothermal', 'clean grid', 'microgrid']
+  - activity_id: coal_early_phaseout
+    sector: "Energy"
+    title: "Managed Early Phase-Out of Coal-Fired Power Plants (CFPP)"
+    default_tier: "amber"
+    threshold_note: "Financial close pre-2030, plant commissioned pre-2022, capped retirement <= 2040, clean grid replacement, entity + facility Just Transition plans"
+    cues: ['coal phase-out', 'coal phaseout', 'early retirement', 'cfpp', 'coal-fired power', 'transition credit', 'managed coal exit']
+  - activity_id: industrial_low_carbon_materials
+    sector: "Industrial"
+    title: "Low-Carbon Steel, Cement & Chemical Decarbonisation"
+    default_tier: "amber"
+    threshold_note: "Green hydrogen DRI / clinker substitution meeting 2030 Paris trajectory (Green/Amber)"
+    cues: ['electric arc furnace', 'green steel', 'low-carbon cement', 'clinker', 'industrial decarbon']
+  - activity_id: clean_transport_maritime_aviation
+    sector: "Transport"
+    title: "Zero-Tailpipe EVs, Rail, Sustainable Aviation Fuel & Low-Carbon Shipping"
+    default_tier: "green"
+    threshold_note: "Zero direct tailpipe CO2e (Green); retrofits / dual-fuel ammonia-methanol / SAF transition (Amber)"
+    cues: ['electric vehicle', 'ev fleet', 'e-bus', 'charging infrastructure', 'sustainable aviation fuel', 'green methanol', 'green ammonia', 'electric ferry']
+  - activity_id: green_buildings_retrofit
+    sector: "Real Estate & Construction"
+    title: "Green Buildings (Green Mark / Top 15%) & Major Energy Retrofits"
+    default_tier: "green"
+    threshold_note: "Top 15% operational carbon or >= 30% primary energy demand reduction on retrofit"
+    cues: ['green building', 'green mark', 'leed', 'building retrofit', 'energy efficiency', 'heat pump', 'district cooling']
+  - activity_id: sustainable_agriculture_afolu
+    sector: "Agriculture, Forestry & Land Use"
+    title: "Zero-Deforestation Smallholder Agriculture, Peatland & Mangrove Restoration"
+    default_tier: "green"
+    threshold_note: "No deforestation or peatland conversion; verified soil/biomass carbon & smallholder livelihoods"
+    cues: ['regenerative agriculture', 'agroforestry', 'smallholder', 'mangrove', 'peatland', 'no deforestation', 'sustainable palm', 'precision irrigation']
+  - activity_id: circular_waste_water
+    sector: "Waste, Water & Circular Economy"
+    title: "Material Recovery, Anaerobic Digestion, Desalination & Wastewater Reuse"
+    default_tier: "green"
+    threshold_note: ">= 50% material recovery or methane capture for energy; low-energy water treatment"
+    cues: ['recycling', 'circular economy', 'material recovery', 'anaerobic digestion', 'biogas', 'wastewater', 'clean water', 'e-waste']
+  - activity_id: green_ict_data_centres
+    sector: "ICT"
+    title: "Tropical Energy-Efficient Data Centres & Smart Grid Software"
+    default_tier: "green"
+    threshold_note: "PUE <= 1.3 (tropical standard ISO/IEC 30134-2 / SS 564) powered by verified renewables"
+    cues: ['data centre', 'data center', 'pue', 'smart grid', 'grid optimization']
+
+red_ineligible_triggers:
+  - id: new_unabated_coal
+    title: "New unabated coal power or thermal coal mining expansion"
+    cues: ['new coal plant', 'new coal-fired', 'coal mine expansion', 'greenfield coal', 'thermal coal mining']
+  - id: illegal_deforestation_peat
+    title: "Deforestation of primary forest or peatland drainage"
+    cues: ['peatland drainage', 'clear-cut primary forest', 'illegal logging']
+
+traction_transition_credits:
+  - id: early_retirement_cap
+    title: "Binding Early Retirement & Pre-2040 Lifetime Cap"
+    cues: ['early retirement', 'retire ahead of schedule', '2035|2038|2040', 'ppa termination|ppa amendment', 'shorten.*operating life']
+  - id: clean_grid_replacement
+    title: "100% Clean Energy Replacement on Same Grid"
+    cues: ['clean energy replacement', 'renewable replacement', 'battery storage', 'replace.*output with renewable', 'same grid']
+  - id: dual_transition_plans
+    title: "Entity-Level Paris Plan + Facility-Level Just Transition Plan"
+    cues: ['entity-level transition plan|corporate transition plan|paris-aligned', 'just transition', 'worker retraining|reskilling|affected workers|community transition']
+  - id: high_integrity_carbon_accounting
+    title: "Verified Baseline, Permanence & No-Leakage Registry Controls"
+    cues: ['no leakage|leakage prevention', 'permanence|permanent shutdown|decommission', 'icvcm|corsia|verra|gold standard|independent verification|traction']
+  - id: viability_gap_additionality
+    title: "Demonstrated Economic Viability Gap & Concessional/Credit Additionality"
+    cues: ['viability gap|stranded asset|stranded book value', 'additionality|blended finance|concessional|fast-p']

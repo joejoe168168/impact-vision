@@ -443,14 +443,14 @@ def _docx_page_footer(doc, label: str) -> None:  # noqa: ANN001
     field.font.size = Pt(8)
 
 
-def docx_house_style(doc, footer_label: str) -> None:  # noqa: ANN001
+def docx_house_style(doc, footer_label: str, *, marking: dict[str, Any] | None = None) -> None:  # noqa: ANN001
     """Shared Word look for every .docx deliverable: margins, Calibri, brand
     headings and a page-numbered footer."""
     from docx.shared import Cm, Pt, RGBColor
 
     from impact_vision.impact.ai_provenance import mark_docx
 
-    mark_docx(doc)  # machine-readable AI Act marking in the core properties
+    mark_docx(doc, marking)  # machine-readable AI Act marking in the core properties
     section = doc.sections[0]
     section.left_margin = section.right_margin = Cm(2.2)
     section.top_margin = section.bottom_margin = Cm(2.0)
@@ -467,7 +467,12 @@ def docx_house_style(doc, footer_label: str) -> None:  # noqa: ANN001
     _docx_page_footer(doc, footer_label)
 
 
-def render_ic_memo_docx(markdown: str, path: str | Path) -> Path:
+def render_ic_memo_docx(
+    markdown: str,
+    path: str | Path,
+    *,
+    marking: dict[str, Any] | None = None,
+) -> Path:
     """Render an IC memo (Markdown) as a formatted Word document.
 
     Headings in the brand colour, **bold** / *italic* / `code` as real runs,
@@ -484,7 +489,7 @@ def render_ic_memo_docx(markdown: str, path: str | Path) -> Path:
         ) from exc
 
     doc = Document()
-    docx_house_style(doc, "Impact Vision · IC memo")
+    docx_house_style(doc, "Impact Vision · IC memo", marking=marking)
 
     lines = markdown.splitlines()
     i = 0
@@ -502,11 +507,12 @@ def render_ic_memo_docx(markdown: str, path: str | Path) -> Path:
                 _docx_table(doc, rows)
             continue
         i += 1
-        if not line.strip():
+        if not line.strip() or line.strip() == ">":
             continue
         if line.strip() == "---":
             after_rule = True
             continue
+        num_match = re.match(r"^\d+\.\s+(.*)$", line)
         if line.startswith("# "):
             doc.add_heading(line[2:].replace("**", ""), level=0)
         elif line.startswith("## "):
@@ -515,6 +521,8 @@ def render_ic_memo_docx(markdown: str, path: str | Path) -> Path:
             doc.add_heading(line[4:].replace("**", ""), level=2)
         elif line.startswith("- "):
             _docx_runs(doc.add_paragraph(style="List Bullet"), line[2:])
+        elif num_match:
+            _docx_runs(doc.add_paragraph(style="List Number"), num_match.group(1))
         elif line.startswith("> "):
             _docx_runs(doc.add_paragraph(style="Intense Quote"), line[2:])
         elif after_rule:
@@ -537,7 +545,7 @@ def render_ic_memo_pptx(
     *,
     expected_impact: dict | None = None,
 ) -> Path:
-    """Render a 4-slide IC summary deck.
+    """Render a 4-slide 16:9 widescreen IC summary deck.
 
     With ``expected_impact`` the gate slide shows the methodology 2 verdict,
     the expected-impact range and the first evidence-plan steps.
@@ -552,12 +560,38 @@ def render_ic_memo_pptx(
             "PowerPoint export requires 'python-pptx'. Install with: pip install python-pptx"
         ) from exc
 
-    prs = Presentation()
+    from impact_vision.impact.ai_provenance import (
+        ai_provenance_for_assessment,
+        machine_marking,
+        mark_pptx,
+    )
 
-    # Slide 1: Title
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+
+    def _add_body_box(slide, top: float, height: float, text: str, *, font_pt: float = 13.5) -> None:  # noqa: ANN001
+        tf = slide.shapes.add_textbox(Inches(0.75), Inches(top), Inches(11.8), Inches(height)).text_frame
+        tf.word_wrap = True
+        tf.text = text
+        for paragraph in tf.paragraphs:
+            for run in paragraph.runs:
+                run.font.size = Pt(font_pt)
+
+    # Slide 1: Title + Deal Metadata Subtitle
     blank = prs.slide_layouts[5]
     s1 = prs.slides.add_slide(blank)
     s1.shapes.title.text = f"IC Memo — {assessment.company.name or 'Unnamed'}"
+    meta_parts = [
+        p for p in (
+            assessment.company.sector,
+            assessment.company.geography,
+            f"Fund: {_fund_label(scorecard, thesis)}",
+            _stamp_text(assessment.methodology),
+        ) if p
+    ]
+    if meta_parts:
+        _add_body_box(s1, 2.2, 2.0, "\n".join(meta_parts), font_pt=14.0)
 
     # Slide 2: 5D
     s2 = prs.slides.add_slide(blank)
@@ -565,23 +599,21 @@ def render_ic_memo_pptx(
     if assessment.five_dimensions:
         fd = assessment.five_dimensions
         body = (
-            f"Overall: {fd.overall_score:.1f}/5 ({fd.overall_grade})\n"
-            f"What: {fd.what.score} | Who: {fd.who.score} | "
-            f"How Much: {fd.how_much.score} | "
-            f"Contribution: {fd.contribution.score} | Risk: {fd.risk.score}"
+            f"Overall: {fd.overall_score:.1f}/5 ({fd.overall_grade})\n\n"
+            f"What: {fd.what.score}/5  |  Who: {fd.who.score}/5  |  "
+            f"How Much: {fd.how_much.score}/5  |  "
+            f"Contribution: {fd.contribution.score}/5  |  Risk: {fd.risk.score}/5"
         )
-        s2.shapes.add_textbox(Inches(0.5), Inches(1.5), Inches(9), Inches(2)).text_frame.text = body
+        _add_body_box(s2, 1.6, 3.2, body, font_pt=14.0)
 
     # Slide 3: SDG
     s3 = prs.slides.add_slide(blank)
     s3.shapes.title.text = "SDG Alignment"
     sdg_lines = "\n".join(
-        f"SDG {a.goal} ({a.goal_name}): {a.score:.0f}/100"
-        for a in sorted(assessment.sdg_alignments, key=lambda a: a.score, reverse=True)[:5]
-    )
-    s3.shapes.add_textbox(
-        Inches(0.5), Inches(1.5), Inches(9), Inches(4)
-    ).text_frame.text = sdg_lines
+        f"SDG {a.goal} ({a.goal_name}): {a.score:.0f}/100 ({a.confidence} confidence)"
+        for a in sorted(assessment.sdg_alignments, key=lambda a: a.score, reverse=True)[:6]
+    ) or "No material SDG alignments scored yet."
+    _add_body_box(s3, 1.6, 4.5, sdg_lines, font_pt=13.5)
 
     # Slide 4: IC gate — the same verdict as the HTML and Word memos.
     gate2 = _gate2(expected_impact)
@@ -596,18 +628,18 @@ def render_ic_memo_pptx(
             body += (f"Expected impact: {_sig2(o['p50'])} {o['unit']} "
                      f"(P10 {_sig2(o['p10'])} – P90 {_sig2(o['p90'])})\n")
         for item in (expected_impact or {}).get("evidence_plan", [])[:3]:
-            body += f"- {item['action']}\n"
+            body += f"• {item['action']}\n"
         body += f"\nFund thesis checks ({_fund_label(scorecard, thesis)}): {scorecard.display_status}\n"
-    body += "\n".join(f"- {c.name}: {c.status}" for c in scorecard.checks)
+    body += "\n".join(f"• {c.name}: {c.status}" for c in scorecard.checks)
     if not gate2:
         body += "\n\nRecommendation:\n" + scorecard.recommendation
-    s4.shapes.add_textbox(Inches(0.5), Inches(1.5), Inches(9), Inches(4)).text_frame.text = body
+    _add_body_box(s4, 1.5, 4.6, body, font_pt=12.5)
 
     # Every deliverable says how it was produced (EU AI Act Art 50) and under which methodology.
-    from impact_vision.impact.ai_provenance import ai_provenance_for_assessment
-
-    note = f"{ai_provenance_for_assessment(assessment).disclosure}\n{_stamp_text(assessment.methodology)}"
-    box = s4.shapes.add_textbox(Inches(0.5), Inches(6.4), Inches(9), Inches(0.9)).text_frame
+    prov = ai_provenance_for_assessment(assessment)
+    mark_pptx(prs, machine_marking(prov))
+    note = f"{prov.disclosure}\n{_stamp_text(assessment.methodology)}"
+    box = s4.shapes.add_textbox(Inches(0.75), Inches(6.35), Inches(11.8), Inches(0.95)).text_frame
     box.word_wrap = True
     box.text = note
     for paragraph in box.paragraphs:
@@ -1083,7 +1115,7 @@ def render_ic_memo_html(
         ("rec", "7. Recommendation"),
     ]
     if proof_appendix is not None:
-        toc_items.append(("proof", "7. Proof of rigor"))
+        toc_items.append(("proof", "8. Proof of rigor"))
     toc = render_toc(toc_items)
 
     body = (

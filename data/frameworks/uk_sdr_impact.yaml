@@ -1,0 +1,56 @@
+# UK FCA Sustainability Disclosure Requirements (SDR, PS23/16) — "Sustainability Impact" Label
+# Plus BlueMark Fund ID (Impact Accountability four-pillar verification benchmark).
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+standard_id: FCA_SDR
+version: "PS23-16"
+effective_date: "2024-07-31"
+naming_marketing_effective_date: "2024-12-02"
+source: "UK Financial Conduct Authority, PS23/16 Sustainability Disclosure Requirements (SDR) and investment labels (ESG Sourcebook); BlueMark Fund ID methodology"
+source_url: https://www.fca.org.uk/publications/policy-statements/ps23-16-sustainability-disclosure-requirements-sdr-investment-labels
+bluemark_source_url: https://bluemark.co/fund-id/
+qualifying_assets_threshold_pct: 70.0
+requirements:
+  - id: sdr_objective
+    title: "Pre-defined, positive, measurable environmental and/or social impact objective"
+    cues: ['\b(?:sustainability|impact) objective\b|\bpositive.{0,30}measurable.{0,30}impact\b', '\bimpact thesis\b']
+  - id: sdr_threshold_70
+    title: "At least 70% of gross value of assets invested in accordance with the sustainability impact objective"
+    cues: ['\b(?:7[0-9]|8\d|9\d|100)\s*%\b.{0,45}\b(?:qualifying|aligned|impact|sustainable) assets\b']
+  - id: sdr_no_conflict
+    title: "Remaining liquidity/hedging assets do not conflict with the sustainability objective (robust exclusion screen)"
+    cues: ['\bno[- ]conflict\b|\bliquidity\b.{0,45}\b(?:screen|minimum safeguard)\b|\bexclusion\b']
+  - id: sdr_theory_of_change
+    title: "Explicit Theory of Change linking investment activities and investor contribution to underserved outcomes"
+    cues: ['\btheory of change\b|\bcausal pathway\b|\blogic model\b']
+  - id: sdr_investor_contribution
+    title: "Documented investor contribution / additionality activities alongside enterprise contribution"
+    cues: ['\binvestor contribution\b|\badditionality\b|\bstewardship\b|\bactive engagement\b|\bflexible capital\b']
+  - id: sdr_kpi_reporting
+    title: "Rigorous asset-level and investor-contribution KPIs reported annually against targets"
+    cues: ['\bkpis?\b|\biris\+?\b|\bannual.{0,30}(?:impact|sustainability) report\b']
+  - id: sdr_escalation_plan
+    title: "Escalation plan when an asset does not deliver expected impact performance"
+    cues: ['\bescalation\b|\bremediation\b|\bcovenant\b|\bdivest\w*\b|\bengagement plan\b']
+bluemark_pillars:
+  strategy:
+    title: "Strategy (Impact thesis, Theory of Change, SDG/stakeholder targeting)"
+    max_points: 25
+    cues: ['\bimpact thesis\b', '\btheory of change\b', '\bsdg\s*\d+\b', '\bunderserved\b|\btarget stakeholder\b']
+  governance:
+    title: "Governance (IC mandate, ESG/impact accountability, incentives, third-party review)"
+    max_points: 25
+    cues: ['\binvestment committee\b|\bic gate\b', '\bboard\b.{0,40}\boversight\b', '\bcarry\b.{0,35}\bimpact\b|\bincentive\b', '\bindependent verification\b|\bbluemark\b|\bissa 5000\b']
+  management:
+    title: "Management (Pre-investment screening, covenants, annual monitoring, exit durability)"
+    max_points: 25
+    cues: ['\bdue diligence\b|\bexclusion\b', '\bcovenant\b|\bside letter\b', '\bannual monitoring\b|\bvariance\b', '\bexit\b.{0,35}\b(?:impact|durability)\b']
+  reporting:
+    title: "Reporting (Expected vs actual, Five Dimensions, negative impacts, IPRN/OPIM disclosure)"
+    max_points: 25
+    cues: ['\bfive dimensions\b|\b5 dimensions\b', '\bexpected vs\.? actual\b|\bbaseline\b', '\bnegative impact\b|\badverse\b', '\bimpact frontiers\b|\bopim\b']
+bluemark_tiers:
+  platinum: 85
+  gold: 70
+  silver: 55
+  bronze: 40

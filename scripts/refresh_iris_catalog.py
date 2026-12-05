@@ -95,8 +95,8 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"  -> WARNING: could not read existing JSON ({exc})")
 
-    new_ids = {m.metric_id for m in new_metrics}
-    old_ids = {m.metric_id for m in old_metrics}
+    new_ids = {m.id for m in new_metrics}
+    old_ids = {m.id for m in old_metrics}
     added, removed = _diff(old_ids, new_ids)
 
     if old_metrics:

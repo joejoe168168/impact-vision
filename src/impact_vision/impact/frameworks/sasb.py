@@ -524,7 +524,9 @@ def get_sasb_industries() -> list[SASBStandard]:
     if _sasb_cache is not None:
         return _sasb_cache
 
-    industries = list(SASB_STANDARDS)
+    by_code: dict[str, SASBStandard] = {
+        (s.sics_code or s.industry): s for s in SASB_STANDARDS
+    }
     overrides = _load_sasb_overrides()
     for entry in overrides.get("additional_industries", []):
         if isinstance(entry, dict) and "industry" in entry:
@@ -533,16 +535,19 @@ def get_sasb_industries() -> list[SASBStandard]:
                     name=t.get("name", ""),
                     dimension=t.get("dimension", ""),
                     description=t.get("description", ""),
+                    metrics=list(t.get("metrics") or []),
+                    iris_cross_refs=list(t.get("iris_cross_refs") or []),
                 )
                 for t in entry.get("topics", [])
             ]
-            industries.append(SASBStandard(
+            code = entry.get("sics_code") or entry["industry"]
+            by_code[code] = SASBStandard(
                 industry=entry["industry"],
                 sector=entry.get("sector", ""),
                 sics_code=entry.get("sics_code", ""),
                 topics=topics,
-            ))
-    _sasb_cache = industries
+            )
+    _sasb_cache = list(by_code.values())
     return _sasb_cache
 
 
@@ -557,8 +562,9 @@ def match_sasb_industry(
     """
     text = f"{sector} {description} {' '.join(keywords or [])}".lower()
     scored: list[tuple[SASBStandard, float]] = []
+    override_kws = (_load_sasb_overrides().get("sector_keyword_overrides") or {})
 
-    for std in SASB_STANDARDS:
+    for std in get_sasb_industries():
         score = 0.0
         for word in std.industry.lower().split():
             if len(word) > 3 and word in text:
@@ -567,7 +573,7 @@ def match_sasb_industry(
         if std.sector.lower() in text:
             score += 2.0
 
-        sector_kws = _SECTOR_KEYWORDS.get(std.sector, [])
+        sector_kws = list(_SECTOR_KEYWORDS.get(std.sector, [])) + list(override_kws.get(std.sector, []))
         for kw in sector_kws:
             if kw.lower() in text:
                 score += 1.0

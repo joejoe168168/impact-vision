@@ -475,6 +475,8 @@ def scope1_mass_balance(inputs: list[dict], outputs: list[dict], gwp: str = "AR6
 
     if gwp != "AR6":
         raise ValueError("Only the version-pinned AR6 GWP set is supported")
+    # Stoichiometric molecular-mass-to-carbon-mass ratio per carbon-bearing GHG.
+    molecular_c_ratio: dict[str, float] = {"CO2": 44.0 / 12.0, "CH4": 16.0 / 12.0}
 
     def carbon_by_gas(rows: list[dict]) -> dict[str, float]:
         balances: dict[str, float] = {}
@@ -486,6 +488,8 @@ def scope1_mass_balance(inputs: list[dict], outputs: list[dict], gwp: str = "AR6
             gas = str(row.get("gas", "CO2")).upper()
             if gas not in AR6_GWP:
                 raise ValueError(f"Unsupported AR6 gas: {gas}")
+            if gas not in molecular_c_ratio:
+                raise ValueError(f"Carbon mass-balance applies only to carbon-bearing gases (CO2, CH4); got {gas}")
             balances[gas] = balances.get(gas, 0.0) + mass * carbon_content
         return balances
 
@@ -496,12 +500,12 @@ def scope1_mass_balance(inputs: list[dict], outputs: list[dict], gwp: str = "AR6
         gas: input_carbon.get(gas, 0.0) - output_carbon.get(gas, 0.0) for gas in gases
     }
     net_carbon = sum(net_by_gas.values())
-    emissions = sum(net_by_gas[gas] * 44 / 12 * AR6_GWP[gas] for gas in gases)
+    emissions = sum(max(net_by_gas[gas], 0.0) * molecular_c_ratio[gas] * AR6_GWP[gas] for gas in gases)
     return {
         "emissions_tco2e": round(emissions, 6),
         "net_carbon_mass": net_carbon,
         "net_carbon_mass_by_gas": net_by_gas,
-        "formula": "(sum(M_in*CC_in)-sum(M_out*CC_out))*44/12*GWP",
+        "formula": "sum_g(max(M_in*CC_in - M_out*CC_out, 0) * (MW_g/12) * GWP_g)",
         "streams": {"inputs": inputs, "outputs": outputs},
         "factors_used": [AR6_GWP_PROVENANCE],
         "sources": [AR6_GWP_PROVENANCE["source"]],

@@ -36,9 +36,24 @@ SCOPES = ("read", "assess", "write", "files", "admin")
 # Tools that only look up reference data.
 _READ = {"iris_catalog", "dd_checklist", "cross_reference", "regulatory_calendar", "esg_toolbox"}
 # Tools that change saved state.
-_WRITE = {"pipeline", "monitoring", "guided_assessment"}
+_WRITE = {
+    "pipeline", "monitoring", "guided_assessment", "engagement_workspace",
+    "engagement_suite", "toc_builder", "evidence_review", "verification_workspace",
+    "stakeholder_voice", "survey_delivery", "contribution_tracker", "dmrv_evidence",
+}
 # Tools that read or write local files or fetch URLs.
 _FILES = {"pitch_deck_analyze", "impact_report", "lp_ddq_export", "product_passport", "document_analysis"}
+
+
+def required_scope(name: str, arguments: Any = None) -> str:
+    """Scope required for *name* with *arguments* (path/URL args always require 'files')."""
+    from impact_vision.impact.surfaces import SERVER_PATH_FIELDS
+
+    if isinstance(arguments, dict) and any(k in SERVER_PATH_FIELDS and arguments[k] for k in arguments):
+        return "files"
+    if isinstance(arguments, dict) and name == "assess_deal" and arguments.get("save"):
+        return "write"
+    return tool_scope(name)
 
 
 def tool_scope(name: str) -> str:
@@ -85,11 +100,14 @@ class TokenStore:
         return data
 
     def _save(self, data: dict[str, dict[str, Any]]) -> None:
+        from impact_vision.utils.fs import atomic_write_text
+
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        os.chmod(tmp, 0o600)
-        tmp.replace(self.path)
+        atomic_write_text(self.path, json.dumps(data, indent=2))
+        try:
+            os.chmod(self.path, 0o600)
+        except OSError:
+            pass
 
     def create(self, label: str, scopes: list[str], *, days: int | None = None, tenant: str = "default") -> str:
         """Create a token and return it. It is not stored and can't be shown again."""
@@ -215,19 +233,23 @@ class AuthenticatedMCP:
         for msg in calls:
             params = msg.get("params") or {}
             name = str(params.get("name", ""))
-            if not principal.allows(tool_scope(name)):
+            needed = required_scope(name, params.get("arguments"))
+            if not principal.allows(needed):
                 with acting_as(who):
                     _audit(principal, name, params.get("arguments"), "denied")
                 await _send_json(send, 403, {"jsonrpc": "2.0", "id": msg.get("id"), "error": {
-                    "code": -32003, "message": f"token '{principal.label}' lacks scope '{tool_scope(name)}' for {name}"}})
+                    "code": -32003, "message": f"token '{principal.label}' lacks scope '{needed}' for {name}"}})
                 return
 
         status: dict[str, int] = {}
+        replayed = False
 
         async def replay() -> Message:
-            nonlocal body
-            chunk, body = body, b""
-            return {"type": "http.request", "body": chunk, "more_body": False}
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
 
         async def watch(message: Message) -> None:
             if message["type"] == "http.response.start":

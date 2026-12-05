@@ -76,7 +76,10 @@ _TOOL_CATALOGUE: list[dict[str, str]] = [
      "desc": "Schema + unit + range checks with IRIS+ cross-reference."},
     {"id": "framework",           "label": "Multi-framework assessment",
      "endpoint": "/api/v1/framework",
-     "desc": "Check coverage against GRI, SASB, TCFD, SFDR PAI, EDCI, UNPRI, ISSB, ESRS, OPIM, ToC, TNFD, PCAF, EU Tax., CDP, SBTi."},
+     "desc": "Check coverage across 36 ESG/impact standards incl. ISO 53001, B Corp V2, IPRN, ISSA 5000, HK Pack, ASEAN v3, ISSB Nature/TNFD, PCAF, ICMA, SFDR 2.0."},
+    {"id": "assessments-diff",    "label": "Longitudinal assessment diff",
+     "endpoint": "/api/v1/assessments/diff",
+     "desc": "Compare two saved assessments (older_id vs newer_id) for P50, evidence quality, claim, and blocker deltas."},
     {"id": "cross-reference",     "label": "Cross-reference a metric",
      "endpoint": "/api/v1/cross-reference",
      "desc": "Map a metric across IRIS+ / GRI / SASB / SDG / framework codes."},
@@ -150,8 +153,12 @@ _FIELD_RECIPES: dict[str, list[dict[str, str]]] = {
     "gap-analysis":        list(_COMPANY_FIELDS),
     "validate":            list(_COMPANY_FIELDS),
     "framework":           [{"k": "framework", "t": "text",
-                             "label": "Framework (gri|sasb|tcfd|sfdr|edci|unpri|issb_s1|issb_s2|esrs|opim|toc|tnfd|pcaf|eu_tax|cdp|sbti|all)"},
-                            *_COMPANY_FIELDS],
+                             "label": "Framework (iso_53001|b_corp_v2|impact_frontiers|issa_5000|hk_pack|hkfrs_s2|uk_sdr_impact|asean_taxonomy|tnfd|issb_nature|pcaf|icma_impact|sfdr2|gri|sasb|tcfd|sfdr_pai|edci|unpri|issb_s1|issb_s2|esrs|opim|toc|eu_taxonomy|cdp|sbti|all)"},
+                            {"k": "action", "t": "text", "label": "Action: assess|list|match|classify|migrate"},
+                            *_COMPANY_FIELDS,
+                            {"k": "document_text", "t": "textarea", "label": "Document / ESG report text"}],
+    "assessments-diff":    [{"k": "older_id", "t": "text", "label": "Older assessment ID"},
+                            {"k": "newer_id", "t": "text", "label": "Newer assessment ID"}],
     "cross-reference":     [{"k": "metric_id", "t": "text", "label": "IRIS+ metric ID"},
                             {"k": "framework", "t": "text", "label": "Framework ID (optional)"},
                             {"k": "concept",   "t": "text", "label": "Concept keyword (optional)"}],
@@ -171,7 +178,7 @@ _FIELD_RECIPES: dict[str, list[dict[str, str]]] = {
                              {"k": "exclusion_pass", "t": "boolean", "label": "Exclusion pass"},
                              {"k": "output_format", "t": "text", "label": "Output format: json|text"}],
     "regulatory-calendar": [{"k": "action", "t": "text", "label": "Action: schedule|list_jurisdictions"},
-                            {"k": "jurisdiction", "t": "text", "label": "Jurisdiction: EU|US|UK|Singapore|Canada"},
+                            {"k": "jurisdiction", "t": "text", "label": "Jurisdiction: EU|US|UK|HK|CN|Singapore|Japan|Australia|Canada|Switzerland"},
                             {"k": "fiscal_year_end", "t": "text", "label": "Fiscal year end (YYYY-MM-DD)"},
                             {"k": "engagement_id", "t": "text", "label": "Engagement ID"},
                             {"k": "owner", "t": "text", "label": "Owner"},
@@ -659,15 +666,24 @@ async function runTool(tool, fields) {
     const res = await fetch(base + tool.endpoint, { method: "POST", headers, body: JSON.stringify(body) });
     elapsed = Math.round(performance.now() - started);
     status = res.status; statusText = res.statusText; ok = res.ok;
+    const ctype = (res.headers.get("content-type") || "").toLowerCase();
     text = await res.text();
     let parsed; try { parsed = JSON.parse(text); } catch { parsed = null; }
+    const htmlDoc = !parsed && (ctype.includes("text/html") || /^\s*<!doctype html/i.test(text))
+      ? text
+      : (parsed && typeof parsed.html === "string" && /^\s*<!doctype html/i.test(parsed.html) ? parsed.html : "");
+    const frame = document.getElementById("resultFrame");
+    if (frame) {
+      frame.style.display = htmlDoc ? "block" : "none";
+      frame.srcdoc = htmlDoc || "";
+    }
     meta.innerHTML =
       `<span class="pill ${ok ? "ok" : "err"}">${status} ${escHtml(statusText)}</span>` +
       `<span>${escHtml(tool.endpoint)}</span>` +
       `<span>${elapsed} ms</span>` +
       `<div class="actions">
-         <button type="button" onclick="copyResult()">Copy JSON</button>
-         <button type="button" onclick="downloadResult()">Save .json</button>
+         <button type="button" onclick="copyResult()">Copy</button>
+         <button type="button" onclick="downloadResult()">Save</button>
       </div>`;
     resultBody.textContent = parsed ? JSON.stringify(parsed, null, 2) : text;
   } catch (err) {
@@ -764,6 +780,12 @@ function replayHistory(h) {
 }
 
 /* ---------------------- Bootstrap ---------------------- */
+try {
+  const savedTok = localStorage.getItem("iv_token") || "";
+  if (savedTok && !document.getElementById("apiToken").value) {
+    document.getElementById("apiToken").value = savedTok;
+  }
+} catch {}
 document.getElementById("search").addEventListener("input", () => renderToolList());
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -775,6 +797,13 @@ document.addEventListener("keydown", e => {
   }
 });
 document.getElementById("apiBase").addEventListener("change", () => discoverFromOpenAPI());
+document.getElementById("apiToken").addEventListener("change", () => {
+  try {
+    const v = document.getElementById("apiToken").value.trim();
+    if (v) localStorage.setItem("iv_token", v);
+  } catch {}
+  discoverFromOpenAPI();
+});
 
 renderToolList();
 discoverFromOpenAPI();
@@ -800,6 +829,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="right">
     <input id="apiBase"  class="apikey" value="" placeholder="API base (default /)" title="Leave blank to call the same host">
     <input id="apiToken" class="apikey" type="password" placeholder="Bearer token (optional)" title="IMPACT_VISION_API_KEY">
+    <a href="/chat">← Chat</a>
     <a href="/docs" target="_blank">OpenAPI</a>
     <a href="https://github.com/joejoe168168/impact-vision" target="_blank">GitHub</a>
   </div>
@@ -839,6 +869,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 
   <div id="resultPanel" class="panel result-panel" style="display:none">
     <div class="meta" id="resultMeta"></div>
+    <iframe id="resultFrame" title="HTML result preview" sandbox="allow-scripts" style="display:none;width:100%;height:480px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff"></iframe>
     <pre id="resultBody"></pre>
   </div>
 </main>

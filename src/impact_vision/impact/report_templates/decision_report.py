@@ -48,22 +48,24 @@ SPECS: dict[str, ReportSpec] = {
                                 "risks", "actions", "targets", "feedback", "appendix"), True, True),
     "ic": ReportSpec("ic", ("verdict", "kpis", "mind", "impact", "glance", "five_d", "sdg", "evidence", "greenwashing",
                             "risks", "actions", "appendix"), True, True),
-    "lp": ReportSpec("lp", ("kpis", "impact", "glance", "five_d", "sdg", "evidence", "targets", "feedback", "risks",
-                            "appendix"), False, False),
-    "regulator": ReportSpec("regulator", ("kpis", "impact", "evidence", "greenwashing", "five_d", "sdg",
+    "lp": ReportSpec("lp", ("summary", "kpis", "impact", "glance", "five_d", "sdg", "evidence", "targets", "feedback",
+                            "risks", "appendix"), False, False),
+    "regulator": ReportSpec("regulator", ("summary", "kpis", "impact", "evidence", "greenwashing", "five_d", "sdg",
                                           "risks", "appendix"), False, True),
-    "public": ReportSpec("public", ("kpis", "impact", "glance", "sdg", "five_d", "evidence", "feedback", "appendix"),
-                         False, False),
+    "public": ReportSpec("public", ("summary", "kpis", "impact", "glance", "sdg", "five_d", "evidence", "feedback",
+                                    "appendix"), False, False),
 }
 
 SECTION_IDS = {
-    "verdict": "sec-verdict", "mind": "sec-mind", "impact": "sec-impact", "glance": "sec-glance", "five_d": "sec-5d", "sdg": "sec-sdg",
+    "verdict": "sec-verdict", "summary": "sec-summary", "mind": "sec-mind", "impact": "sec-impact",
+    "glance": "sec-glance", "five_d": "sec-5d", "sdg": "sec-sdg",
     "evidence": "sec-evidence", "greenwashing": "sec-greenwashing", "risks": "sec-risks",
     "actions": "sec-actions", "targets": "sec-targets", "feedback": "sec-feedback",
     "appendix": "sec-appendix",
 }
 SECTION_TITLES = {
-    "verdict": "sec_verdict", "mind": "sec_mind", "impact": "sec_impact", "glance": "sec_glance", "five_d": "sec_5d", "sdg": "sec_sdg",
+    "verdict": "sec_verdict", "summary": "sec_summary", "mind": "sec_mind", "impact": "sec_impact",
+    "glance": "sec_glance", "five_d": "sec_5d", "sdg": "sec_sdg",
     "evidence": "sec_evidence", "greenwashing": "sec_gw", "risks": "sec_risks",
     "actions": "sec_actions", "targets": "sec_targets", "feedback": "sec_feedback",
     "appendix": "sec_appendix",
@@ -226,6 +228,7 @@ def _verdict(decision: dict[str, Any] | None, fd: dict | None, t,  # type: ignor
 # --------------------------------------------------------------------------- graphics
 
 _SECTION_ICONS = {
+    "summary": '<path d="M5 4h10l4 4v12H5z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
     "impact": '<path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/>',
     "mind": '<path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3"/>',
     "glance": '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>',
@@ -681,6 +684,37 @@ def _actions(data: dict[str, Any], spec: ReportSpec, t) -> list[dict[str, str]]:
     return out[:10]
 
 
+def _summary(data: dict[str, Any], view: dict[str, Any], t) -> dict[str, str]:  # type: ignore[no-untyped-def]
+    """Audience-safe executive summary for LP, regulator, and public views."""
+    company = data.get("company") or {}
+    description = str(company.get("description") or "").strip()
+    sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", description) if len(x.strip()) > 20]
+    business = re.compile(
+        r"\b(?:is an?|are an?|sells|provides|offers|operates|runs|builds|develops|manufactures|"
+        r"delivers|supplies|lends|serves)\b", re.IGNORECASE,
+    )
+    overview = next(
+        (x for x in sentences if business.search(x) and "fictional" not in x.lower()),
+        sentences[0] if sentences and "fictional" not in sentences[0].lower() else "",
+    )
+    impact = view.get("impact")
+    if impact and impact.get("rows"):
+        top = impact["rows"][0]
+        impact_line = t("summary_impact", p50=top["p50"], unit=top["unit"], p10=top["p10"], p90=top["p90"])
+        eq_line = t("summary_eq", score=impact["eq"]["score"], label=impact["eq"]["label"])
+    elif impact:
+        impact_line = t("summary_no_impact")
+        eq_line = t("summary_eq", score=impact["eq"]["score"], label=impact["eq"]["label"])
+    else:
+        impact_line = ""
+        eq_line = ""
+    return {
+        "overview": _clip(overview, 260) if overview else "",
+        "impact": impact_line,
+        "eq": eq_line,
+    }
+
+
 def _kpis(view: dict[str, Any], spec: ReportSpec, decision: dict | None, t) -> list[dict[str, str]]:  # type: ignore[no-untyped-def]
     tiles = []
     impact = view.get("impact")
@@ -874,6 +908,7 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
     else:
         view["pill"] = None
     view["kpis"] = _kpis(view, spec, decision, t)
+    view["summary"] = _summary(data, view, t)
     view["mind"] = _mind(data, view["five_d"], decision, t)
     view["mind_is_plan"] = bool(_v2_gate(data) and (data.get("expected_impact") or {}).get("evidence_plan"))
     view["actions"] = _actions(data, spec, t)
@@ -906,6 +941,7 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
 
     present = {
         "verdict": decision is not None,
+        "summary": bool(view["summary"]["overview"] or view["summary"]["impact"]),
         "kpis": bool(view["kpis"]),
         "glance": bool(view["sdg"]["material"]) or any(st["items"] for st in view["pathway"][1:]),
         "mind": bool(view["mind"]),

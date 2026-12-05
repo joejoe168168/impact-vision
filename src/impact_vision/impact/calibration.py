@@ -78,9 +78,17 @@ def corpus_paths() -> list[Path]:
     from impact_vision.impact._paths import data_path
 
     manifest = data_path("calibration/manifest.yaml")
-    root = manifest.parents[2]  # repository root: paths in the manifest are repo-relative
+    root = manifest.parents[2]  # repository root when running from a source checkout
     doc = yaml.safe_load(manifest.read_text(encoding="utf-8"))
-    return [root / d["path"] for d in doc["decks"] if (root / d["path"]).exists()]
+    out: list[Path] = []
+    for d in doc["decks"]:
+        rel = str(d["path"])
+        candidate = root / rel
+        if not candidate.exists() and rel.startswith("data/"):
+            candidate = data_path(rel.removeprefix("data/"))
+        if candidate.exists():
+            out.append(candidate)
+    return out
 
 
 def build_packet(decks: Sequence[str | Path], out_dir: str | Path, *, raters: Sequence[str] = ("A", "B", "C"),
@@ -381,7 +389,15 @@ def analyse(packet: str | Path) -> dict[str, Any]:
             vals: list[Any] = []
             for r in raters:
                 v = ratings[d].get(r, {}).get(q, "")
-                vals.append((int(v) if spec["level"] != "nominal" else v) if v else None)
+                if not v:
+                    vals.append(None)
+                elif spec["level"] == "nominal":
+                    vals.append(v)
+                else:
+                    try:
+                        vals.append(int(round(float(v))))
+                    except ValueError:
+                        vals.append(None)
             units.append(vals)
             present = [v for v in vals if v is not None]
             if present:

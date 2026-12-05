@@ -10,7 +10,6 @@ import yaml
 from pydantic import BaseModel, Field
 
 from impact_vision.tools.base import BaseTool, ToolExecutionContext, ToolResult
-from impact_vision.tools.impact.common import keyword_match_with_context
 from impact_vision.impact._paths import data_path
 
 
@@ -94,36 +93,40 @@ class ExclusionScreeningTool(BaseTool):
         return True
 
     async def execute(self, arguments: BaseModel, context: ToolExecutionContext) -> ToolResult:
+        from impact_vision.impact.exclusions import screen_exclusions
+
         args = arguments if isinstance(arguments, ExclusionScreeningInput) else ExclusionScreeningInput.model_validate(arguments)
 
         criteria = _load_exclusion_criteria()
-        text = f"{args.company_name} {args.company_description} {args.sector}".lower()
+        severities = ("mandatory", "common", "watch") if args.severity_filter == "all" else (args.severity_filter,)
+        desc = (args.company_description or "").strip()
+        if desc and len(desc.split()) >= 4:
+            header = f"{args.company_name} operates in {args.sector}." if args.sector else args.company_name
+            full_text = f"{header}\n{desc}"
+        else:
+            full_text = f"{args.company_name} engages in {desc} {args.sector}".strip()
 
+        screened = screen_exclusions(full_text, severities=severities)
         hits: list[dict] = []
-        for category_id, cat in criteria.items():
-            severity = cat.get("severity", "common")
-            if args.severity_filter != "all" and severity != args.severity_filter:
-                continue
+        questions: list[dict] = []
+        for h in screened.get("hits", []):
+            entry = {
+                "category": h["category"],
+                "label": h["label"],
+                "severity": h["severity"],
+                "kind": h["kind"],
+                "matched_keywords": [h["keyword"]],
+                "sentence": h.get("sentence", ""),
+                "sfdr_pai": h.get("sfdr_pai", ""),
+                "description": h.get("description", ""),
+            }
+            if h["kind"] == "involvement":
+                hits.append(entry)
+            else:
+                questions.append(entry)
 
-            # Use word-boundary aware, negation-aware matching so that copy
-            # like "we have a strict no-tobacco policy" or "anti-bribery
-            # framework" doesn't fire as a mandatory exclusion.
-            matched_keywords = [
-                kw for kw in cat.get("keywords", [])
-                if keyword_match_with_context(text, kw)
-            ]
-            if matched_keywords:
-                hits.append({
-                    "category": category_id,
-                    "label": cat.get("label", category_id),
-                    "severity": severity,
-                    "matched_keywords": matched_keywords,
-                    "sfdr_pai": cat.get("sfdr_pai", ""),
-                    "description": cat.get("description", ""),
-                })
-
-        passed = len(hits) == 0
         mandatory_fails = [h for h in hits if h["severity"] == "mandatory"]
+        passed = (len(mandatory_fails) == 0 and (args.severity_filter not in ("common", "watch") or len(hits) == 0))
 
         payload = {
             "company": args.company_name,
@@ -131,6 +134,7 @@ class ExclusionScreeningTool(BaseTool):
             "mandatory_fails": len(mandatory_fails),
             "total_flags": len(hits),
             "flags": hits,
+            "questions": questions,
         }
 
         if args.output_format == "json":
@@ -141,8 +145,16 @@ class ExclusionScreeningTool(BaseTool):
                 f"EXCLUSION SCREENING: {args.company_name}",
                 "=" * 50,
                 "Result: PASS - No exclusion criteria triggered",
-                f"Categories screened: {len(criteria)}",
+                f"Categories screened: {screened.get('categories_screened', len(criteria))}",
             ]
+            if hits:
+                lines.append(f"Non-mandatory flags to review ({len(hits)}):")
+                for hit in hits:
+                    lines.append(f"  [{hit['severity'].upper()}] {hit['label']} ({', '.join(hit['matched_keywords'])})")
+            if questions:
+                lines.append(f"Guarded/context mentions to confirm in diligence ({len(questions)}):")
+                for q in questions:
+                    lines.append(f"  [QUESTION] {q['label']}: {q['sentence']}")
         else:
             lines = [
                 f"EXCLUSION SCREENING: {args.company_name}",
@@ -159,20 +171,31 @@ class ExclusionScreeningTool(BaseTool):
                     lines.append(f"    SFDR PAI: {hit['sfdr_pai']}")
                 lines.append(f"    {hit['description']}")
                 lines.append("")
+            if questions:
+                lines.append(f"Guarded/context mentions to confirm ({len(questions)}):")
+                for q in questions:
+                    lines.append(f"  [QUESTION] {q['label']}: {q['sentence']}")
 
         return ToolResult(output="\n".join(lines), metadata=payload)
 
 
 def quick_exclusion_check(company_name: str, description: str, sector: str) -> dict:
     """Lightweight exclusion check for embedding in other tools. Returns {passed, flags}."""
-    criteria = _load_exclusion_criteria()
-    text = f"{company_name} {description} {sector}".lower()
-    flags: list[str] = []
-    for category_id, cat in criteria.items():
-        matched = [
-            kw for kw in cat.get("keywords", [])
-            if keyword_match_with_context(text, kw)
-        ]
-        if matched:
-            flags.append(f"{cat.get('label', category_id)} ({', '.join(matched)})")
-    return {"passed": len(flags) == 0, "failed": len(flags) > 0, "flags": flags}
+    from impact_vision.impact.exclusions import screen_exclusions
+
+    desc = (description or "").strip()
+    if desc and len(desc.split()) >= 4:
+        header = f"{company_name} operates in {sector}." if sector else company_name
+        full_text = f"{header}\n{desc}"
+    else:
+        full_text = f"{company_name} engages in {desc} {sector}".strip()
+    screened = screen_exclusions(full_text)
+    flags = [
+        f"{h['label']} ({h['keyword']})"
+        for h in screened.get("hits", [])
+        if h.get("kind") == "involvement"
+    ]
+    mandatory = [
+        h for h in screened.get("failures", [])
+    ]
+    return {"passed": len(mandatory) == 0 and len(flags) == 0, "failed": len(flags) > 0, "flags": flags}

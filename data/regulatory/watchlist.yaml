@@ -51,6 +51,11 @@ milestones:
   jurisdiction: EU
   source_url: https://www.xbrl.org/news/efrag-advances-the-revised-esrs-toward-a-digital-taxonomy/
   last_verified: '2026-10-06'
+- event_date: '2026-11-19'
+  event: SFDR 2.0 provisional political agreement reached by Council and European Parliament (70% threshold for Sustainable / Transition / ESG Basics; >=20% Taxonomy CapEx floor for fossil transition holdings; professional AIF opt-out)
+  jurisdiction: EU
+  source_url: https://www.consilium.europa.eu/en/policies/sustainable-finance/
+  last_verified: '2026-12-05'
 - event_date: '2026-12-02'
   event: EU AI Act Art 50 marking of AI-generated content applies to systems placed on the market before 2026-08-02
   jurisdiction: EU

@@ -436,6 +436,17 @@ def assess_document(
 
     report_data["contribution_split"] = contribution_split(
         company.assessment_text or text, report_data["expected_impact"], investor_text=text)
+    from impact_vision.impact.dd_checklist import select_questions_for_document
+
+    ranked_dd = select_questions_for_document(
+        text,
+        max_questions=10,
+        plan=report_data["expected_impact"].get("evidence_plan") or None,
+        sector=company.sector or "auto",
+    )
+    report_data["dd_priority_questions"] = [q.model_dump() for q in ranked_dd]
+    if ranked_dd:
+        report_data["decision"]["dd_high_priority"] = [q.question for q in ranked_dd[:5]]
     fd = report_data["five_dimensions"]
     if fd and company.sector:
         scores = {k: fd[k]["score"] for k in ("what", "who", "how_much", "contribution", "risk")}
@@ -504,10 +515,16 @@ def assess_files(paths: list[str | Path], **kwargs: Any) -> AssessmentBundle:
 
 
 def slugify(name: str) -> str:
+    import hashlib
     import re
 
     slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-    return slug[:60] or "company"
+    if slug:
+        return slug[:60]
+    cleaned = re.sub(r"[^\w]+", "_", name.strip(), flags=re.UNICODE).strip("_")
+    if cleaned:
+        return cleaned[:40]
+    return "company_" + hashlib.sha256(name.encode("utf-8")).hexdigest()[:8]
 
 
 def write_deliverables(

@@ -89,9 +89,11 @@ def read_pid() -> int | None:
         pid = int(path.read_text(encoding="utf-8").strip())
     except (ValueError, OSError):
         return None
-    # Check if process is alive
+    # Check if process is alive (on Windows, PermissionError means alive)
     try:
         os.kill(pid, 0)
+    except PermissionError:
+        return pid
     except OSError:
         logger.debug("Removed stale scheduler PID file (pid=%d)", pid)
         path.unlink(missing_ok=True)
@@ -135,8 +137,9 @@ def stop_scheduler() -> bool:
             return True
         time.sleep(0.2)
     # Force kill
+    force_sig = getattr(signal, "SIGKILL", signal.SIGTERM)
     try:
-        os.kill(pid, signal.SIGKILL)
+        os.kill(pid, force_sig)
     except OSError:
         pass
     remove_pid()
@@ -314,6 +317,7 @@ def _run_daemon() -> None:
     log_file.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         filename=str(log_file),
+        encoding="utf-8",
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
@@ -321,10 +325,27 @@ def _run_daemon() -> None:
 
 
 def start_daemon() -> int:
-    """Fork and start the scheduler daemon.  Returns the child PID."""
+    """Spawn and start the scheduler daemon. Returns the child PID."""
     existing = read_pid()
     if existing is not None:
         raise RuntimeError(f"Scheduler already running (pid={existing})")
+
+    if not hasattr(os, "fork"):
+        import subprocess  # nosec B404
+
+        creationflags = (
+            getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        )
+        proc = subprocess.Popen(  # nosec B603
+            [sys.executable, "-c", "from impact_vision.services.cron_scheduler import _run_daemon; _run_daemon()"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=creationflags,
+        )
+        time.sleep(0.3)
+        return proc.pid
 
     pid = os.fork()
     if pid > 0:

@@ -1,4 +1,6 @@
-as_of: "2026-01"
+as_of: "2026-01-01"
+last_verified: "2026-12-05"
+data_status: illustrative
 currency: USD
 source: Anker methodology and WageIndicator benchmark synthesis; indicative only
 disclaimer: >

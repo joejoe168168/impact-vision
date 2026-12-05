@@ -6,9 +6,9 @@ evidence ledger, SDG and 5-Dimension scoring, a greenwashing review and
 print-ready reports in English, 繁體中文 or 简体中文. Runs offline; an LLM is optional.
 
 Built on [OpenHarness](https://github.com/HKUDS/OpenHarness), with GIIN's IRIS+
-catalogue, the UN SDGs, the 5 Dimensions of Impact and 20+ ESG and regulatory
-frameworks (ISSB, ESRS/VSME, SFDR, TCFD, SASB, GRI, PCAF, SBTi, EU Taxonomy,
-TNFD, CDP, TISFD, 2X, SBTN). Release notes: [CHANGELOG.md](CHANGELOG.md) ·
+catalogue, the UN SDGs, the 5 Dimensions of Impact and 30+ ESG, impact and
+regulatory frameworks (ISO/UNDP 53001, B Lab V2, Impact Frontiers IPRN, ISSA 5000,
+ISSB, HKFRS S1/S2, ESRS/VSME, SFDR, UK SDR, TCFD, SASB, GRI, PCAF, SBTi, EU/HK Taxonomy, TNFD, CDP, TISFD, 2X, SBTN). Release notes: [CHANGELOG.md](CHANGELOG.md) ·
 roadmap: [docs/roadmap-v8.md](docs/roadmap-v8.md).
 
 ![Decision-first impact report: verdict, headline numbers and what would change our mind](docs/images/report-overview.png)
@@ -68,7 +68,7 @@ No API key or setup is needed. Browse ready-made output in [`demo/`](demo/)
 
 ## What it does
 
-**Give it a pitch deck or memo** (PDF, text or Markdown), from the CLI, the
+**Give it a pitch deck or memo** (PDF, Word, PowerPoint, Excel/CSV, text or Markdown), from the CLI, the
 browser chat or the `assess_deal` agent tool. Impact Vision will:
 
 1. **Extract every impact claim** and grade its evidence on the NESTA scale,
@@ -118,7 +118,7 @@ browser chat or the `assess_deal` agent tool. Impact Vision will:
 
 ### 1. Install
 
-You need **Python 3.11+** and Git. Node.js 20+ is needed only for the
+You need **Python 3.11+** and Git. Node.js 24+ is needed only for the
 interactive terminal agent.
 
 ```bash
@@ -166,7 +166,7 @@ Pick a model with reliable tool calling.
 
 ```bash
 pip install -e ".[web]" && impact-vision serve-web     # http://127.0.0.1:8787
-impact-vision                                          # terminal agent (Node.js 20+)
+impact-vision                                          # terminal agent (Node.js 24+)
 ```
 
 Try: *"Screen this pitch deck: ./deck.pdf"*, *"What SDGs does a solar energy
@@ -438,13 +438,14 @@ impact-vision catalog load [EXCEL_PATH] [--force]
 impact-vision catalog stats
 impact-vision catalog search "climate"
 
-# ESG / sustainability frameworks
-impact-vision framework list | scan "company description" | xref OI4112 | hkfrs-s1 report.pdf | hkex-esg report.pdf
+# ESG / sustainability frameworks & longitudinal diff
+impact-vision framework list | scan "company description" | assess iso_53001 report.pdf | xref OI4112 | hkfrs-s1 report.pdf | hkfrs-s2 report.pdf | hk-pack report.pdf | hkex-esg report.pdf
+impact-vision diff older_deck.pdf newer_deck.pdf         # Longitudinal P50, evidence & claim diff (IDs or files)
 
 # Due-diligence checklist (122 questions / 34 categories)
 impact-vision dd list [--category "What (Outcomes)"] · dd categories
 impact-vision dd analyze "text or /path/to/doc.txt"
-impact-vision monitoring request "SunPath" --period 2026 --email cfo@… | remind   # annual results
+impact-vision monitoring request "SunPath" --period 2026 --email cfo@… | list | remind   # annual results
 impact-vision connect docs folder|gdrive|sharepoint [--assess] · connect deals affinity|dealcloud  # docs/connectors.md
 impact-vision calibrate packet|analyze · eval agents --model claude-api:claude-sonnet-5-5   # docs/methodology/calibration-protocol.md
 
@@ -456,8 +457,8 @@ impact-vision dashboard [--port 8501]                    # Streamlit portfolio d
 
 # Developer utilities
 impact-vision mcp      list | add | remove | token       # MCP server configs + tokens
-impact-vision plugin   list | install | remove           # Manage entry-point plug-ins
-impact-vision cron     list | add | remove | run         # Cron scheduler for background jobs
+impact-vision plugin   list | install | uninstall | enable | disable   # Manage entry-point plug-ins
+impact-vision cron     start | stop | status | list | toggle | history | logs   # Cron scheduler
 ```
 
 ## Architecture
@@ -543,10 +544,10 @@ impact-vision/
 │   │   │   └── verification_bundle.py # 3-pillar signed assurance bundle (HMAC)
 │   │   │
 │   │   ├── report_templates/          # Jinja2-based HTML report templates
-│   │   ├── frameworks/                # 24 ESG/sustainability framework modules
-│   │   │   ├── sasb.py · gri.py · tcfd.py · sfdr_pai.py · sfdr_recast.py · edci.py · unpri.py
-│   │   │   ├── issb_ifrs_s1.py · issb_ifrs_s2.py · esrs.py · vsme.py · hk_taxonomy.py · hkex_esg.py · hkfrs_s1.py
-│   │   │   ├── ifc_opim.py · pcaf.py · sbti.py · eu_taxonomy.py · tnfd.py · cdp.py · …
+│   │   ├── frameworks/                # 34 ESG/impact/sustainability framework modules
+│   │   │   ├── iso_53001.py · b_corp_v2.py · impact_frontiers_norms.py · giin_compass.py · uk_sdr_impact.py · asean_taxonomy.py · icma_impact.py
+│   │   │   ├── issb_ifrs_s1.py · issb_ifrs_s2.py · esrs.py · vsme.py · hk_taxonomy.py · hkex_esg.py · hkfrs_s1.py · hkfrs_s2.py · hk_pack.py
+│   │   │   ├── sasb.py · gri.py · tcfd.py · sfdr_pai.py · sfdr_recast.py · edci.py · unpri.py · ifc_opim.py · pcaf.py · sbti.py · …
 │   │   │   └── cross_reference.py     # 61 cross-framework metric mappings
 │   │   ├── mcp_server.py              # MCP server (FastMCP)
 │   │   └── sdk.py                     # High-level ImpactVision SDK facade
@@ -623,29 +624,34 @@ cross-references to IRIS+ metric IDs via the shared
 | | UNPRI | 6 Principles, 27 actions |
 | | Theory of Change | RS Group 8 Blended Value Principles + GIIN 8-step ToC Checklist |
 | | ISSB IFRS S1 | General sustainability disclosure (4 pillars); HKFRS S1 gap check of a report, ¶-referenced, en / zh-HK (v0.19) |
-| | ISSB IFRS S2 | Climate-related disclosures plus an issued-amendments register (effective 2027-01-01) |
+| | ISSB IFRS S2 · HKFRS S2 | Climate-related disclosures + 2025 targeted amendments (effective 2027-01-01); bilingual HKFRS S2 climate gap check (`en` / `zh-HK`) and unified `hk_pack` (v0.21) |
 | | EU CSRD / ESRS | 11 standards, double-materiality; revised ESRS (Delegated Reg 2026/1563, mandatory FY2027) with date-aware legal status |
 | | EFRAG VSME | Voluntary SME standard (Delegated Reg 2026/1560): Basic B1-B11 + Comprehensive C1-C9, investee template, value-chain cap enforced on data requests |
 | | 2X Criteria | Gender-lens investing standard (6 dimensions + governance/GBVH minimum requirements) |
 | | TISFD (beta) | Inequality & Social-related Financial Disclosures readiness: 4 pillars, 13 disclosures, GRI/ESRS crosswalk |
 | **Regulatory** | SFDR | 14 mandatory + 9 optional PAI indicators, Article 6/8/9 classification, deadline scheduler |
-| | SFDR 2.0 preview | Sustainable / Transition / ESG Basics preview (Commission, Council or Parliament text; 70% threshold, exclusions, "impact"-wording check against ToC + measured outcomes; proposed law, ~2029) |
+| | SFDR 2.0 preview | Sustainable / Transition / ESG Basics preview (Commission, Council, Parliament or 2026-11-19 provisional agreement; 70% threshold, >=20% Taxonomy CapEx floor for fossil transition holdings, naming gate & professional AIF opt-out; proposed law, ~2029) |
 | | EU Omnibus I scope | CSRD/CSDDD in-scope decision tree (employee + turnover thresholds, FY2025-26 pause, VSME fallback) |
 | | CSDDD / HRDD | UNGP + OECD 6-step value-chain human-rights due diligence (salience ranking, grievance score, remediation tracker, readiness band) |
 | | EU Taxonomy | 6 environmental objectives, DNSH + Minimum Safeguards; (EU) 2026/73 simplification (10 % materiality threshold); `framework_assess` `eu_taxonomy` (v0.20) |
-| | UK FCA Anti-Greenwashing Rule | Fair/clear/not-misleading assessment |
+| | UK FCA SDR & Anti-Greenwashing | Fair/clear/not-misleading check + PS23/16 *Sustainability Impact* label (≥70% qualifying assets, ToC, investor contribution, `ESG 4.3.2R` `"impact"` naming guard) & BlueMark Fund ID 4-pillar rating (v0.21) |
 | | EU green claims (ECGT 2024/825) | Likely ECGT/UCPD breaches (generic claims, offset-based neutrality, unplanned future claims) in `greenwashing_detect`; shelved-GCD tests as best practice |
 | | HKEX ESG Code · Hong Kong Taxonomy | Appendix C2 gap check of a report: Part B, Part C A1–A3 / B1–B8 KPIs (met, explained or silent), Part D climate by issuer type, en / zh-HK. HKMA Taxonomy: eligibility candidates from text + alignment % (Phase 1 / 2A; 2B flagged as consultation) |
 | | UK SRS (FCA PS26/19) | Listed-issuer comply-or-explain obligation from 2027 in the UK jurisdiction profile |
 | | EU Digital Product Passport (ESPR) | Import + map to IRIS+/ESRS/SDG |
 | | Per-jurisdiction packs | EU-SFDR, EU-CSRD, EU-CSDDD, UK-FCA-SDR, US-SEC-ESG, HK-HKEX-ESG, AU-AASB-S2, ISSB-global; deadline calendars for 10 jurisdictions incl. Hong Kong; China profile with the MoF Basic and Climate No. 1 (Trial) standards (v0.19) |
-| **Climate & nature** | PCAF | Financed-emissions attribution, sector defaults, weighted data quality; Dec-2025 Part A update (new asset classes; undrawn commitments and avoided emissions reported separately) (v0.19) |
-| | SBTi (Corporate Net-Zero Standard) | 1.5 °C pathway, Scope-3 materiality, 2050 cap (V1 thresholds); names the versions accepted on the day (V1.3.1; V2.0 from 2027-02-01); `framework_assess` `sbti` (v0.20) |
-| | TNFD v1 | 14 LEAP / pillar disclosures (now feeding the ISSB nature Practice Statement) |
+| | ASEAN Taxonomy v3 · MAS SAT | Green / Amber (Transition) / Red traffic-light screen across 8 regional activities + MAS TRACTION Transition Credits integrity check for managed early coal phase-outs (v0.21) |
+| **Climate & nature** | PCAF | Financed-emissions attribution, sector defaults, weighted data quality; Dec-2025 Part A update (10 asset classes; `framework_assess` `pcaf`) (v0.21) |
+| | SBTi (Corporate & FINZ for Funds) | Corporate 1.5 °C / Net-Zero (`sbti`; V1.3.1 & V2.0 window) + **SBTi FINZ V1.0** for PE & impact funds (`sbti_finz`; ≥25% + board boundary, 24m grace, fossil halt, 2030/2050) (v0.21) |
+| | ISSB Nature ED · TNFD v1 LEAP | Oct 2026 ISSB Practice Statement 1 Exposure Draft + 14 TNFD disclosures, 4 LEAP steps, FPIC (`G.C`) & GBF Target 15 (`framework_assess` `tnfd` / `issb_nature`) (v0.21) |
 | | CDP | Climate / water / forests questionnaire intake + readiness screen (`framework_assess`) |
-| | GHG Protocol | Scope 1/2 inventory (Scope 3 via PCAF) with versioned factor catalog; Scope 3 method recorded per inventory (v0.19) |
+| | GHG Protocol · PACM Art 6.4 & CCPs | Scope 1/2 inventory (Scope 3 via PCAF) with versioned factor catalog + Paris Agreement Article 6.4 (`6.4ERs` CA / 2% OMGE / 5% SOP) & ICVCM CCP credit screen (v0.21) |
 | | NGFS scenarios | Physical/transition portfolio exposure across 7 NGFS pathways + illustrative value-at-risk |
-| **Impact management** | IFC OPIM | 9-principle verification readiness + Principle 8 exit-impact |
+| **Impact management** | ISO/UNDP 53001:2026 · UNDP SDG Impact | Certifiable SDG Management System Standard (Clauses 4–10 PDCA + Strategy, Management Approach, Transparency & Governance pillars) (v0.21) |
+| | B Lab Standards V2 (Version 7) | Foundation Requirements + non-compensatory pass/fail minimums across all 7 Mandatory Impact Topics, scaled by size tier (v0.21) |
+| | Impact Frontiers IPRN · GIIN COMPASS | 5-pillar IPRN for PE/VC LP reports + **GIIN COMPASS** (*Scale · Pace · Efficiency*) cross-portfolio impact comparison (`giin_compass`) (v0.21) |
+| | ICMA Harmonised Impact · SLBP | GSS+ Use-of-Proceeds 4 pillars, Green Enabling safeguards, Harmonised Impact Reporting (pro-rata & ex-ante/ex-post) & SLBP/SLLP 5-component check + Convergence 4Cs Catalytic Capital Stack designer (v0.21) |
+| | IFC OPIM | 9-principle verification readiness + Principle 8 exit-impact |
 | | SROI | Deadweight / attribution / displacement / drop-off adjustments |
 | | MOI + Impact-adjusted IRR | Newton-Raphson, optional shadow price |
 | | IFVI / VBA monetary valuation | Value-factor catalogue → net monetary impact, benefit/cost ratio, impact multiple of money |
@@ -656,7 +662,7 @@ cross-references to IRIS+ metric IDs via the shared
 | | Green Authenticity Index (GAI) | Ratio of substantive to vague claims |
 | | Cheap Talk Index (CTI) | Forward-looking vs. evidenced statements |
 | | Per-claim explainable reviewer | `concrete` / `mixed` / `vague` / `buzzword_only` classification + severity |
-| **Assurance** | ISAE 3000 / AA1000 | Management-assertion + subject-matter + evidence register |
+| **Assurance** | ISSA 5000 / HKSSA 5000 · ISAE 3000 / AA1000 | 8-domain ISSA 5000 limited & reasonable assurance readiness screen (effective 2026-12-15) + management-assertion, subject-matter & evidence pack (v0.21) |
 | | SOC 2 Type II / ISO 27001 | Starter control set with readiness report |
 | | Verification workspace | Finding lifecycle + threaded comments (v0.15.0) |
 | | 3-pillar assurance bundle | HMAC-signed evidence graph + audit trail + workspace (v4) |
@@ -675,7 +681,7 @@ tool's description and the counts quoted in these docs, is in
 | Pre-screen & core assessment | `pitch_deck_analyze`, `iris_catalog`, `sdg_mapper`, `five_dimension_assess`, `gap_analysis`, `impact_metric_recommender`, `impact_data_quality` |
 | Due diligence & evidence | `dd_checklist`, `product_passport` |
 | Risk & credibility | `greenwashing_detect` (incl. EU ECGT, UK FCA), `impact_risk_opportunity`, `exclusion_screening` |
-| Frameworks & reporting | `framework_assess` (incl. VSME, HK Taxonomy, EU Taxonomy, SBTi, HKEX ESG Code, HKFRS S1, SFDR 2.0), `esg_toolbox`, `cross_reference`, `impact_report`, `impact_valuation` |
+| Frameworks & reporting | `framework_assess` (incl. ISO 53001, B Corp V2, Impact Frontiers, ISSA 5000, UK SDR, ASEAN v3, ISSB Nature/TNFD, PCAF, ICMA, VSME, EU/HK Taxonomy, SBTi, HKEX ESG Code, HKFRS S1/S2, SFDR 2.0), `esg_toolbox`, `cross_reference`, `impact_report`, `impact_valuation` |
 | Decisions & deadlines | `decision_workflow`, `regulatory_calendar` |
 | Portfolio | `portfolio_analyze`, `portfolio_query`, `pipeline`, `monitoring`, `trend_analysis` |
 | Stakeholder voice & narrative | `stakeholder_voice`, `improvement_advisor`, `lp_narrative` |
@@ -825,15 +831,8 @@ OpenAPI docs at `/docs`.
 Strategy and engineering plans live in [`docs/`](docs/):
 
 - [`docs/roadmap-v8.md`](docs/roadmap-v8.md) — **current**: secure by default, Methodology 2.0 (expected impact with ranges), evidence-aware extraction, the company lifecycle, 2027 standards. Its parameters stay *illustrative* until the expert calibration study ([protocol](docs/methodology/calibration-protocol.md); 57-deck kit ready) has been rated.
-- [`docs/roadmap-v7.md`](docs/roadmap-v7.md) — trust fixes, effortless first run, decision-first reports, standards currency. Shipped as 0.17.
-- [`docs/roadmap-v2.md`](docs/roadmap-v2.md) — Institutional-readiness plan: data contracts, investee collection, climate accounting, LP reporting, assurance, causal impact, and governed AI.
-- [`docs/roadmap-v3.md`](docs/roadmap-v3.md) / [`-v3-implementation.md`](docs/roadmap-v3-implementation.md) — Trust infrastructure. Shipped.
-- [`docs/roadmap-v4.md`](docs/roadmap-v4.md) — Consultant-led engagement suite. Backend shipped; frontend and paid-data wiring deferred.
-- [`docs/roadmap-v5.md`](docs/roadmap-v5.md) — Legally-current and frontier measurement wave. Shipped.
-- [`docs/roadmap-v6.md`](docs/roadmap-v6.md) — Comparable, assured, and connected wave. Planning baseline with initial v6 surfaces shipped.
-- [`docs/roadmap-updates-2026-07.md`](docs/roadmap-updates-2026-07.md) — July 2026 regulatory and implementation delta; actionable items shipped.
-- [`ROADMAP.md`](ROADMAP.md) — historical engineering record.
-- [`CHANGELOG.md`](CHANGELOG.md) — release notes.
+- [`docs/roadmap-v7.md`](docs/roadmap-v7.md) — trust fixes, effortless first run, decision-first reports, standards currency (shipped as 0.17); earlier institutional, trust, engagement, frontier, and comparable waves live in `roadmap-v2.md` through `roadmap-v6.md` and `roadmap-updates-2026-07.md`.
+- [`ROADMAP.md`](ROADMAP.md) · [`CHANGELOG.md`](CHANGELOG.md) — historical engineering record and release notes.
 
 ## Contributing
 

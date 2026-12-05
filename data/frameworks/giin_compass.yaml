@@ -1,0 +1,47 @@
+# GIIN COMPASS — Methodology for Comparing and Assessing Impact
+# Standardizes cross-portfolio quantitative impact performance comparison across Scale, Pace, and Efficiency.
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+standard_id: GIIN_COMPASS
+version: "2024-2026"
+published_date: "2023-11-15"
+source: "Global Impact Investing Network (GIIN), COMPASS: The Methodology for Comparing and Assessing Impact"
+source_url: https://thegiin.org/publication/post/compass-the-methodology-for-comparing-and-assessing-impact/
+scope_note: >-
+  GIIN COMPASS establishes an industry-standard quantitative methodology for comparing impact performance
+  across deals and funds on three distinct analytical dimensions — Scale, Pace, and Efficiency — using
+  standardized IRIS+ indicators, baselines, SDG target horizons, and enterprise/investor attribution,
+  without collapsing incompatible outcomes into a single composite index.
+dimensions:
+  - id: boundary_and_iris_selection
+    title: "1. Analytical Boundary, Stakeholder Segmentation & Standardized IRIS+ Indicators"
+    summary: "Define investment scope, stakeholder group, and standardized IRIS+ outcome/output metrics in natural units."
+    cues:
+      - '\b(?:iris\+?|standardized metric|outcome indicator|natural units|stakeholder group|target population)\b'
+      - '\b(?:reporting period|investment boundary|attribution)\b'
+  - id: baseline_and_target_threshold
+    title: "2. Pre-Investment Baseline & Target Threshold (SDG / 2030 Benchmark)"
+    summary: "Anchor every indicator to a pre-investment baseline (t0), end-of-period actual (t1), and external SDG/local need threshold."
+    cues:
+      - '\b(?:baseline|base year|pre[- ]investment|prior period|t0)\b'
+      - '\b(?:target|2030|sdg\s*\d+|benchmark|threshold)\b'
+  - id: scale
+    title: "3. Scale — Net Absolute Outcome Change"
+    summary: "Measure net absolute impact achieved over the period (Actual - Baseline) and total underserved stakeholder reach."
+    cues:
+      - '\b(?:net change|net reduction|avoided|additional|increase from baseline|reach|beneficiar\w*|households|tco2e)\b'
+  - id: pace
+    title: "4. Pace — Annualized Rate of Change vs. Target Trajectory"
+    summary: "Compare annualized progress ((Actual - Baseline) / Years) against the required annual rate to meet the 2030/target threshold."
+    cues:
+      - '\b(?:annuali[sz]ed|year[- ]on[- ]year|yoy|cagr|pace|rate of change|trajectory|on track|run[- ]rate)\b'
+  - id: efficiency
+    title: "5. Efficiency — Attributable Impact per Unit of Capital Deployed"
+    summary: "Compute attributable outcome change per $1M invested ((Net Change * Investor Share) / Capital Deployed), alongside enterprise contribution."
+    cues:
+      - '\b(?:per\s*\$?\s*1?\s*m(?:illion)?|per dollar|capital deployed|invested capital|cost[- ]effectiveness|impact per|attribution share|pro[- ]rata)\b'
+  - id: comparability_guardrails
+    title: "6. Comparability Guardrails & Data-Quality Provenance"
+    summary: "Compare only like-for-like indicators/units; disclose estimation provenance and never sum disparate outcomes into one score."
+    cues:
+      - '\b(?:data quality|provenance|verified|audited|like[- ]for[- ]like|not aggregated|natural units|confidence)\b'

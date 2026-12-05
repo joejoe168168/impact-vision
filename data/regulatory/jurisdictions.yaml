@@ -142,16 +142,24 @@ jurisdictions:
     proposed its rescission on 2026-05-29. California SB 253/261 (plus copycat state bills) are the operative US
     obligations; ISSB remains voluntary.'
 - jurisdiction: Singapore
-  source: SGX RegCo / ACRA
+  source: SGX RegCo / ACRA / MAS
   frameworks:
-  - MAS green taxonomy
+  - MAS Singapore-Asia Taxonomy (SAT) & ASEAN Taxonomy Version 3
+  - MAS TRACTION Transition Credits
   - ISSB IFRS S1
   - ISSB IFRS S2
   obligations:
   - obligation_id: sgx_climate
     framework: SGX climate disclosure
-    title: SGX climate disclosure
-    summary: Phased mandatory climate disclosure by sector.
+    title: SGX ISSB-aligned climate disclosure
+    summary: Mandatory ISSB-based climate reporting for all SGX-listed issuers from FY2025 (Scope 1 & 2; Large non-STI >=S$1B Scope 3 from FY2028).
+  - obligation_id: mas_sat_transition_screen
+    framework: Singapore-Asia Taxonomy / ASEAN Taxonomy v3
+    title: Green & Amber transition taxonomy + TRACTION credit integrity screen
+    summary: Classify sustainable and transition finance activities (Green / Amber / Red) and verify early coal retirement TRACTION criteria where transition credits are used.
+    as_of: '2026-12-05'
+    last_verified: '2026-12-05'
+    source_url: https://www.mas.gov.sg/development/sustainable-finance/singapore-asia-taxonomy
 - jurisdiction: Switzerland
   source: Swiss Federal Council
   frameworks:

@@ -237,13 +237,72 @@ def get_edci_metrics(
     category: str | None = None,
     *,
     required_only: bool = False,
+    include_2027_preview: bool = False,
 ) -> list[EDCIMetric]:
-    metrics = EDCI_METRICS
+    metrics = [*EDCI_METRICS, *EDCI_2027_SUPPLEMENTAL_METRICS] if include_2027_preview else list(EDCI_METRICS)
     if category:
         metrics = [m for m in metrics if m.category == category]
     if required_only:
         metrics = [m for m in metrics if m.required]
     return metrics
+
+
+EDCI_2027_SUPPLEMENTAL_METRICS: list[EDCIMetric] = [
+    EDCIMetric(
+        id="EDCI-G2",
+        name="AI Adoption & Responsible AI Governance",
+        category="governance",
+        description=(
+            "2027 EDCI / ILPA refresh field: board/management AI governance policy, "
+            "human-in-the-loop controls, and responsible AI risk assessment."
+        ),
+        unit="Yes/No + policy scope",
+        data_points=["AI governance policy", "Responsible AI risk controls"],
+        required=False,
+        reporting_cycle="2027",
+    ),
+    EDCIMetric(
+        id="EDCI-E8",
+        name="PCAF Attribution Denominator (EVIC / Total Equity + Debt)",
+        category="environment",
+        description=(
+            "2027 EDCI / ILPA Portfolio Company refresh field: enterprise value including cash (EVIC) "
+            "or total balance-sheet equity + debt enabling LP Scope 3 Category 15 attribution."
+        ),
+        unit="currency",
+        data_points=["Enterprise value including cash (EVIC)", "Total equity + debt"],
+        required=False,
+        reporting_cycle="2027",
+    ),
+]
+
+
+def assess_edci_2027_readiness(
+    *,
+    description: str = "",
+    document_text: str = "",
+    reported_data: dict[str, str] | None = None,
+) -> dict[str, object]:
+    """Screen readiness for the 2027 EDCI + ILPA Portfolio Company refresh additions."""
+    base = assess_edci_coverage(reported_data=reported_data, company_description=description, document_text=document_text)
+    combined = f"{description}\n{document_text}".lower()
+    reported = {str(k).strip().upper(): str(v) for k, v in (reported_data or {}).items()}
+    ai_gov = "EDCI-G2" in reported or any(
+        k in combined for k in ("ai governance", "responsible ai", "eu ai act", "human-in-the-loop", "ai policy")
+    )
+    pcaf_denom = "EDCI-E8" in reported or any(
+        k in combined for k in ("evic", "enterprise value including cash", "pcaf attribution", "financed emissions")
+    )
+    return {
+        "reporting_cycle": "2027-preview",
+        "core_2026_coverage_pct": base["coverage_pct"],
+        "ai_governance_ready": ai_gov,
+        "pcaf_attribution_ready": pcaf_denom,
+        "ilpa_2027_refresh_note": (
+            "ILPA Portfolio Company Metrics Template (final due January 2027) converges ESG/diversity "
+            "data onto EDCI core fields plus AI governance (EDCI-G2) and PCAF attribution (EDCI-E8)."
+        ),
+    }
 
 
 def edci_core_iris_metric_ids() -> list[str]:

@@ -137,6 +137,50 @@ def create_report(source: Path | list[Path], *, name: str = "", sector: str = ""
     return _public(record)
 
 
+def _refresh_signed_deliverables(folder: Path, data: dict[str, Any]) -> None:
+    """Re-stamp on-disk deliverables in *folder* after reviewer sign-off."""
+    from impact_vision.impact import exports
+    from impact_vision.impact.ai_provenance import ai_provenance_for_report, html_marking, machine_marking
+    from impact_vision.impact.report_templates.decision_report import render_decision_report
+    from impact_vision.impact.report_templates.onepager import render_ic_onepager
+
+    marking = machine_marking(ai_provenance_for_report(data))
+    head_tags = html_marking(marking)
+    for item in folder.iterdir():
+        if not item.is_file() or item.name == "report.json":
+            continue
+        try:
+            if item.name.endswith("_impact_report.html"):
+                item.write_text(render_decision_report(data), encoding="utf-8")
+            elif item.name.endswith("_ic_onepager.html"):
+                item.write_text(render_ic_onepager(data), encoding="utf-8")
+            elif item.name.endswith(".html"):
+                html = item.read_text(encoding="utf-8")
+                cleaned = re.sub(
+                    r'<meta name="generator"[^>]*>\s*<meta name="iptc:digitalsourcetype"[^>]*>\s*'
+                    r'<meta name="ai-disclosure"[^>]*>\s*<meta name="ai-human-review"[^>]*>\s*'
+                    r'<script type="application/ld\+json" id="ai-marking">.*?</script>\s*',
+                    "",
+                    html,
+                    count=1,
+                    flags=re.S,
+                )
+                if "</head>" in cleaned:
+                    item.write_text(cleaned.replace("</head>", head_tags + "</head>", 1), encoding="utf-8")
+            elif item.name.endswith("_data.xlsx"):
+                exports.write_xlsx(data, item)
+            elif item.name.endswith("_data.csv"):
+                item.write_text(exports.to_csv(data), encoding=exports.CSV_ENCODING)
+            elif item.name.endswith("_summary.json"):
+                summary_obj = json.loads(item.read_text(encoding="utf-8"))
+                if isinstance(summary_obj, dict):
+                    summary_obj["ai_provenance"] = ai_provenance_for_report(data).model_dump(mode="json")
+                    summary_obj["ai_marking"] = marking
+                    item.write_text(json.dumps(summary_obj, indent=2, default=str), encoding="utf-8")
+        except Exception:  # noqa: BLE001 - best-effort Deliverable refresh
+            continue
+
+
 def sign_off_report(report_id: str, reviewer: str, *, note: str = "") -> dict[str, Any]:
     """Record that a named person reviewed the report and takes editorial responsibility.
 
@@ -163,6 +207,7 @@ def sign_off_report(report_id: str, reviewer: str, *, note: str = "") -> dict[st
     record.setdefault("sign_offs", []).append({"reviewer": reviewer, "at": when, "note": note.strip()[:2000],
                                               "report_sha256": digest})
     path.write_text(json.dumps(record, default=str), encoding="utf-8")
+    _refresh_signed_deliverables(path.parent, data)
     try:
         from impact_vision.impact.audit_trail import AuditTrail
         from impact_vision.impact.company_record import add_event
@@ -202,7 +247,10 @@ def render_portfolio_page(*, jurisdictions: str = "auto", fund_name: str = "Port
             continue
         seen.add(key)
         try:
-            records.append(load_report(meta["id"]))
+            rec = load_report(meta["id"])
+            rec.setdefault("link", f"/api/v1/chat/reports/{meta['id']}/view")
+            rec.setdefault("report_id", meta["id"])
+            records.append(rec)
         except (OSError, ValueError, HTTPException):
             continue
     pipeline_rows: list[dict[str, Any]] = []
@@ -275,10 +323,14 @@ def _share_key() -> bytes:
     (_web_home() / "web-reports").mkdir(parents=True, exist_ok=True)
     key_file = _web_home() / "web-reports" / ".share.key"  # one key for every tenant
     if not key_file.exists():
-        fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w") as fh:
-            fh.write(secrets.token_hex(32))
-    return key_file.read_text().strip().encode("utf-8")
+        try:
+            fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(secrets.token_hex(32))
+    return key_file.read_text(encoding="utf-8").strip().encode("utf-8")
 
 
 def _b64(data: bytes) -> str:
@@ -589,6 +641,61 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
     async def view(report_id: str, audience: str = "full", lang: str = "en", theme: str = "") -> HTMLResponse:
         audience, lang = _check_view(audience, lang)
         return HTMLResponse(render_report(load_report(report_id), audience=audience, lang=lang, theme=theme))
+
+    @router.get("/reports/{report_id}/export", dependencies=deps)
+    async def export_report(
+        report_id: str,
+        format: str = "html",
+        audience: str = "full",
+        lang: str = "en",
+        theme: str = "",
+    ) -> Any:
+        from fastapi.responses import Response
+        from impact_vision.impact.pipeline import slugify
+
+        audience, lang = _check_view(audience, lang)
+        record = load_report(report_id)
+        stem = slugify(str(record.get("company") or "report"))
+        fmt = format.strip().lower()
+        if fmt == "html":
+            html = render_report(record, audience=audience, lang=lang, theme=theme)
+            fname = f"{stem}_{audience}_{lang}.html"
+            return Response(
+                content=html,
+                media_type="text/html; charset=utf-8",
+                headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+            )
+        if fmt == "onepager":
+            from impact_vision.impact.report_templates.onepager import render_ic_onepager
+
+            data = dict(record["report_data"])
+            if theme in {"light", "dark"}:
+                data["theme"] = theme
+            html = render_ic_onepager(data, lang=lang)
+            fname = f"{stem}_ic_onepager_{lang}.html"
+            return Response(
+                content=html,
+                media_type="text/html; charset=utf-8",
+                headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+            )
+        if fmt == "pdf":
+            import tempfile
+            from impact_vision.impact.report_templates.pdf import PdfUnavailable, html_to_pdf
+
+            html = render_report(record, audience=audience, lang=lang, theme="light")
+            with tempfile.TemporaryDirectory() as tmp:
+                out_pdf = Path(tmp) / f"{stem}_{audience}_{lang}.pdf"
+                try:
+                    await asyncio.to_thread(html_to_pdf, html, out_pdf)
+                except PdfUnavailable as exc:
+                    raise HTTPException(status_code=503, detail=str(exc)) from exc
+                pdf_bytes = out_pdf.read_bytes()
+            return Response(
+                content=pdf_bytes,
+                media_type="application/pdf",
+                headers={"Content-Disposition": f'attachment; filename="{stem}_{audience}_{lang}.pdf"'},
+            )
+        raise HTTPException(status_code=422, detail="format must be one of html, onepager, pdf")
 
     @router.get("/reports/{report_id}/files/{name}", dependencies=deps)
     async def file(report_id: str, name: str) -> Any:

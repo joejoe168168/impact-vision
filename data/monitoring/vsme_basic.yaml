@@ -1,12 +1,14 @@
 # VSME Basic Module datapoints asked in the annual monitoring request (v8 W3.4).
-# A small, investor-relevant subset; the full module is longer.
-as_of: "2026-10-09"
-source: "EFRAG Voluntary Sustainability Reporting Standard for non-listed SMEs (VSME), Dec 2024; Commission Recommendation on the VSME, Jul 2025"
+# Commission Delegated Regulation (EU) 2026/1560 (in force 2026-09-24).
+as_of: "2026-11-10"
+last_verified: "2026-12-05"
+source: "Commission Delegated Regulation (EU) 2026/1560 (Voluntary SME Standard, Basic Module B1-B11)"
 source_url: https://www.efrag.org/en/projects/voluntary-reporting-standard-for-smes-vsme
+data_status: illustrative
 status: illustrative
 datapoints:
-  - {id: energy_mwh, ref: "VSME B3", label: "Total energy consumption", unit: "MWh"}
-  - {id: scope1_t, ref: "VSME B3", label: "Gross Scope 1 GHG emissions", unit: "tCO2e"}
-  - {id: scope2_t, ref: "VSME B3", label: "Gross location-based Scope 2 GHG emissions", unit: "tCO2e"}
-  - {id: employees, ref: "VSME B8", label: "Employees (headcount) at year end", unit: "people"}
-  - {id: accidents, ref: "VSME B9", label: "Recordable work-related accidents", unit: "count"}
+  - {id: energy_mwh, vsme_code: "VSME-B3-1", vsme_field: "total_energy_mwh", iris_id: "OI8825", ref: "VSME B3", label: "Total energy consumption", unit: "MWh"}
+  - {id: scope1_t, vsme_code: "VSME-B3-2", vsme_field: "scope1_tco2e", iris_id: "OI4112", ref: "VSME B3", label: "Gross Scope 1 GHG emissions", unit: "tCO2e"}
+  - {id: scope2_t, vsme_code: "VSME-B3-3", vsme_field: "scope2_location_tco2e", iris_id: "OI9604", ref: "VSME B3", label: "Gross location-based Scope 2 GHG emissions", unit: "tCO2e"}
+  - {id: employees, vsme_code: "VSME-B8", vsme_field: "employees_headcount", iris_id: "OI8869", ref: "VSME B8", label: "Employees (headcount) at year end", unit: "people"}
+  - {id: accidents, vsme_code: "VSME-B9", vsme_field: "work_related_accidents", iris_id: "OI3757", ref: "VSME B9", label: "Recordable work-related accidents", unit: "count"}

@@ -48,6 +48,10 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
 .q { font-size: 0.9rem; }
 .q blockquote { margin: 2px 0 0; color: var(--ink); font-style: normal; }
 .co-link { color: inherit; }
+.heat-tools { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; flex-wrap: wrap; }
+.heat-tools input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.86rem; min-width: 240px; }
+table.heat th[data-sort] { cursor: pointer; user-select: none; }
+table.heat th[data-sort]:hover { color: var(--ink); text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>
 </head>
@@ -98,7 +102,7 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
     <p class="lede">Stale assessments, missing data and greenwashing flags.</p>
     {% if v.attention %}
     <ul class="list">
-      {% for a in v.attention %}<li><span class="pill {{ a.tone }}" style="flex:none">{{ a.company }}</span><span class="what">{{ a.reason }}</span></li>{% endfor %}
+      {% for a in v.attention %}<li><span class="pill {{ a.tone }}" style="flex:none">{% if a.link %}<a class="co-link" href="{{ a.link }}" target="_blank" rel="noopener">{{ a.company }}</a>{% else %}{{ a.company }}{% endif %}</span><span class="what">{{ a.reason }}</span></li>{% endfor %}
     </ul>
     {% else %}<p class="muted">Nothing flagged.</p>{% endif %}
   </section>
@@ -108,20 +112,24 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
   <h2 id="h-heat">Impact heat-map</h2>
   <p class="lede">Stage, expected impact (P50, natural units) and evidence quality, then 5 Dimensions (1–5) and material SDG scores (0–100). Darker means stronger.</p>
   {% if v.companies %}
+  <div class="heat-tools no-print">
+    <input id="heatFilter" type="search" placeholder="Filter companies, sectors, geographies or stages…" aria-label="Filter companies">
+    <span id="heatCount" class="small muted"></span>
+  </div>
   <div class="table-wrap">
-  <table class="heat">
+  <table class="heat" id="heatTable">
     <caption class="sr-only">5 Dimensions and SDG scores per company</caption>
     <thead><tr>
-      <th scope="col" class="co">Company</th><th scope="col">Stage</th><th scope="col">Gate</th>
-      <th scope="col" title="Expected impact, P50">Impact P50</th><th scope="col" title="Evidence quality (0–100)">Evidence</th>
+      <th scope="col" class="co" data-sort="name">Company</th><th scope="col" data-sort="stage">Stage</th><th scope="col" data-sort="gate">Gate</th>
+      <th scope="col" data-sort="impact" title="Expected impact, P50">Impact P50</th><th scope="col" data-sort="eq" title="Evidence quality (0–100)">Evidence</th>
       {% for d in v.dim_labels %}<th scope="col">{{ d }}</th>{% endfor %}
       <th class="gap" aria-hidden="true"></th>
       {% for s in v.sdg_cols %}<th scope="col" title="SDG {{ s.goal }} — {{ s.name }}"><span class="sdg-h" style="background:{{ s.color }};color:{{ s.ink }}">{{ s.goal }}</span><span class="sr-only"> SDG {{ s.goal }} {{ s.name }}</span></th>{% endfor %}
     </tr></thead>
     <tbody>
     {% for c in v.companies %}
-      <tr>
-        <td class="co">{% if c.link %}<a class="co-link" href="{{ c.link }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}<small>{{ c.meta }}</small></td>
+      <tr data-name="{{ c.name | lower }}" data-stage="{{ c.stage_label | lower }}" data-gate="{{ c.gate_label | lower }}" data-impact="{{ c.impact_p50 if c.impact_p50 is defined else -1 }}" data-eq="{{ c.eq if c.eq is not none else -1 }}" data-search="{{ (c.name ~ ' ' ~ c.meta ~ ' ' ~ c.stage_label ~ ' ' ~ c.gate_label) | lower }}">
+        <td class="co">{% if c.link %}<a class="co-link" href="{{ c.link }}" target="_blank" rel="noopener">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}<small>{{ c.meta }}</small></td>
         <td style="background:none">{{ c.stage_label or '—' }}</td>
         <td style="background:none"><span class="pill {{ c.tone }}">{{ c.gate_label }}</span></td>
         <td style="background:none" class="num" title="{{ c.impact_unit }}">{{ c.impact_text }}</td>
@@ -162,14 +170,47 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
     <ul class="list">
       {% for r in v.review %}
       <li class="q"><span class="days">{{ '%.0f' % (r.confidence * 100) }}%</span>
-        <span class="what"><strong>{{ r.company }}</strong> · {{ r.category }}{% if r.nesta %} · NESTA {{ r.nesta }}{% endif %}<blockquote>“{{ r.text }}”</blockquote></span></li>
+        <span class="what"><strong>{% if r.link %}<a class="co-link" href="{{ r.link }}" target="_blank" rel="noopener">{{ r.company }}</a>{% else %}{{ r.company }}{% endif %}</strong> · {{ r.category }}{% if r.nesta %} · NESTA {{ r.nesta }}{% endif %}<blockquote>“{{ r.text }}”</blockquote></span></li>
       {% endfor %}
     </ul>
     {% else %}<p class="muted">No low-confidence extractions.</p>{% endif %}
   </section>
 </div>
 
-<footer class="footer"><p style="margin:0">Generated by Impact Vision · scores are screening estimates, not assurance. Machine-generated by rules and deterministic scoring; no generative AI. Review before relying on it.</p></footer>
+<footer class="footer"><p style="margin:0">Generated by Impact Vision · scores are screening estimates, not assurance. {{ v.ai_disclosure or 'Machine-generated by rules and deterministic scoring; no generative AI. Review before relying on it.' }}</p></footer>
 </main>
+<script>
+(function () {
+  var inp = document.getElementById("heatFilter"), tbl = document.getElementById("heatTable"), cnt = document.getElementById("heatCount");
+  if (!inp || !tbl) return;
+  var tbody = tbl.querySelector("tbody"), asc = true, lastCol = "";
+  function updateCount() {
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+    var shown = rows.filter(function (r) { return !r.hidden; }).length;
+    if (cnt) cnt.textContent = inp.value.trim() ? (shown + " of " + rows.length + " shown") : "";
+  }
+  inp.addEventListener("input", function () {
+    var q = inp.value.trim().toLowerCase();
+    Array.prototype.forEach.call(tbody.querySelectorAll("tr"), function (r) {
+      r.hidden = !!(q && (r.getAttribute("data-search") || "").indexOf(q) === -1);
+    });
+    updateCount();
+  });
+  Array.prototype.forEach.call(tbl.querySelectorAll("th[data-sort]"), function (th) {
+    th.addEventListener("click", function () {
+      var col = th.getAttribute("data-sort");
+      asc = (lastCol === col) ? !asc : (col === "name" || col === "stage" || col === "gate");
+      lastCol = col;
+      var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+      rows.sort(function (a, b) {
+        var av = a.getAttribute("data-" + col) || "", bv = b.getAttribute("data-" + col) || "";
+        if (col === "impact" || col === "eq") { return (asc ? 1 : -1) * (parseFloat(av) - parseFloat(bv)); }
+        return (asc ? 1 : -1) * av.localeCompare(bv);
+      });
+      rows.forEach(function (r) { tbody.appendChild(r); });
+    });
+  });
+})();
+</script>
 </body>
 </html>

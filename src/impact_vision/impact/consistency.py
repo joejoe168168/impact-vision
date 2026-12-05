@@ -47,19 +47,32 @@ def find_conflicts(claims: Iterable[Any]) -> list[dict[str, Any]]:
                              "sentence": text.strip(" -•*\t"),
                              "page": page, "years": set(_YEAR.findall(text))})
 
-    conflicts = []
+    conflicts: list[dict[str, Any]] = []
     for metric_id, rows in seen.items():
         if len(rows) < 2:
             continue
-        low, high = min(rows, key=lambda r: r["value"]), max(rows, key=lambda r: r["value"])
-        if high["value"] <= 0 or (high["value"] - low["value"]) / high["value"] <= tolerance:
+        by_period: dict[frozenset[str], list[dict[str, Any]]] = {}
+        for r in rows:
+            by_period.setdefault(frozenset(r["years"]), []).append(r)
+        best_pair: tuple[dict[str, Any], dict[str, Any]] | None = None
+        best_diff = 0.0
+        for group in by_period.values():
+            if len(group) < 2:
+                continue
+            low, high = min(group, key=lambda r: r["value"]), max(group, key=lambda r: r["value"])
+            if high["value"] <= 0:
+                continue
+            diff = (high["value"] - low["value"]) / high["value"]
+            if diff > tolerance and diff > best_diff:
+                best_diff = diff
+                best_pair = (low, high)
+        if best_pair is None:
             continue
-        if low["years"] != high["years"]:
-            continue  # a dated figure against another period (or an undated one): growth, not a contradiction
+        low, high = best_pair
         conflicts.append({
             "metric_id": metric_id,
             "values": [low["display"], high["display"]],
-            "difference_pct": round(100 * (high["value"] - low["value"]) / high["value"]),
+            "difference_pct": round(100 * best_diff),
             "sources": [{"value": r["display"], "sentence": r["sentence"], "page": r["page"]} for r in (low, high)],
         })
     conflicts.sort(key=lambda c: -c["difference_pct"])

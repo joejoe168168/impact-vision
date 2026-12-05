@@ -27,7 +27,7 @@ DIMENSIONS = ("what", "who", "how_much", "contribution", "risk")
 
 # Keys that only matter for the full audit trail (or are duplicates).
 _SLIM_DROP_TOP = ("sdg_alignment",)
-_SLIM_DROP_SDG = ("evidence_chain", "provenance", "scoring_basis")
+_SLIM_DROP_SDG = ("evidence_chain", "scoring_basis")
 _SLIM_GAP_KEEP = (
     "core_metric_set_basis", "core_metric_set_size", "metrics_reported",
     "metrics_missing", "coverage_percentage", "missing_by_dimension", "recommendations",
@@ -422,7 +422,7 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
                  "yes" if o.get("verified") else "no", o.get("source", "")] for o in outcomes],
                widths={1: 26, 2: 30, 10: 80}, formats={3: "#,##0", 4: "#,##0", 5: "#,##0", 6: "0.0", 8: "0"})
         shares = {(_outcome_label(o), d.get("factor")): d.get("share") for o in outcomes
-                  for d in o.get("drivers") or []}
+                  for d in (o.get("all_drivers") or o.get("drivers") or [])}
         _table(wb.create_sheet("Impact factors"),
                ["Outcome", "Factor", "Median", "Spread (sigma)", "Basis", "Share of uncertainty"],
                [[_outcome_label(o), f.get("name", ""), _num(f.get("median")), _num(f.get("sigma")), f.get("why", ""),

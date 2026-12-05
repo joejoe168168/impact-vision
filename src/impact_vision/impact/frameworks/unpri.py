@@ -234,10 +234,10 @@ def assess_unpri_alignment(
     principle_keywords = {
         1: ["esg integration", "esg analysis", "investment policy", "esg tool", "iris+", "sasb", "esg training", "esg research"],
         2: ["active ownership", "engagement", "voting", "proxy", "stewardship", "board seat", "shareholder resolution"],
-        3: ["esg disclosure", "esg reporting", "standardized reporting", "GRI", "TCFD", "integrated reporting", "transparency"],
-        4: ["promote", "RFP", "investment mandate", "service provider", "benchmark", "ESG standard"],
-        5: ["network", "collaborative", "GIIN", "PRI signatory", "coalition", "industry forum", "collective"],
-        6: ["report", "disclose", "transparency report", "annual report", "LP report", "progress report"],
+        3: ["esg disclosure", "esg reporting", "standardized reporting", "gri", "tcfd", "integrated reporting", "transparency"],
+        4: ["promote", "rfp", "investment mandate", "service provider", "benchmark", "esg standard"],
+        5: ["network", "collaborative", "giin", "pri signatory", "coalition", "industry forum", "collective"],
+        6: ["report", "disclose", "transparency report", "annual report", "lp report", "progress report"],
     }
 
     for principle in UNPRI_PRINCIPLES:

@@ -40,8 +40,10 @@ function ConversationViewInner({
 }): React.JSX.Element {
 	const {theme} = useTheme();
 	const isCodexStyle = outputStyle === 'codex';
-	const visible = items.slice(-40);
-	const grouped = groupToolPairs(visible);
+	const hasPendingTailTool = items.length > 0 && items[items.length - 1]?.role === 'tool';
+	const committedItems = hasPendingTailTool ? items.slice(0, -1) : items;
+	const pendingTool = hasPendingTailTool ? items[items.length - 1] : null;
+	const grouped = groupToolPairs(committedItems);
 
 	return (
 		<Box flexDirection="column" flexGrow={1}>
@@ -70,6 +72,8 @@ function ConversationViewInner({
 					);
 				}}
 			</Static>
+
+			{pendingTool ? <ToolCallDisplay item={pendingTool} outputStyle={outputStyle} /> : null}
 
 			{assistantBuffer ? (
 				isCodexStyle ? (

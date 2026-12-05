@@ -43,8 +43,22 @@ class FrameworkInput(BaseModel):
         "hk_taxonomy",
         "eu_taxonomy",
         "sbti",
+        "sbti_finz",
         "hkex_esg",
         "hkfrs_s1",
+        "hkfrs_s2",
+        "hk_pack",
+        "iso_53001",
+        "b_corp_v2",
+        "impact_frontiers",
+        "uk_sdr_impact",
+        "issa_5000",
+        "asean_taxonomy",
+        "tnfd",
+        "issb_nature",
+        "pcaf",
+        "icma_impact",
+        "giin_compass",
         "two_x",
         "tisfd",
         "sbtn",
@@ -110,8 +124,22 @@ FRAMEWORK_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("hk_taxonomy", "Hong Kong Taxonomy for Sustainable Finance", "eligibility / alignment screen"),
     ("eu_taxonomy", "EU Taxonomy alignment (Reg. 2020/852)", "turnover / CapEx / OpEx; (EU) 2026/73 simplification"),
     ("sbti", "SBTi target check", "near-term + net-zero; versions accepted per date"),
+    ("sbti_finz", "SBTi FINZ Standard (PE & Impact Funds)", "FI Net-Zero V1.0; >=25% + board boundary, 24m grace, 2030/2050"),
     ("hkex_esg", "HKEX ESG Reporting Code (Appendix C2)", "Part B, Part C A1-A3 / B1-B8 KPIs, Part D climate"),
     ("hkfrs_s1", "HKFRS S1 gap check", "= IFRS S1; English or Traditional Chinese reports"),
+    ("hkfrs_s2", "HKFRS S2 climate gap check", "= IFRS S2; English or Traditional Chinese reports"),
+    ("hk_pack", "Hong Kong Unified Sustainability Pack", "HKEX C2 + HKFRS S1/S2 + HKMA Taxonomy + HKSSA 5000"),
+    ("iso_53001", "ISO/UNDP 53001:2026 & UNDP SDG Impact Standards", "certifiable SDG MSS Clauses 4-10 + 4 UNDP pillars"),
+    ("b_corp_v2", "B Lab Standards V2 (New B Corp Certification)", "Foundation + 7 mandatory non-compensatory Impact Topics"),
+    ("impact_frontiers", "Impact Frontiers Performance Reporting Norms (IPRN)", "5 pillars for PE/VC LP impact reporting"),
+    ("uk_sdr_impact", "UK FCA SDR Sustainability Impact Label & BlueMark Fund ID", "70% threshold, ToC, naming rule, 4-pillar rating"),
+    ("issa_5000", "IAASB ISSA 5000 / HKSSA 5000 Assurance Readiness", "effective 2026-12-15; limited & reasonable assurance"),
+    ("asean_taxonomy", "ASEAN Taxonomy v3 & Singapore-Asia Taxonomy (SAT)", "Green / Amber / Red + MAS TRACTION Transition Credits"),
+    ("tnfd", "TNFD v1.0 LEAP & ISSB Nature Exposure Draft", "14 disclosures, 4 LEAP steps, GBF Target 15 & FPIC"),
+    ("issb_nature", "ISSB Practice Statement 1 Nature-Related Disclosures (ED)", "Oct 2026 BEES Exposure Draft + TNFD LEAP"),
+    ("pcaf", "PCAF Global GHG Standard (Part A Dec 2025)", "Scope 3 Cat 15 financed emissions & 10 asset classes"),
+    ("icma_impact", "ICMA Harmonised Impact Reporting & GSS+ / SLBP", "Use-of-Proceeds, Green Enabling & Sustainability-Linked Debt"),
+    ("giin_compass", "GIIN COMPASS Impact Comparison Methodology", "Scale, Pace & Efficiency across standardized IRIS+ indicators"),
     ("two_x", "2X Criteria gender-lens investing standard", "2X Global 2024"),
     ("tisfd", "TISFD Inequality & Social-related Financial Disclosures", "beta, 4 pillars"),
     ("sbtn", "Science Based Targets Network nature readiness", "beta, five steps"),
@@ -143,10 +171,24 @@ class FrameworkTool(BaseTool):
         "(EU) 2026/73 simplification (10% materiality threshold)\n"
         "- **sbti**: SBTi near-term / net-zero target check from structured_inputs (SBTiClaim fields); "
         "names the standard versions accepted on the day (V1 thresholds applied)\n"
+        "- **sbti_finz**: SBTi Financial Institutions Net-Zero (FINZ V1.0) for PE/VC & impact funds "
+        "(>=25% + board seat boundary, 24m onboarding grace window, fossil halt, 2030/2050 targets)\n"
         "- **hkex_esg**: HKEX ESG Reporting Code (Listing Rules Appendix C2) gap check on document_text — "
         "Part B mandatory, Part C A1-A3 / B1-B8 KPIs (comply or explain), Part D climate "
         "(structured_inputs.issuer = largecap | main_board | gem; structured_inputs.lang = en | zh-HK)\n"
         "- **hkfrs_s1**: HKFRS S1 (= IFRS S1) gap check on document_text, English or Traditional Chinese\n"
+        "- **hkfrs_s2**: HKFRS S2 (= IFRS S2) climate gap check on document_text, English or Traditional Chinese\n"
+        "- **hk_pack**: Unified Hong Kong assessment (HKEX Appendix C2 + HKFRS S1 + HKFRS S2 + HKMA Taxonomy)\n"
+        "- **iso_53001**: ISO/UNDP 53001:2026 certifiable SDG Management System (Clauses 4-10 + 4 UNDP pillars)\n"
+        "- **b_corp_v2**: B Lab Standards V2 screen (Foundation Requirements + 7 mandatory Impact Topics)\n"
+        "- **impact_frontiers**: Impact Frontiers Impact Performance Reporting Norms (IPRN, 5 PE/VC pillars)\n"
+        "- **uk_sdr_impact**: UK FCA SDR 'Sustainability Impact' label + BlueMark Fund ID 4-pillar rating\n"
+        "- **issa_5000**: IAASB ISSA 5000 / HKSSA 5000 sustainability assurance readiness (effective 2026-12-15)\n"
+        "- **asean_taxonomy**: ASEAN Taxonomy v3 & MAS Singapore-Asia Taxonomy (Green/Amber/Red) + TRACTION Transition Credits\n"
+        "- **tnfd** / **issb_nature**: TNFD v1.0 LEAP + ISSB Oct 2026 Nature Exposure Draft (14 disclosures, FPIC, GBF Target 15)\n"
+        "- **pcaf**: PCAF Global GHG Financed Emissions (Part A Dec 2025; 10 asset classes + data quality score)\n"
+        "- **icma_impact**: ICMA Harmonised Framework for Impact Reporting, Green Enabling Projects & SLBP/SLLP\n"
+        "- **giin_compass**: GIIN COMPASS cross-portfolio impact performance comparison (Scale, Pace & Efficiency)\n"
         "- **VSME**: EFRAG Voluntary SME Standard coverage (Basic B1-B11 + Comprehensive C1-C9); "
         "post-Omnibus-I default reporting set for investee SMEs out of CSRD scope "
         "(use category='basic' or 'comprehensive')\n"
@@ -194,8 +236,22 @@ class FrameworkTool(BaseTool):
             "hk_taxonomy": self._handle_hk_taxonomy,
             "eu_taxonomy": self._handle_eu_taxonomy,
             "sbti": self._handle_sbti,
+            "sbti_finz": self._handle_sbti_finz,
             "hkex_esg": self._handle_hkex_esg,
             "hkfrs_s1": self._handle_hkfrs_s1,
+            "hkfrs_s2": self._handle_hkfrs_s2,
+            "hk_pack": self._handle_hk_pack,
+            "iso_53001": self._handle_iso_53001,
+            "b_corp_v2": self._handle_b_corp_v2,
+            "impact_frontiers": self._handle_impact_frontiers,
+            "uk_sdr_impact": self._handle_uk_sdr_impact,
+            "issa_5000": self._handle_issa_5000,
+            "asean_taxonomy": self._handle_asean_taxonomy,
+            "tnfd": self._handle_tnfd_nature,
+            "issb_nature": self._handle_tnfd_nature,
+            "pcaf": self._handle_pcaf,
+            "icma_impact": self._handle_icma_impact,
+            "giin_compass": self._handle_giin_compass,
             "two_x": self._handle_two_x,
             "tisfd": self._handle_tisfd,
             "sbtn": self._handle_sbtn,
@@ -1422,6 +1478,404 @@ class FrameworkTool(BaseTool):
             return ToolResult(output=to_text(result), metadata=result)
         return ToolResult(output=f"hkfrs_s1 does not support action: {args.action}", is_error=True)
 
+    def _handle_hkfrs_s2(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.hkfrs_s2 import hkfrs_s2_gap, to_text
+
+        lang = str(args.structured_inputs.get("lang") or "en")
+        if args.action == "list":
+            rows = hkfrs_s2_gap("", lang=lang)["requirements"]
+            lines = [f"HKFRS S2 (= IFRS S2 Climate): {len(rows)} requirements\n"]
+            lines += [f"  {r['ref']:<20} {r['title']}" for r in rows]
+            return ToolResult(output="\n".join(lines), metadata={"requirements": rows})
+        if args.action in ("assess", "match"):
+            text = args.document_text or args.description
+            if not text.strip():
+                return ToolResult(output="hkfrs_s2 assess needs document_text (the climate/annual report text)", is_error=True)
+            result = hkfrs_s2_gap(text, lang=lang)
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"hkfrs_s2 does not support action: {args.action}", is_error=True)
+
+    def _handle_hk_pack(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.hk_pack import assess_hk_pack, to_text
+
+        lang = str(args.structured_inputs.get("lang") or "en")
+        issuer = str(args.structured_inputs.get("issuer") or "main_board")
+        if args.action == "list":
+            lines = [
+                "Hong Kong Unified Sustainability Pack:",
+                "  1. HKEX Listing Rules Appendix C2 (Part B mandatory, Part C A1-A3/B1-B8 KPIs, Part D climate)",
+                "  2. HKFRS S1 General Sustainability-related Disclosures (= IFRS S1)",
+                "  3. HKFRS S2 Climate-related Disclosures (= IFRS S2)",
+                "  4. HKMA Hong Kong Taxonomy for Sustainable Finance (Phase 1 & Phase 2A)",
+                "  5. HKICPA HKSSA 5000 Sustainability Assurance routing (effective 2026-12-15)",
+            ]
+            return ToolResult(output="\n".join(lines))
+        if args.action in ("assess", "match"):
+            text = args.document_text or args.description
+            if not text.strip():
+                return ToolResult(output="hk_pack assess needs document_text or description", is_error=True)
+            result = assess_hk_pack(
+                text,
+                company_name=str(args.structured_inputs.get("company_name") or "Issuer"),
+                issuer=issuer,
+                lang=lang,
+                activities=list(args.structured_inputs.get("activities") or []) or None,
+            )
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"hk_pack does not support action: {args.action}", is_error=True)
+
+    def _handle_iso_53001(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.iso_53001 import (
+            assess_iso_53001_readiness,
+            list_iso_53001_clauses,
+            to_text,
+        )
+
+        if args.action == "list":
+            clauses = list_iso_53001_clauses(args.category)
+            lines = [f"ISO/UNDP 53001:2026 & UNDP SDG Impact Standards ({len(clauses)} clauses):\n"]
+            for c in clauses:
+                lines.append(f"  [{c['clause']} · {c['pdca']} · {c['undp_pillar']}] {c['title']}")
+            return ToolResult(output="\n".join(lines), metadata={"clauses": clauses})
+        if args.action in ("assess", "match"):
+            result = assess_iso_53001_readiness(
+                description=args.description,
+                document_text=args.document_text,
+                reported_metrics=args.reported_metrics,
+                structured_inputs=args.structured_inputs,
+            )
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"iso_53001 does not support action: {args.action}", is_error=True)
+
+    def _handle_b_corp_v2(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.b_corp_v2 import (
+            assess_b_corp_v2,
+            list_b_corp_v2_topics,
+            to_text,
+        )
+
+        if args.action == "list":
+            meta = list_b_corp_v2_topics()
+            lines = [f"{meta['standard']} (v{meta['version']})\n", "Foundation Requirements:"]
+            lines += [f"  - {f['id']}: {f['title']}" for f in meta["foundation_requirements"]]
+            lines.append("\nMandatory Impact Topics (7):")
+            lines += [f"  - [{t['code']}] {t['title']}: {t['summary']}" for t in meta["topics"]]
+            return ToolResult(output="\n".join(lines), metadata=meta)
+        if args.action in ("assess", "match"):
+            tier = str(args.structured_inputs.get("size_tier") or args.category or "micro_small")
+            result = assess_b_corp_v2(
+                description=args.description,
+                document_text=args.document_text,
+                reported_metrics=args.reported_metrics,
+                size_tier=tier,
+                structured_inputs=args.structured_inputs,
+            )
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"b_corp_v2 does not support action: {args.action}", is_error=True)
+
+    def _handle_impact_frontiers(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.impact_frontiers_norms import (
+            assess_iprn_alignment,
+            list_iprn_requirements,
+            to_text,
+        )
+
+        if args.action == "list":
+            meta = list_iprn_requirements()
+            lines = [f"{meta['standard']}\n"]
+            for p in meta["pillars"]:
+                lines.append(f"  {p['title']}")
+                for r in p["requirements"]:
+                    lines.append(f"    - {r['id']}: {r['title']}")
+            return ToolResult(output="\n".join(lines), metadata=meta)
+        if args.action in ("assess", "match"):
+            result = assess_iprn_alignment(
+                description=args.description,
+                document_text=args.document_text,
+                reported_metrics=args.reported_metrics,
+                structured_inputs=args.structured_inputs,
+            )
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"impact_frontiers does not support action: {args.action}", is_error=True)
+
+    def _handle_uk_sdr_impact(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.uk_sdr_impact import (
+            assess_uk_sdr_impact,
+            list_uk_sdr_impact_criteria,
+            to_text,
+        )
+
+        if args.action == "list":
+            meta = list_uk_sdr_impact_criteria()
+            lines = [
+                f"{meta['standard']} (threshold >= {meta['qualifying_assets_threshold_pct']:.0f}%)\n",
+                "FCA SDR 'Sustainability Impact' Requirements:",
+            ]
+            lines += [f"  - {r['id']}: {r['title']}" for r in meta["requirements"]]
+            lines.append("\nBlueMark Fund ID Pillars:")
+            lines += [f"  - {k}: {v['title']} ({v['max_points']} pts)" for k, v in meta["bluemark_pillars"].items()]
+            return ToolResult(output="\n".join(lines), metadata=meta)
+        if args.action in ("assess", "match"):
+            result = assess_uk_sdr_impact(
+                fund_name=str(args.structured_inputs.get("fund_name") or ""),
+                description=args.description,
+                document_text=args.document_text,
+                reported_metrics=args.reported_metrics,
+                structured_inputs=args.structured_inputs,
+            )
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"uk_sdr_impact does not support action: {args.action}", is_error=True)
+
+    def _handle_issa_5000(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.assurance import assess_issa5000_readiness
+
+        level = str(args.structured_inputs.get("level") or args.category or "limited").lower()
+        if level not in {"limited", "reasonable"}:
+            level = "limited"
+        jurisdiction = str(args.structured_inputs.get("jurisdiction") or "")
+        if args.action == "list":
+            preview = assess_issa5000_readiness(level="reasonable", jurisdiction=jurisdiction)
+            lines = [f"{preview['standard']} Assurance Readiness (effective {preview['effective_date']}):\n"]
+            for d in preview["domains"]:
+                lines.append(f"  [{d['ref']}] {d['title']}")
+            return ToolResult(output="\n".join(lines), metadata=preview)
+        if args.action in ("assess", "match"):
+            result = assess_issa5000_readiness(
+                description=args.description,
+                document_text=args.document_text,
+                report_data=args.structured_inputs.get("report_data"),
+                level=level,  # type: ignore[arg-type]
+                jurisdiction=jurisdiction,
+                structured_inputs=args.structured_inputs,
+            )
+            lines = [
+                f"{result['standard']} ASSURANCE READINESS ({result['assurance_level'].upper()})",
+                "=" * 60,
+                f"Readiness: {result['readiness_pct']}% ({result['domains_met']}/{result['domains_required']} domains) · "
+                f"{'READY' if result['engagement_ready'] else 'GAPS REMAIN'}",
+                "",
+            ]
+            for d in result["domains"]:
+                if not d["required"]:
+                    continue
+                lines.append(f"  {'[OK] ' if d['met'] else '[GAP]'} {d['ref']}: {d['title']}")
+            if result["gaps"]:
+                lines.append("\nAssurance Gaps:")
+                for g in result["gaps"][:6]:
+                    lines.append(f"  - {g}")
+            return ToolResult(output="\n".join(lines), metadata=result)
+        return ToolResult(output=f"issa_5000 does not support action: {args.action}", is_error=True)
+
+    def _handle_asean_taxonomy(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.asean_taxonomy import (
+            assess_asean_taxonomy,
+            list_asean_taxonomy_activities,
+            to_text,
+        )
+
+        if args.action == "list":
+            meta = list_asean_taxonomy_activities()
+            lines = [f"{meta['standard']} (v{meta['version']})\n", "Activities:"]
+            for a in meta["activities"]:
+                lines.append(f"  [{a['default_tier'].upper():<5}] {a['activity_id']}: {a['title']} ({a['sector']})")
+            lines.append("\nMAS TRACTION Transition Credits Pillars:")
+            for p in meta["traction_pillars"]:
+                lines.append(f"  - {p['id']}: {p['title']}")
+            return ToolResult(output="\n".join(lines), metadata=meta)
+        if args.action in ("assess", "match"):
+            result = assess_asean_taxonomy(
+                description=args.description,
+                document_text=args.document_text,
+                sector=args.sector,
+                reported_metrics=args.reported_metrics,
+                structured_inputs=args.structured_inputs,
+            )
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"asean_taxonomy does not support action: {args.action}", is_error=True)
+
+    def _handle_tnfd_nature(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.tnfd import (
+            TNFD_DISCLOSURES,
+            TNFD_STATUS,
+            assess_nature_disclosures,
+            to_text,
+        )
+
+        if args.action == "list":
+            lines = [
+                "ISSB Nature-Related Disclosures Exposure Draft (Oct 2026) & TNFD v1.0 LEAP",
+                f"Status: {TNFD_STATUS}\n",
+            ]
+            for d in TNFD_DISCLOSURES:
+                lines.append(f"  [{d.code:<4} · {d.pillar}] {d.title}")
+            return ToolResult(
+                output="\n".join(lines),
+                metadata={"disclosures": [d.model_dump(mode="json") for d in TNFD_DISCLOSURES]},
+            )
+        if args.action in ("assess", "match"):
+            result = assess_nature_disclosures(
+                company_name=str(args.structured_inputs.get("company_name") or "Company"),
+                description=args.description,
+                document_text=args.document_text,
+                sector=args.sector,
+                reported_metrics=args.reported_metrics,
+                structured_inputs=args.structured_inputs,
+            )
+            return ToolResult(output=to_text(result), metadata=result)  # type: ignore[arg-type]
+        return ToolResult(output=f"{args.framework} does not support action: {args.action}", is_error=True)
+
+    def _handle_pcaf(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.pcaf import (
+            PCAF_VERSION,
+            SECTOR_DEFAULT_INTENSITY,
+            FinancedEmissionsInput,
+            rollup_pcaf,
+        )
+
+        if args.action == "list":
+            lines = [
+                f"PCAF Global GHG Accounting & Reporting Standard ({PCAF_VERSION})",
+                "Supported Asset Classes (10): listed_equity, corporate_bonds, business_loans, project_finance,",
+                "  mortgages, commercial_real_estate, motor_vehicle_loans, sovereign_bonds,",
+                "  use_of_proceeds, securitised_products, sub_sovereign_debt\n",
+                "Indicative Sector Default Intensities (tCO2e / EUR M revenue):",
+            ]
+            for sec, val in list(SECTOR_DEFAULT_INTENSITY.items())[:10]:
+                lines.append(f"  - {sec}: {val}")
+            return ToolResult(output="\n".join(lines), metadata={"version": PCAF_VERSION})
+        if args.action in ("assess", "match"):
+            raw_entries = args.structured_inputs.get("entries")
+            entries: list[FinancedEmissionsInput] = []
+            if isinstance(raw_entries, list) and raw_entries:
+                entries = [FinancedEmissionsInput.model_validate(e) for e in raw_entries]
+            else:
+                # Single-company convenience fallback from structured_inputs / reported_metrics
+                em_val: float | None = None
+                for key in ("OI4112", "OI1479", "SCOPE1_2", "GHG"):
+                    if key in args.reported_metrics:
+                        try:
+                            em_val = float(str(args.reported_metrics[key]).split()[0].replace(",", ""))
+                            break
+                        except ValueError:
+                            pass
+                entries = [
+                    FinancedEmissionsInput(
+                        company_name=str(args.structured_inputs.get("company_name") or "Portfolio Company"),
+                        asset_class=str(args.structured_inputs.get("asset_class") or "listed_equity"),  # type: ignore[arg-type]
+                        outstanding_investment_eur=float(args.structured_inputs.get("outstanding_investment_eur") or 1_000_000.0),
+                        enterprise_value_eur=float(args.structured_inputs.get("enterprise_value_eur") or 10_000_000.0),
+                        company_revenue_eur=float(args.structured_inputs.get("company_revenue_eur") or 2_000_000.0),
+                        reported_emissions_tco2e=em_val,
+                        sector=args.sector or "default",
+                        data_quality_score=int(args.structured_inputs.get("data_quality_score") or (2 if em_val is not None else 4)),
+                    )
+                ]
+            rollup = rollup_pcaf(entries)
+            data = rollup.model_dump(mode="json")
+            lines = [
+                f"PCAF FINANCED EMISSIONS ROLL-UP ({rollup.method_version})",
+                "=" * 60,
+                f"Portfolio Size: EUR {rollup.portfolio_size_eur:,.0f} across {rollup.company_count} holding(s)",
+                f"Total Financed Emissions: {rollup.total_financed_emissions_tco2e:,.2f} tCO2e",
+                f"Weighted Data Quality Score (1=best, 5=worst): {rollup.weighted_data_quality_score:.2f} · "
+                f"Reported Coverage: {rollup.coverage_pct:.1f}%",
+                "",
+            ]
+            for e in rollup.entries:
+                lines.append(
+                    f"  - {e.company_name} [{e.asset_class}]: {e.financed_emissions_tco2e:,.2f} tCO2e "
+                    f"(attribution {e.attribution_factor:.2%}, DQS {e.data_quality_score})"
+                )
+            return ToolResult(output="\n".join(lines), metadata=data)
+        return ToolResult(output=f"pcaf does not support action: {args.action}", is_error=True)
+
+    def _handle_icma_impact(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.icma_impact import (
+            assess_icma_impact,
+            list_icma_criteria,
+            to_text,
+        )
+
+        if args.action == "list":
+            meta = list_icma_criteria()
+            lines = [f"{meta['standard']} ({meta['version']})\n", "Use-of-Proceeds Pillars:"]
+            lines += [f"  - {r['title']}" for r in meta["use_of_proceeds_pillars"]]
+            lines.append("\nHarmonised Impact Reporting Rules:")
+            lines += [f"  - {r['title']}" for r in meta["harmonised_impact_rules"]]
+            lines.append("\nSustainability-Linked Bond/Loan Components:")
+            lines += [f"  - {r['title']}" for r in meta["sustainability_linked_components"]]
+            return ToolResult(output="\n".join(lines), metadata=meta)
+        if args.action in ("assess", "match"):
+            result = assess_icma_impact(
+                description=args.description,
+                document_text=args.document_text,
+                reported_metrics=args.reported_metrics,
+                instrument_mode=str(args.structured_inputs.get("instrument_mode") or args.category or "auto"),
+                structured_inputs=args.structured_inputs,
+            )
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"icma_impact does not support action: {args.action}", is_error=True)
+
+    def _handle_sbti_finz(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.sbti import (
+            FINZ_PE_GRACE_PERIOD_MONTHS,
+            FINZ_PE_OWNERSHIP_THRESHOLD_PCT,
+            FINZ_VERSION,
+            assess_sbti_finz,
+            finz_to_text,
+        )
+
+        if args.action == "list":
+            lines = [
+                f"SBTi Financial Institutions Net-Zero Standard ({FINZ_VERSION}) — PE & Impact Funds\n",
+                "Core Pillars (mandatory for new FI submissions from 2027-01-01; coexists with FINT V2 in 2026):",
+                "  1. Immediate halt to new unabated fossil-fuel expansion + FLAG deforestation segmentation",
+                f"  2. PE active-ownership boundary (>={FINZ_PE_OWNERSHIP_THRESHOLD_PCT:.0f}% equity + board seat) "
+                f"& {FINZ_PE_GRACE_PERIOD_MONTHS}-month post-investment onboarding grace window",
+                "  3. Near-term 2030 portfolio alignment (>=50% SBTi-validated coverage on linear path to 100% by 2040, or <=1.75°C)",
+                "  4. Long-term Net-Zero <=2050 with 100% in-scope portfolio alignment by 2040",
+                "  5. Annual PCAF Scope 3 Category 15 financed emissions + GP Scope 1+2 1.5°C alignment",
+            ]
+            return ToolResult(output="\n".join(lines), metadata={"version": FINZ_VERSION})
+        if args.action in ("assess", "match"):
+            try:
+                res = assess_sbti_finz(
+                    description=args.description,
+                    document_text=args.document_text,
+                    reported_metrics=args.reported_metrics,
+                    structured_inputs=args.structured_inputs,
+                )
+            except Exception as exc:  # noqa: BLE001
+                return ToolResult(output=f"Invalid sbti_finz inputs: {exc}", is_error=True)
+            return ToolResult(output=finz_to_text(res), metadata=res.model_dump(mode="json"))
+        return ToolResult(output=f"sbti_finz does not support action: {args.action}", is_error=True)
+
+    def _handle_giin_compass(self, args: FrameworkInput) -> ToolResult:
+        from impact_vision.impact.frameworks.giin_compass import (
+            assess_giin_compass,
+            list_giin_compass_dimensions,
+            to_text,
+        )
+
+        if args.action == "list":
+            meta = list_giin_compass_dimensions()
+            lines = [f"{meta['standard']} ({meta['version']})\n", "Analytical Dimensions & Guardrails:"]
+            for d in meta["dimensions"]:
+                lines.append(f"  - {d['title']}: {d['summary']}")
+            return ToolResult(output="\n".join(lines), metadata=meta)
+        if args.action in ("assess", "match"):
+            try:
+                result = assess_giin_compass(
+                    description=args.description,
+                    document_text=args.document_text,
+                    reported_metrics=args.reported_metrics,
+                    structured_inputs=args.structured_inputs,
+                )
+            except Exception as exc:  # noqa: BLE001
+                return ToolResult(output=f"Invalid giin_compass inputs: {exc}", is_error=True)
+            return ToolResult(output=to_text(result), metadata=result)
+        return ToolResult(output=f"giin_compass does not support action: {args.action}", is_error=True)
+
     def _handle_all_list(self, args: FrameworkInput) -> ToolResult:
         lines = [
             "Available Sustainability & ESG Frameworks:",
@@ -1493,11 +1947,14 @@ class FrameworkTool(BaseTool):
             f"ToC (RS Group): {toc['coverage_pct']}% alignment ({toc['addressed']}/{toc['total_principles']} principles)"
         )
 
+        full_text = " ".join([args.description or "", args.document_text or ""]).strip()
+        full_lower = full_text.lower()
+
         issb = assess_ifrs_s1_readiness(
-            description=args.description,
+            description=full_text,
             reported_metrics=args.reported_metrics,
             targets_set=any(
-                w in args.description.lower() for w in ("target", "targets", "goal", "baseline")
+                w in full_lower for w in ("target", "targets", "goal", "baseline")
             ),
         )
         lines.append(
@@ -1505,12 +1962,12 @@ class FrameworkTool(BaseTool):
         )
 
         issb_s2 = assess_ifrs_s2_readiness(
-            description=args.description,
+            description=full_text,
             reported_metrics=args.reported_metrics,
-            has_scenario_analysis="scenario" in args.description.lower(),
-            has_transition_plan="transition plan" in args.description.lower(),
+            has_scenario_analysis="scenario" in full_lower,
+            has_transition_plan="transition plan" in full_lower,
             targets_set=any(
-                w in args.description.lower()
+                w in full_lower
                 for w in ("target", "targets", "science-based", "science based")
             ),
         )
@@ -1526,22 +1983,19 @@ class FrameworkTool(BaseTool):
             f"{esrs['overall_coverage_pct']}% disclosure coverage"
         )
 
-        # IFC OPIM. The framework='all' scan was previously skipping OPIM
-        # entirely even though it was listed in the supported frameworks; LP
-        # DDQ scans rely on it. We derive boolean signals from the description
-        # and reported metrics so the call works without bespoke input flags.
-        full_text = " ".join([args.description or "", args.document_text or ""]).lower()
+        import re as _re
+
         opim = assess_opim_alignment(
             has_impact_thesis=any(
-                kw in full_text for kw in ("impact thesis", "theory of change", "impact strategy")
+                kw in full_lower for kw in ("impact thesis", "theory of change", "impact strategy")
             ),
-            has_theory_of_change="theory of change" in full_text or "tor" in full_text,
+            has_theory_of_change="theory of change" in full_lower or bool(_re.search(r"\btoc\b", full_lower)),
             has_impact_policy=any(
-                kw in full_text
+                kw in full_lower
                 for kw in ("impact policy", "esg policy", "responsible investment policy")
             ),
             has_external_audit=any(
-                kw in full_text
+                kw in full_lower
                 for kw in (
                     "external audit",
                     "third-party verification",
@@ -1550,15 +2004,96 @@ class FrameworkTool(BaseTool):
                 )
             ),
             metrics_count=len(args.reported_metrics or {}),
-            sdg_count=sum(1 for k in (args.themes or []) if "sdg" in str(k).lower()),
+            sdg_count=max(
+                sum(1 for k in (args.themes or []) if "sdg" in str(k).lower()),
+                1 if "sdg" in full_lower or "sustainable development" in full_lower else 0,
+            ),
             has_exclusion_screening=any(
-                kw in full_text
+                kw in full_lower
                 for kw in ("exclusion list", "exclusion criteria", "negative screen", "sin stocks")
             ),
+            has_exit_plan=any(kw in full_lower for kw in ("exit plan", "post-exit", "exit impact")),
         )
         lines.append(
-            f"IFC OPIM: {opim.get('overall_score', 0)}% alignment "
-            f"({opim.get('addressed_principles', 0)}/{opim.get('total_principles', 9)} principles)"
+            f"IFC OPIM: {opim.get('alignment_pct', 0)}% alignment "
+            f"({opim.get('aligned_count', 0)}/{opim.get('total_principles', 9)} principles)"
+        )
+
+        from impact_vision.impact.assurance import assess_issa5000_readiness
+        from impact_vision.impact.frameworks.b_corp_v2 import assess_b_corp_v2
+        from impact_vision.impact.frameworks.impact_frontiers_norms import assess_iprn_alignment
+        from impact_vision.impact.frameworks.iso_53001 import assess_iso_53001_readiness
+
+        iso = assess_iso_53001_readiness(
+            description=args.description, document_text=args.document_text, reported_metrics=args.reported_metrics
+        )
+        lines.append(
+            f"ISO/UNDP 53001:2026: {iso['overall_readiness_pct']}% readiness ({iso['readiness_tier']})"
+        )
+        bcorp = assess_b_corp_v2(
+            description=args.description, document_text=args.document_text, reported_metrics=args.reported_metrics
+        )
+        lines.append(
+            f"B Lab Standards V2: {bcorp['topics_passed']}/{bcorp['topics_total']} mandatory topics passed ({bcorp['readiness_pct']}%)"
+        )
+        iprn = assess_iprn_alignment(
+            description=args.description, document_text=args.document_text, reported_metrics=args.reported_metrics
+        )
+        lines.append(
+            f"Impact Frontiers IPRN: {iprn['coverage_pct']}% coverage ({iprn['addressed_requirements']}/{iprn['total_requirements']} norms)"
+        )
+        issa = assess_issa5000_readiness(description=args.description, document_text=args.document_text)
+        lines.append(
+            f"ISSA 5000 Assurance: {issa['readiness_pct']}% limited-assurance readiness ({issa['domains_met']}/{issa['domains_required']} domains)"
+        )
+        from impact_vision.impact.frameworks.asean_taxonomy import assess_asean_taxonomy
+        from impact_vision.impact.frameworks.icma_impact import assess_icma_impact
+        from impact_vision.impact.frameworks.tnfd import assess_nature_disclosures
+
+        nature = assess_nature_disclosures(
+            description=args.description,
+            document_text=args.document_text,
+            sector=args.sector,
+            reported_metrics=args.reported_metrics,
+        )
+        lines.append(
+            f"ISSB Nature / TNFD LEAP: {nature['coverage_pct']}% coverage ({nature['disclosure_count_addressed']}/{nature['disclosure_count_total']} disclosures)"
+        )
+        asean = assess_asean_taxonomy(
+            description=args.description,
+            document_text=args.document_text,
+            sector=args.sector,
+            reported_metrics=args.reported_metrics,
+        )
+        lines.append(
+            f"ASEAN Taxonomy v3 / MAS SAT: {asean['traffic_light']} ({asean['essential_criteria_met']}/{asean['essential_criteria_total']} essential criteria)"
+        )
+        icma = assess_icma_impact(
+            description=args.description,
+            document_text=args.document_text,
+            reported_metrics=args.reported_metrics,
+        )
+        lines.append(
+            f"ICMA Harmonised Impact / SLBP: {icma['overall_readiness_pct']}% readiness ({icma['instrument_mode']})"
+        )
+        from impact_vision.impact.frameworks.giin_compass import assess_giin_compass
+        from impact_vision.impact.frameworks.sbti import assess_sbti_finz
+
+        compass = assess_giin_compass(
+            description=args.description,
+            document_text=args.document_text,
+            reported_metrics=args.reported_metrics,
+        )
+        lines.append(
+            f"GIIN COMPASS (Scale/Pace/Efficiency): {compass['readiness_pct']}% readiness ({compass['addressed_dimensions']}/{compass['total_dimensions']} dimensions)"
+        )
+        finz = assess_sbti_finz(
+            description=args.description,
+            document_text=args.document_text,
+            reported_metrics=args.reported_metrics,
+        )
+        lines.append(
+            f"SBTi FINZ (PE & Impact Funds): {finz.readiness_pct}% readiness ({finz.pillars_passed}/{finz.pillars_total} pillars)"
         )
 
         lines.append("")

@@ -116,7 +116,7 @@ class LLMSourceVerifier:
                     reason=reason, verifier_id=self.id,
                 )
 
-        return self._fallback(claim, reason="no-supporting-source-found")
+        return self._fallback(claim, reason="no-supporting-source-found", context=context)
 
     # ------------------------------------------------------------------
 
@@ -159,7 +159,9 @@ class LLMSourceVerifier:
         except json.JSONDecodeError:
             return None
 
-    def _fallback(self, claim: ExtractedClaim, *, reason: str) -> VerificationResult:
-        r = self.fallback.verify(claim)
+    def _fallback(
+        self, claim: ExtractedClaim, *, reason: str, context: dict | None = None
+    ) -> VerificationResult:
+        r = self.fallback.verify(claim, context=context)
         r.verifier_id = f"{self.id}-fallback({reason})"
         return r

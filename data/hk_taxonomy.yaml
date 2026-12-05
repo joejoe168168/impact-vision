@@ -3,8 +3,8 @@
 # screening only. Technical screening criteria, DNSH and minimum safeguards
 # must be checked against the HKMA text before any alignment claim.
 regime: hk_taxonomy
-as_of: "2026-10-06"
-last_verified: "2026-10-06"
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
 phases:
   - {phase: "1", status: final, published: "2024-05-03", note: "Prototype: climate-mitigation activities in four sectors"}
   - {phase: "2A", status: final, published: "2026-01-22", note: "Expanded taxonomy (incl. transition and adaptation elements); verify the activity list against the HKMA text"}
@@ -24,3 +24,8 @@ activities:
   - {activity_id: HK-CO-2, sector: Construction, name: Renovation and energy-efficiency retrofits of buildings, objective: climate_mitigation, phase: "1", keywords: [retrofit, renovation, energy efficiency, building efficiency, insulation]}
   - {activity_id: HK-WW-1, sector: Water and waste management, name: Water supply, sewerage and wastewater treatment, objective: climate_mitigation, phase: "1", keywords: [wastewater, sewage, water treatment, water supply, desalination]}
   - {activity_id: HK-WW-2, sector: Water and waste management, name: Waste collection, recycling and material recovery, objective: climate_mitigation, phase: "1", keywords: [recycling, waste collection, material recovery, composting, circular]}
+  - {activity_id: HK-MF-1, sector: Manufacturing, name: "Low-carbon transition in hard-to-abate manufacturing (green steel, cement, hydrogen)", objective: transition, phase: "2A", keywords: [green steel, low-carbon cement, clinker substitution, green hydrogen, industrial decarbonisation, industrial decarbonization]}
+  - {activity_id: HK-TR-4, sector: Transport, name: "Transition aviation and maritime fuels & low-emission shipping", objective: transition, phase: "2A", keywords: [sustainable aviation fuel, " saf ", green methanol, ammonia vessel, shore power, maritime decarbonisation]}
+  - {activity_id: HK-AD-1, sector: Climate adaptation infrastructure, name: "Flood defence, coastal protection, sponge-city drainage and stormwater resilience", objective: climate_adaptation, phase: "2A", keywords: [flood defence, flood defense, coastal protection, seawall, stormwater resilience, sponge city, climate adaptation]}
+  - {activity_id: HK-CO-3, sector: Construction, name: "Climate-resilient building adaptation, passive cooling and district cooling", objective: climate_adaptation, phase: "2A", keywords: [district cooling, passive cooling, urban heat, climate-resilient building, typhoon resilience]}
+  - {activity_id: HK-IC-1, sector: ICT and data infrastructure, name: "High-efficiency green data centres and cooling retrofits", objective: climate_mitigation, phase: "2A", keywords: [green data centre, green data center, liquid cooling, " pue "]}

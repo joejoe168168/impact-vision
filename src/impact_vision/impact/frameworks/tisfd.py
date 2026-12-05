@@ -18,7 +18,7 @@ Reference: TISFD beta framework (2025 consultation draft).
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -168,7 +168,9 @@ TISFD_DISCLOSURES: list[TISFDDisclosure] = [
             "freedom of association",
             "health and safety",
             "working hours",
-            "union",
+            "trade union",
+            "labour union",
+            "labor union",
         ],
         gri_cross_refs=["GRI 403", "GRI 407"],
         esrs_cross_refs=["ESRS S1-8", "ESRS S1-14"],
@@ -320,8 +322,8 @@ def build_tisfd_disclosure(readiness_result, records) -> dict:
         if hasattr(readiness_result, "model_dump")
         else readiness_result
     )
-    by_pillar = {
-        pillar: [] for pillar in ("governance", "strategy", "risk_management", "metrics_targets")
+    by_pillar: dict[str, list[dict[str, Any]]] = {
+        pillar: [] for pillar in ("governance", "strategy", "risk_impact_management", "metrics_targets")
     }
     for disclosure in TISFD_DISCLOSURES:
         by_pillar[disclosure.pillar].append(

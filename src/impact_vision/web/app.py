@@ -14,7 +14,7 @@ The resulting FastAPI app exposes:
   * ``*    /api/v1/chat/assess|reports`` — offline deck analysis, report viewer, share links
   * ``GET  /shared/{token}``    — a signed, expiring read-only report (no API key)
   * ``GET  /console``           — the power-user tool console (typed forms)
-  * ``*    /api/v1/*``          — the full REST gateway (26 impact tools)
+  * ``*    /api/v1/*``          — the full REST gateway (48 impact tools)
   * ``GET  /docs``              — Swagger UI for the REST gateway
   * ``GET  /openapi.json``      — OpenAPI schema
 
@@ -28,7 +28,6 @@ from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
 try:
-    from impact_vision.api_gateway.oidc import build_auth_router
     from impact_vision.api_gateway.router import app as _gateway_app
     from impact_vision.api_gateway.router import verify_api_key
     from impact_vision.web.chat_api import build_chat_router, build_chat_ws_router
@@ -51,12 +50,11 @@ app.include_router(build_chat_router(auth_dependency=verify_api_key))
 app.include_router(build_chat_ws_router())
 app.include_router(build_reports_router(auth_dependency=verify_api_key))
 app.include_router(build_shared_router())
-app.include_router(build_auth_router())
 app.include_router(chat_ui_router())
 
 # The original tool console keeps working, now at /console.
 app.include_router(console_router(root_path=False))
-app.include_router(build_sse_router())
+app.include_router(build_sse_router(auth_dependency=verify_api_key))
 
 
 def _wrap_lifespan(previous: Any) -> Any:

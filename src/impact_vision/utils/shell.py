@@ -104,7 +104,7 @@ async def create_shell_subprocess(
             win_script_path.unlink(missing_ok=True)
             win_script_path = None
             raise
-        bash_path = _windows_to_bash_path(str(win_script_path))
+        bash_path = _windows_to_bash_path(str(win_script_path), bash_exe=argv[0])
         login = "-l" if "l" in argv[1] else ""
         argv = [argv[0]] + ([login] if login else []) + [bash_path]
 
@@ -133,18 +133,23 @@ async def create_shell_subprocess(
     return process
 
 
-def _windows_to_bash_path(windows_path: str) -> str:
-    """Convert a Windows path to a form bash can access.
+def _is_wsl_bash(bash_exe: str | None) -> bool:
+    if not bash_exe:
+        return True
+    norm = bash_exe.replace("/", "\\").lower()
+    return "\\system32\\bash.exe" in norm or "\\windowsapps\\bash.exe" in norm
 
-    WSL bash needs ``/mnt/c/...`` while Git Bash accepts ``/c/...`` or
-    forward-slash Windows paths. We try ``/mnt/c/`` first (works for WSL)
-    and fall back to ``/c/`` (Git Bash / MSYS2).
+
+def _windows_to_bash_path(windows_path: str, *, bash_exe: str | None = None) -> str:
+    """Convert a Windows path to a form the selected bash binary can access.
+
+    WSL bash uses ``/mnt/c/...`` while Git Bash / MSYS2 uses ``/c/...``.
     """
     p = windows_path.replace("\\", "/")
     if len(p) >= 2 and p[1] == ":":
         drive = p[0].lower()
         rest = p[2:]
-        return f"/mnt/{drive}{rest}"
+        return f"/mnt/{drive}{rest}" if _is_wsl_bash(bash_exe) else f"/{drive}{rest}"
     return p
 
 

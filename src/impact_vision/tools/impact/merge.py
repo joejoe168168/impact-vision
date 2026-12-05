@@ -64,6 +64,7 @@ def merge_tools(
         if name != "action":
             fields[name] = (info.annotation, info)
     source_field_names: dict[str, str] = {}  # merged name -> source name
+    optional_source_fields: set[str] = set()
     for name, info in s_model.model_fields.items():
         if name == "action":
             continue
@@ -72,7 +73,11 @@ def merge_tools(
             merged_name = f"{rename_prefix}{name}"
         source_field_names[merged_name] = name
         if merged_name not in fields:
-            fields[merged_name] = (info.annotation, _optional(info))
+            if info.is_required():
+                optional_source_fields.add(merged_name)
+                fields[merged_name] = (info.annotation | None, _optional(info))
+            else:
+                fields[merged_name] = (info.annotation, info)
 
     all_actions = tuple(t_actions) + tuple(action_map[a] for a in s_actions)
     t_action_field = t_model.model_fields.get("action")
@@ -115,7 +120,9 @@ def merge_tools(
             action = getattr(args, "action", None)
             if action in reverse:
                 payload = {
-                    source_field_names[k]: v for k, v in data.items() if k in source_field_names
+                    source_field_names[k]: v
+                    for k, v in data.items()
+                    if k in source_field_names and not (k in optional_source_fields and v is None)
                 }
                 payload["action"] = reverse[action]
                 return self._source, s_model.model_validate(payload)

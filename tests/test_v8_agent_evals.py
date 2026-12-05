@@ -25,7 +25,9 @@ class Scripted:
 
 
 def _deck_path(request) -> str:
-    return re.search(r"(/\S+\.pdf)", request.messages[0].text).group(1)
+    m = re.search(r"((?:[A-Za-z]:\\|/)[^\s\"']+\.pdf)", request.messages[0].text)
+    assert m is not None, f"No PDF path in prompt: {request.messages[0].text!r}"
+    return m.group(1)
 
 
 def _say(text):

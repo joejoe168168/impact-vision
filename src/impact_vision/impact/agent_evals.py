@@ -126,6 +126,7 @@ def _sandbox() -> Iterator[Path]:
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
+        storage.close_assessment_stores()
         storage._global_store, storage._tenant_stores = old_store, old_tenants  # noqa: SLF001
         state_store.set_state_store(None)
         shutil.rmtree(tmp, ignore_errors=True)

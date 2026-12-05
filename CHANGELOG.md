@@ -15,6 +15,117 @@ Open from the 0.19.1 review (`IMPROVEMENTS.md`, `TECH_SPEC.md` Part 4): SBTi Cor
 Standard V2.0 numerical criteria (not encoded until read at the source), EU Taxonomy NACE hints to
 YAML, and the remaining C / U / R / F items.
 
+## [0.21.0] - 2026-12-05 - 2025–2026 Impact & Assurance Standards, Cross-Platform Hardening, and UI/UX Polish
+
+Full repository review, cross-platform/security/API bug fixes, UI/UX upgrades across HTML/PDF/Office reports
+and web surfaces, and newly researched 2025–2027 impact, due-diligence, transition, nature, debt-reporting,
+blended-finance, and assurance standards.
+
+### Added
+- **ISO/UNDP 53001:2026 & UNDP SDG Impact Standards (`iso_53001`):** readiness screen (`frameworks/iso_53001.py`,
+  sourced `data/frameworks/iso_53001.yaml`) for the world's first certifiable SDG Management System Standard
+  (published 2026-09-28), scoring Clauses 4–10 (Plan–Do–Check–Act) alongside the four UNDP SDG Impact pillars
+  (*Strategy*, *Management Approach*, *Transparency*, *Governance*).
+- **B Lab Standards V2 / Version 7 (`b_corp_v2`):** non-compensatory readiness check (`frameworks/b_corp_v2.py`,
+  `data/frameworks/b_corp_v2.yaml`) replacing the legacy flexible 80-point BIA score with Foundation Requirements
+  (eligibility/prohibited-industry screen, legal stakeholder governance, risk-profile DD) plus pass/fail minimums
+  across all seven Mandatory Impact Topics (*Purpose & Stakeholder Governance*, *Fair Work*, *JEDI*, *Human Rights*,
+  *Climate Action*, *Environmental Stewardship & Circularity*, *Government Affairs & Collective Action*), scaled
+  by enterprise size tier.
+- **Impact Frontiers — Impact Performance Reporting Norms (`impact_frontiers`):** five-pillar GP-to-LP private-market
+  impact reporting check (`frameworks/impact_frontiers_norms.py`, `data/frameworks/impact_frontiers_norms.yaml`)
+  covering entity overview & thesis, impact management approach, portfolio/asset expected-vs-actual performance,
+  investor contribution, and governance, negative impacts & independent verification.
+- **HKFRS S2 & Unified Hong Kong Sustainability Pack (`hkfrs_s2`, `hk_pack`):** bilingual (`en` / `zh-HK`)
+  paragraph-referenced climate disclosure gap check (`frameworks/hkfrs_s2.py`, `data/regulatory/hkfrs_s2.yaml`,
+  CLI `impact-vision framework hkfrs-s2`), five HKMA Phase 2A transition and climate-adaptation activities in
+  `data/hk_taxonomy.yaml`, and a single-pass `hk_pack` (`frameworks/hk_pack.py`, CLI `impact-vision framework hk-pack`)
+  combining HKEX Appendix C2, HKFRS S1, HKFRS S2, HKMA Taxonomy, and HKSSA 5000 routing.
+- **UK FCA SDR "Sustainability Impact" Label & BlueMark Fund ID (`uk_sdr_impact`):** fund-level eligibility screen
+  (`frameworks/uk_sdr_impact.py`, `data/frameworks/uk_sdr_impact.yaml`) checking the ≥70% qualifying-assets rule,
+  non-conflicting remainder, Theory of Change, investor contribution, annual KPI reporting, escalation plan,
+  FCA Naming & Marketing Rule (`ESG 4.3.2R`) `"impact"` wording guard, and a four-pillar BlueMark Fund ID
+  Impact Accountability preview (*Bronze*–*Platinum*).
+- **IAASB ISSA 5000 / HKSSA 5000 Assurance Readiness (`issa_5000`):** eight-domain sustainability assurance screen
+  (`assess_issa5000_readiness` in `impact/assurance.py`, `data/frameworks/issa_5000.yaml`) ahead of the 2026-12-15
+  effective date, covering preconditions, double/single materiality process papers, internal controls & audit trail,
+  value-chain estimation uncertainty, forward-looking target assumptions, qualitative greenwashing scrutiny,
+  AI/automation provenance + human reviewer sign-off, and corroborating evidence for reasonable assurance.
+- **ASEAN Taxonomy Version 3 & MAS Singapore-Asia Taxonomy + TRACTION Transition Credits (`asean_taxonomy`):**
+  multi-tiered *Green / Amber (Transition) / Red* traffic-light screen (`frameworks/asean_taxonomy.py`,
+  `data/frameworks/asean_taxonomy.yaml`) across eight regional focus/enabling activities, paired with a five-pillar
+  MAS TRACTION Transition Credits integrity evaluator for managed early coal phase-outs.
+- **ISSB Nature-Related Disclosures Exposure Draft (Oct 2026) & TNFD v1.0 LEAP (`tnfd`, `issb_nature`) + PCAF (`pcaf`):**
+  free-text and IRIS+ automated nature analyzer (`assess_nature_disclosures` in `frameworks/tnfd.py`,
+  `data/frameworks/tnfd_issb_nature.yaml`) covering all 14 TNFD / ISSB Practice Statement 1 ED disclosures, four LEAP
+  steps, FPIC (`G.C`), and GBF Target 15 readiness, plus direct `pcaf` portfolio financed-emissions roll-ups in
+  `framework_assess`.
+- **ICMA Harmonised Framework for Impact Reporting & GSS+ / SLBP (`icma_impact`):** screens Use-of-Proceeds debt and
+  Green Enabling Projects against the four ICMA Principles, Harmonised Impact Reporting rules (pro-rata financed-share
+  attribution, ex-ante vs ex-post clarity, core sector KPIs), and Sustainability-Linked Bond/Loan (SLBP/SLLP)
+  five-component verification (`frameworks/icma_impact.py`, `data/frameworks/icma_impact.yaml`).
+- **SFDR 2.0 Provisional Political Agreement (2026-11-19) & EDCI 2027 Refresh:** added `position="provisional_agreement"`
+  to `sfdr2.yaml`, `sfdr_recast.py`, and `sfdr_pai.py` enforcing the ≥20% EU Taxonomy CapEx floor and Paris phase-out
+  requirement on fossil-fuel transition holdings, ESG fund-naming gates, category-specific mandatory PAI focus, and
+  professional-investor AIF opt-outs; added `EDCI_2027_SUPPLEMENTAL_METRICS` (`EDCI-G2` AI governance & `EDCI-E8`
+  PCAF EVIC denominator) and `assess_edci_2027_readiness()` in `frameworks/edci.py`.
+- **Convergence 4Cs Catalytic Capital Stack Designer & CLI/REST Diffs:** added `CatalyticStackTerms` and
+  `design_catalytic_stack()` (`blended_finance.py`, `impact_linked_finance` `action="design_catalytic_stack"`) computing
+  private mobilization ratios, waterfall loss absorption, IFC DFI Principle 2 minimum-concessionality flags, and
+  Country/Currency/Credit/Climate (*4Cs*) coverage; added CLI `impact-vision framework assess` and `impact-vision diff`,
+  plus REST `POST /api/v1/assessments/diff`.
+- **SBTi Financial Institutions Net-Zero Standard (`sbti_finz`), Paris Agreement Article 6.4 (`PACM` / `6.4ERs`) & GIIN COMPASS (`giin_compass`):**
+  added `SBTiFINZInput` and `assess_sbti_finz()` (`frameworks/sbti.py`) for PE/VC and impact funds (≥25% equity + board
+  seat boundary, 24-month post-investment onboarding grace window, immediate fossil-expansion halt, 2030 portfolio
+  coverage/temperature targets, ≤2050 net-zero, and FINT V2 → FINZ V1.0 2027 transition window); upgraded
+  `impact/carbon_credit_integrity.py` with `unfccc_pacm` (`6.4ERs`), Host Party Corresponding Adjustment (CA), 2% OMGE
+  cancellation, 5% adaptation Share of Proceeds (SOP), and ICVCM CCP-rejected CDM grid-renewable methodologies
+  (`ACM0002`, `AMS-I.D`); and added `frameworks/giin_compass.py` + `data/frameworks/giin_compass.yaml` computing
+  standardized *Scale*, *Pace*, and *Efficiency* metrics across IRIS+ indicators without cross-unit aggregation.
+- **Realised actual-impact & assessment diffing (`F4`):** `expected_impact.assess_actual_impact` scores post-investment
+  actuals without a forward-looking execution discount (`Probability of success = 1.0`) and handles adverse
+  outcome directionality accurately; `company_record.diff_assessments` / `diff_assessments_by_id` compares two
+  assessments of the same company (verdict, P50 delta, evidence quality, claims, and metrics).
+- **Verdict-moving DD ranking (`F6`):** `dd_checklist.select_questions_for_document(..., plan=...)` elevates
+  unanswered DD questions that resolve open `evidence_plan` items (`comparison`, `measure_depth`, `verify_reach`,
+  `negative_control`, `core_metrics`) to the top of the questionnaire.
+- **Audience-safe Executive Summary & dynamic report export:** LP, regulator, and public decision reports now open
+  with an Executive Summary card (`id="sec-summary"` in EN, `zh-HK`, and `zh-CN`); the web report API adds
+  `GET /api/v1/chat/reports/{id}/export` (`html`, `onepager`, `pdf`).
+
+### Changed
+- **Web Chat, Report Viewer, Portfolio Home, Tool Console & Dashboard UX:** replaced `window.prompt()` sign-off
+  dialogs with an accessible EU AI Act Art. 50 sign-off modal showing prior sign-offs; added **Download HTML**,
+  **Print / PDF** (`allow-modals` without `allow-same-origin`), and inline share-link revocation in the viewer;
+  regenerated on-disk deliverables on reviewer sign-off; added client-side company filtering, column sorting,
+  clickable report links, and dynamic AI-provenance marking on Portfolio Home; synced bearer tokens and added
+  HTML preview in `/console`; fixed Gate 2.0 callout tones and widened deck upload formats in Streamlit.
+- **Office & print polish:** upgraded `render_ic_memo_pptx` to 16:9 widescreen (`13.333" × 7.5"`) with IPTC
+  `mark_pptx` core properties; improved Word numbered-list & quote rendering; merged duplicate `@media print`
+  blocks in `design/report.css` so glossary summaries remain visible in print/PDF; suppressed Playwright's
+  margin footer on full-bleed A4 one-pagers (`pdf.py`).
+- **Knowledge & standards governance:** expanded `data/standards_registry.yaml`, `data/regulatory/watchlist.yaml`,
+  `data/regulatory/jurisdictions.yaml`, and `knowledge.KNOWLEDGE_FILES` (791 verified/illustrative rows, 0 stale as of
+  2026-12-05) and corrected `water_withdrawn` vs `PAI-8` (`water_pollutant_emissions`) in `data/concordance.yaml`.
+
+### Fixed
+- **Engine & extractors:** fixed `KeyError: 'risk_impact_management'` in `tisfd.build_tisfd_disclosure`; rehydrated
+  `ToCCanvas`/`KPIFramework` in `EngagementWorkspace.import_state` and fixed `transition_engagement` `from_status`
+  audit logging; fixed `CH4` vs `CO2` stoichiometry (`16/12` vs `44/12`) and rejected non-carbon gases in
+  `scope1_mass_balance`; fixed `"ey"`/`"iso"` substring false positives and negated authorities in
+  `HeuristicVerifier`; fixed compound Chinese numerals (`一萬二千` = `12,000`) and `"500 m"` metres false matches in
+  `expected_impact`; aligned `ExclusionScreeningTool` with guarded-mention screening (`exclusions.py`).
+- **Security, REST, OIDC & MCP:** enforced `SERVER_PATH_FIELDS` (`save_company_yaml`, `output_path`, `file_path`)
+  across REST and MCP `required_scope` (`"files"` scope); added `session.key`, `mcp_tokens.json`, and `.share.key`
+  to `SENSITIVE_PATH_PATTERNS`; allowed `analyst` and `ic_member` (`PERM_DEAL_WRITE`) to sign off reports under
+  OIDC; mounted `/auth/*` on `api_gateway.router` and wired `verify_api_key` on SSE streaming; fixed REST
+  `/api/v1/framework`, `/api/v1/ddq-export`, and `/api/v1/batch` (`gap_analysis` & `risk_opportunity`); exposed
+  full Pydantic schemas on MCP `surface_tools()` and widened `Merged` optional field types.
+- **Windows, CLI & Terminal TUI:** fixed `CommandOCR` backslash splitting (`doc_parsers.py`), `HOME` resolution and
+  multi-thread SQLite handle closing (`storage.py`), Windows background daemon fallback (`cron_scheduler.py`),
+  Git Bash `/c/` vs WSL `/mnt/c/` detection (`shell.py`), Node `tsx` CLI launching (`react_launcher.py`), and
+  Terminal Ink `<Static>` history rendering + `Esc` turn cancellation (`frontend/terminal`).
+
 ## [0.20.0] - 2026-11-10 - Methodology 2.2.0 (the gate can say "ready")
 
 Work from the 0.19.1 review (`IMPROVEMENTS.md`). A methodology release: scores and verdicts move for

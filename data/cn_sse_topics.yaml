@@ -21,3 +21,6 @@ topics:
   - {topic_id: governance, name_zh: 公司治理, name_en: Corporate governance, dimension: G, articles: [48], mandatory: true, preparation_guide: 1}
   - {topic_id: risk_management, name_zh: 风险管理, name_en: Sustainability risk management, dimension: G, articles: [49], mandatory: true, preparation_guide: 1}
 source: SSE/SZSE sustainability reporting guidelines; own summaries
+source_url: http://www.sse.com.cn/lawandrules/sselawsrules/stock/main/listing/c/c_20240412_5737862.shtml
+as_of: "2026-12-05"
+last_verified: "2026-12-05"

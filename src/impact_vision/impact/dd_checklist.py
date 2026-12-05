@@ -325,21 +325,51 @@ def analyze_document_coverage(
     )
 
 
+_PLAN_KIND_CATEGORIES: dict[str, tuple[str, ...]] = {
+    "quantify": ("how_much_scale", "what_outcomes"),
+    "measure_depth": ("what_outcomes", "stakeholder_voice"),
+    "comparison": ("contribution", "theory_of_change"),
+    "verify_reach": ("measurement_systems", "how_much_scale"),
+    "back_figures": ("measurement_systems", "how_much_scale"),
+    "negative_control": ("negative_impact", "risk"),
+    "core_metrics": ("measurement_systems",),
+    "conflict": ("measurement_systems",),
+}
+
+
 def select_questions_for_document(
     document_text: str,
     max_questions: int = 15,
     focus_categories: list[str] | None = None,
+    *,
+    plan: list[dict] | None = None,
+    sector: str | None = None,
 ) -> list[DDQuestion]:
     """Select the most relevant unanswered DD questions for a document.
 
     Prioritizes high-priority questions and questions from categories
-    that appear relevant to the document content.
+    that appear relevant to the document content. When ``plan`` (an
+    ``expected_impact['evidence_plan']`` list) is supplied, questions that
+    directly address open verdict-moving evidence gaps sort to the top (F6).
     """
     result = analyze_document_coverage(
-        document_text, categories=focus_categories
+        document_text, categories=focus_categories, sector=sector
     )
 
     relevance_categories = _detect_relevant_categories(document_text)
+    plan_boost_by_cat: dict[str, float] = {}
+    if plan:
+        sec_cat = sector_category(sector) if sector else None
+        for idx, item in enumerate(plan):
+            if not isinstance(item, dict):
+                continue
+            kind = str(item.get("kind") or "")
+            weight = 6.0 if idx == 0 else 4.5 if idx == 1 else 3.5
+            cats = list(_PLAN_KIND_CATEGORIES.get(kind, ()))
+            if kind == "core_metrics" and sec_cat:
+                cats.append(sec_cat)
+            for c in cats:
+                plan_boost_by_cat[c] = max(plan_boost_by_cat.get(c, 0.0), weight)
 
     scored: list[tuple[float, DDQuestion]] = []
     for q in result.unanswered:
@@ -358,6 +388,9 @@ def select_questions_for_document(
         if q.phase == "screening":
             score += 1.0
 
+        if q.category in plan_boost_by_cat:
+            score += plan_boost_by_cat[q.category]
+
         scored.append((score, q))
 
     scored.sort(key=lambda x: x[0], reverse=True)
@@ -375,14 +408,14 @@ def _detect_relevant_categories(text: str) -> set[str]:
         "how_much_scale": ["scale", "reach", "number of", "growth", "users"],
         "contribution": ["additionality", "unique", "counterfactual", "alternative"],
         "risk": ["risk", "challenge", "barrier", "mitigation"],
-        "measurement_systems": ["measurement", "metric", "KPI", "data", "monitoring"],
-        "governance_esg": ["governance", "board", "ESG", "diversity", "policy"],
-        "sdg_alignment": ["SDG", "sustainable development", "UN"],
+        "measurement_systems": ["measurement", "metric", "kpi", "data", "monitoring"],
+        "governance_esg": ["governance", "board", "esg", "diversity", "policy"],
+        "sdg_alignment": ["sdg", "sustainable development", "united nations", "global goals"],
         "negative_impact": ["negative", "harm", "unintended"],
         "exit_sustainability": ["exit", "sustainability", "long-term"],
         "financial_sustainability": ["revenue", "profit", "unit economics", "business model", "financial"],
-        "team_capability": ["founder", "team", "leadership", "experience", "CEO"],
-        "market_context": ["market", "competitive", "regulatory", "demand", "TAM"],
+        "team_capability": ["founder", "team", "leadership", "experience", "ceo"],
+        "market_context": ["market", "competitive", "regulatory", "demand", "tam"],
         "product_design": ["product", "design", "user", "safety", "privacy", "pricing"],
         "supply_chain": ["supply chain", "supplier", "sourcing", "labor"],
         "stakeholder_voice": ["feedback", "voice", "survey", "engagement", "participat"],

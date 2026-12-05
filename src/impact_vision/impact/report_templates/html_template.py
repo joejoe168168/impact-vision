@@ -151,18 +151,20 @@ def render_footer() -> str:
 
 def _render_header_fallback(data: dict) -> str:
     """Fallback string-format header when Jinja2 is not available."""
+    from html import escape as _escape
+
     company = data.get("company", {})
-    name = company.get("name", "Unknown")
-    sector = company.get("sector", "")
-    date = data.get("generated_at", "")[:10]
-    catalog = data.get("catalog_version", "IRIS+ 5.3c")
+    name = _escape(str(company.get("name", "Unknown")))
+    sector = _escape(str(company.get("sector", "")))
+    date = _escape(str(data.get("generated_at", ""))[:10])
+    catalog = _escape(str(data.get("catalog_version", "IRIS+ 5.3c")))
 
     tags = ""
     themes = company.get("impact_themes", [])
     sdg_claims = company.get("sdg_claims", [])
     if themes or sdg_claims:
-        tag_items = "".join(f'<span class="tag">{t}</span>' for t in themes)
-        tag_items += "".join(f'<span class="tag">SDG {g}</span>' for g in sdg_claims)
+        tag_items = "".join(f'<span class="tag">{_escape(str(t))}</span>' for t in themes)
+        tag_items += "".join(f'<span class="tag">SDG {_escape(str(g))}</span>' for g in sdg_claims)
         tags = f'<div class="tag-row">{tag_items}</div>'
 
     return f"""<!DOCTYPE html>

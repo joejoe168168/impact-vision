@@ -32,9 +32,12 @@ SENSITIVE_PATH_PATTERNS: tuple[str, ...] = (
     "*/.docker/config.json",
     # Kubernetes credentials
     "*/.kube/config",
-    # OpenHarness own credential stores
+    # OpenHarness own credential and signing-key stores
     "*/.openharness/credentials.json",
     "*/.openharness/copilot_auth.json",
+    "*/.openharness/session.key",
+    "*/.openharness/mcp_tokens.json",
+    "*/web-reports/.share.key",
 )
 
 

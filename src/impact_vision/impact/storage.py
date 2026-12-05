@@ -31,7 +31,9 @@ def _default_db_path() -> Path:
         return Path(env).expanduser()
     if _LEGACY_DB_PATH.is_file():
         return _LEGACY_DB_PATH
-    return Path.home() / ".impact-vision" / "impact_vision.db"
+    home_env = os.environ.get("HOME")
+    home = Path(home_env) if home_env else Path.home()
+    return home / ".impact-vision" / "impact_vision.db"
 
 
 _SCHEMA = """
@@ -176,13 +178,18 @@ class AssessmentStore:
     def __init__(self, db_path: str | Path | None = None) -> None:
         self._db_path = str(db_path or _default_db_path())
         self._local = threading.local()
+        self._conns_lock = threading.Lock()
+        self._conns: list[sqlite3.Connection] = []
         self._ensure_schema()
 
     def _get_conn(self) -> sqlite3.Connection:
         if not hasattr(self._local, "conn") or self._local.conn is None:
             Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
-            self._local.conn = sqlite3.connect(self._db_path)
-            self._local.conn.row_factory = sqlite3.Row
+            conn = sqlite3.connect(self._db_path)
+            conn.row_factory = sqlite3.Row
+            self._local.conn = conn
+            with self._conns_lock:
+                self._conns.append(conn)
         return self._local.conn
 
     def _ensure_schema(self) -> None:
@@ -726,10 +733,23 @@ class AssessmentStore:
         return cursor.rowcount > 0
 
     def close(self) -> None:
-        """Close the database connection."""
-        if hasattr(self._local, "conn") and self._local.conn:
-            self._local.conn.close()
+        """Close all database connections opened by this store across threads."""
+        with self._conns_lock:
+            conns = list(self._conns)
+            self._conns.clear()
+        for conn in conns:
+            try:
+                conn.close()
+            except sqlite3.Error:
+                pass
+        if hasattr(self._local, "conn"):
             self._local.conn = None
+
+    def __enter__(self) -> AssessmentStore:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
 
 def _row_to_assessment(row: sqlite3.Row) -> dict:
@@ -792,3 +812,14 @@ def get_assessment_store(db_path: str | Path | None = None) -> AssessmentStore:
         folder.mkdir(parents=True, exist_ok=True)
         store = _tenant_stores[(str(base), tenant)] = AssessmentStore(folder / base.name)
     return store
+
+
+def close_assessment_stores() -> None:
+    """Close and reset cached global and tenant stores (releases Windows file locks)."""
+    global _global_store
+    if _global_store is not None:
+        _global_store.close()
+        _global_store = None
+    for store in list(_tenant_stores.values()):
+        store.close()
+    _tenant_stores.clear()

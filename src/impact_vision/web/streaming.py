@@ -68,18 +68,13 @@ async def stream_as_sse(
         yield sse_format("done", {"status": "complete"})
 
 
-def build_sse_router() -> Any:
-    """Return a FastAPI ``APIRouter`` exposing ``POST /api/v1/stream/echo``.
-
-    The echo endpoint is intentionally trivial — it proves the wire format
-    and gives the console a non-destructive target to smoke test against.
-    Funds that need to stream real tools register additional endpoints
-    through :func:`register_sse_endpoint`.
-    """
-    from fastapi import APIRouter
+def build_sse_router(*, auth_dependency: Any = None) -> Any:
+    """Return a FastAPI ``APIRouter`` exposing ``GET /api/v1/stream/echo``."""
+    from fastapi import APIRouter, Depends
     from fastapi.responses import StreamingResponse
 
-    router = APIRouter()
+    deps = [Depends(auth_dependency)] if auth_dependency else []
+    router = APIRouter(dependencies=deps)
 
     @router.get("/api/v1/stream/echo", response_model=None)
     async def echo(msg: str = "hello", n: int = 3) -> Any:

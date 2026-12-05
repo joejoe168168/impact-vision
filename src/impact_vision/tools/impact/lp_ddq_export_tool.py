@@ -90,6 +90,7 @@ LP_DDQ_TEMPLATES = {
 
 class LpDdqExportInput(BaseModel):
     template: Literal["ilpa", "giin_iris", "edci", "sfdr", "custom"] = Field(
+        default="ilpa",
         description="LP DDQ template to use: 'ilpa' (ILPA ESG section), 'giin_iris' (GIIN/IRIS+ report), 'edci' (EDCI survey), 'sfdr' (SFDR Annex III/IV), 'custom' (all frameworks)",
     )
     action: Literal["list_templates", "generate", "preview"] = Field(

@@ -85,26 +85,35 @@ def check_tracked_standards(
 
 
 def portfolio_impact(finding: RadarFinding, companies: list[Company], packs=None) -> list[str]:
+    import re
+
     del packs
-    rules = {
-        "SFDR": ("eu", "europe"),
-        "ESRS": ("eu", "europe"),
-        "SSE": ("china", "cn"),
-        "CA_SB": ("california", "united states", "us"),
+    std_upper = finding.standard_id.upper()
+    if std_upper.startswith(("ISSB", "IRIS", "OPIM", "ISSA", "ISO_53001", "B_CORP", "IPRN")):
+        affected = [c.name for c in companies]
+        finding.affected_companies = affected
+        return affected
+    rules: dict[str, tuple[str, ...]] = {
+        "SFDR": ("eu", "europe", "european union", "germany", "france", "netherlands", "spain", "italy", "ireland"),
+        "ESRS": ("eu", "europe", "european union", "germany", "france", "netherlands", "spain", "italy", "ireland"),
+        "SSE": ("china", "cn", "mainland china", "shanghai", "shenzhen"),
+        "CA_SB": ("california", "united states", "usa", "us"),
+        "FCA_SDR": ("united kingdom", "uk", "england", "scotland"),
+        "HK": ("hong kong", "hk", "hksar"),
     }
     terms = next(
-        (
-            values
-            for prefix, values in rules.items()
-            if finding.standard_id.upper().startswith(prefix)
-        ),
+        (values for prefix, values in rules.items() if std_upper.startswith(prefix)),
         (),
     )
-    affected = [
-        company.name
-        for company in companies
-        if any(term in company.geography.lower() for term in terms)
-    ]
+
+    def _geo_hit(geo: str) -> bool:
+        g = (geo or "").lower()
+        return any(
+            bool(re.search(rf"(?<![a-z]){re.escape(term)}(?![a-z])", g))
+            for term in terms
+        )
+
+    affected = [company.name for company in companies if _geo_hit(company.geography)]
     finding.affected_companies = affected
     return affected
 

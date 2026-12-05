@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import secrets
 import smtplib
 from datetime import date, datetime, timezone
@@ -171,6 +172,21 @@ def _num(answers: dict[str, Any], key: str) -> float | None:
         raise ValueError(f"{key}: {raw!r} is not a number") from exc
 
 
+_BURDEN_WORDS = re.compile(
+    r"\b(cost|costs|spend|spending|expense|expenses|bill|bills|poverty|mortality|injur|accident|"
+    r"default|dropout|emission|waste|loss|losses|debt|burden|pollut|illness|disease|stunting|hunger)\w*\b",
+    re.IGNORECASE,
+)
+
+
+def _is_adverse_depth(measure: str, depth: float | None) -> bool:
+    if depth is None or depth == 0:
+        return False
+    is_burden = bool(_BURDEN_WORDS.search(measure or ""))
+    # A fall in a positive indicator (e.g. income fell 30%) or a rise in a burden (e.g. mortality rose 20%)
+    return (depth < 0 and not is_burden) or (depth > 0 and is_burden)
+
+
 def results_statement(request: dict[str, Any], answers: dict[str, Any]) -> str:
     """The submission as a short document the standard pipeline can score."""
     company, period = request["company"], request["period"]
@@ -184,8 +200,14 @@ def results_statement(request: dict[str, Any], answers: dict[str, Any]) -> str:
     depth = _num(answers, "depth_pct")
     if depth is not None:
         measure = str(answers.get("depth_measure") or "Their main outcome").strip().rstrip(".")[:120]
-        verb = "improved by" if depth >= 0 else "fell by"
-        lines.append(f"- {measure[:1].upper() + measure[1:]} {verb} {abs(depth):g}% for the {who} {evidence}.")
+        if depth == 0:
+            lines.append(f"- {measure[:1].upper() + measure[1:]} remained unchanged (0% change) for the {who} {evidence}.")
+        elif _is_adverse_depth(measure, depth):
+            direction = "worsened (adverse fall" if depth < 0 else "worsened (adverse rise"
+            lines.append(f"- {measure[:1].upper() + measure[1:]} {direction} of {abs(depth):g}%) for the {who} {evidence}.")
+        else:
+            verb = "improved by" if depth >= 0 else "fell by"
+            lines.append(f"- {measure[:1].upper() + measure[1:]} {verb} {abs(depth):g}% for the {who} {evidence}.")
     tonnes = _num(answers, "tco2e")
     if tonnes is not None:
         lines.append(f"- {tonnes:,.0f} tCO2e avoided in {period} {evidence}.")
@@ -216,9 +238,38 @@ def submit_response(token: str, answers: dict[str, Any], *, submitted_by: str = 
     clean = {q["id"]: str(answers.get(q["id"], "")).strip()[:2000] for q in request["questions"]}
     text = results_statement(request, clean)
     with acting_as(Identity(sub="portal", tenant_id=tenant, roles=("analyst",), auth="portal")):
+        from impact_vision.impact.expected_impact import assess_actual_impact, headline
+
         entry = company_timeline(request["company"])
         bundle = assess_document(text, name=request["company"], sector=entry.get("sector") or "",
                                  geography=entry.get("geography") or "")
+        # Map submitted VSME datapoints onto structured reported_metrics and vsme_submission.
+        vsme_structured: dict[str, float] = {}
+        for dp in vsme_datapoints():
+            val = _num(clean, dp["id"])
+            if val is not None:
+                if dp.get("iris_id"):
+                    bundle.company.reported_metrics.setdefault(dp["iris_id"], f"{val:g} {dp['unit']}")
+                if dp.get("vsme_field"):
+                    vsme_structured[dp["vsme_field"]] = val
+        if vsme_structured:
+            bundle.report_data["vsme_submission"] = vsme_structured
+        # Score realised actuals without the forward-looking execution discount (C15b).
+        who = next((e.get("stakeholder") for e in request["expected"] if e["outcome"] == "people"), "") or "people"
+        depth_val = _num(clean, "depth_pct")
+        measure_str = str(clean.get("depth_measure") or "")
+        adverse = _is_adverse_depth(measure_str, depth_val) or depth_val == 0
+        actual_block = assess_actual_impact(
+            bundle.assessment.impact_claims,
+            text,
+            sector=bundle.company.sector or "",
+            company_name=request["company"],
+            adverse_people_depth=adverse,
+            explicit_reach=_num(clean, "reach"),
+            explicit_stakeholder=who,
+        )
+        bundle.report_data["expected_impact"] = actual_block
+        bundle.report_data["headline_impact"] = headline(actual_block)
         assessment_id = save_bundle(bundle, source_label=f"Annual monitoring {request['period']}",
                                     period=request["period"])
         if clean.get("variance"):

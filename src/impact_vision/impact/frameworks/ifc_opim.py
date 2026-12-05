@@ -125,6 +125,7 @@ def assess_opim_alignment(
     metrics_count: int = 0,
     sdg_count: int = 0,
     has_exclusion_screening: bool = False,
+    has_exit_plan: bool = False,
 ) -> dict:
     """Quick assessment of alignment with IFC Operating Principles."""
     results: list[dict] = []
@@ -137,7 +138,7 @@ def assess_opim_alignment(
         4: metrics_count >= 3 and sdg_count >= 1,
         5: has_exclusion_screening,
         6: metrics_count >= 3,
-        7: False,
+        7: has_exit_plan,
         8: has_impact_policy,
         9: has_external_audit,
     }

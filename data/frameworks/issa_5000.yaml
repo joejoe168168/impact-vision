@@ -1,0 +1,63 @@
+# IAASB ISSA 5000 / HKICPA HKSSA 5000 — Sustainability Assurance Readiness Checklist
+# Effective for periods beginning on or after 15 December 2026 (or as at that date).
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+standard_id: ISSA_5000
+version: "2024"
+effective_date: "2026-12-15"
+source: "IAASB International Standard on Sustainability Assurance (ISSA) 5000, General Requirements for Sustainability Assurance Engagements; HKICPA HKSSA 5000"
+source_url: https://www.iaasb.org/consultations-projects/issa-5000-adoption-and-implementation
+scope_note: >-
+  ISSA 5000 (and HKSSA 5000 in Hong Kong) applies to sustainability assurance engagements for periods beginning on
+  or after 2026-12-15, superseding ISAE 3000 and ISAE 3410 for sustainability information. Covers both limited and
+  reasonable assurance, double/single materiality process testing, value-chain estimation controls, qualitative
+  greenwashing scrutiny, and automated/AI provenance controls.
+domains:
+  - id: preconditions_criteria
+    ref: "ISSA 5000 ¶74–80"
+    title: "Preconditions & Suitable Criteria (relevance, completeness, reliability, neutrality, understandability)"
+    required_for: ["limited", "reasonable"]
+    cues: ['\b(?:iris\+?|ifrs s[12]|hkfrs s[12]|esrs|gri|ghg protocol|pcaf|criteria)\b', '\breporting boundary\b|\bconsolidation\b|\bmethodology\b']
+    guidance: "Document the reporting boundary and map every assured KPI to an established framework or disclosed custom criterion."
+  - id: materiality_process
+    ref: "ISSA 5000 ¶104L–109R"
+    title: "Entity's Process to Identify Sustainability Information (impact & financial materiality)"
+    required_for: ["limited", "reasonable"]
+    cues: ['\b(?:double )?materiality\b', '\bstakeholder\w*\b.{0,45}\b(?:consultation|engagement|input)\b', '\btopic selection\b|\bthreshold\b']
+    guidance: "Retain working papers showing how material sustainability/impact topics were identified, scored, and approved (including excluded topics)."
+  - id: internal_controls_trail
+    ref: "ISSA 5000 ¶110–120"
+    title: "System of Internal Control over Sustainability Reporting (ICSR) & Tamper-Evident Audit Trail"
+    required_for: ["limited", "reasonable"]
+    cues: ['\b(?:internal control|audit trail|hash[- ]chain|maker[- ]checker|reconciliation|source document)\b']
+    guidance: "Maintain source-to-report lineage, maker-checker sign-off, and hash-chained audit logs over raw utility, HR, and investee submissions."
+  - id: value_chain_estimates
+    ref: "ISSA 5000 ¶134–145"
+    title: "Value-Chain Data & Measurement/Estimation Uncertainty Controls (Scope 3, proxies, Monte Carlo ranges)"
+    required_for: ["limited", "reasonable"]
+    cues: ['\b(?:estimation|uncertainty|p10|p50|p90|proxy|emission factor|value chain|scope 3|pcaf data quality)\b']
+    guidance: "Separate primary reported figures from text-derived or factor-based estimates, document emission factors/priors, and disclose uncertainty ranges."
+  - id: forward_looking_targets
+    ref: "ISSA 5000 ¶146–152"
+    title: "Forward-Looking Information, Base-Year Recalculation, and Transition Plan Assumptions"
+    required_for: ["limited", "reasonable"]
+    cues: ['\b(?:base year|baseline)\b', '\b(?:target|milestone|assumption|transition plan|recalculation)\b']
+    guidance: "Support forward-looking targets and transition plans with documented base-year figures, recalculation rules, and testable operational assumptions."
+  - id: qualitative_greenwashing
+    ref: "ISSA 5000 ¶160–168"
+    title: "Qualitative Disclosures, Balance (Positive & Negative Impacts), and Greenwashing Misstatement Check"
+    required_for: ["limited", "reasonable"]
+    cues: ['\b(?:negative impact|adverse impact|limitation|greenwashing|substantiat)\b']
+    guidance: "Ensure qualitative claims do not overstate quantitative evidence, disclose material negative impacts alongside positive outcomes, and avoid unsubstantiated neutrality claims."
+  - id: ai_provenance_signoff
+    ref: "ISSA 5000 ¶65, EU AI Act Art 50"
+    title: "Automated / AI Extraction Provenance Register & Human Editorial Sign-Off"
+    required_for: ["limited", "reasonable"]
+    cues: ['\b(?:ai[- ]assisted|automated analysis|extracted by|signed off by|human review|eu ai act)\b']
+    guidance: "Provide the per-figure AI/automation use register (extraction, calculation, tagging, drafting) and record named human reviewer sign-off."
+  - id: independent_evidence_reps
+    ref: "ISSA 5000 ¶175–185"
+    title: "Corroborating Independent Evidence & Written Management Representations"
+    required_for: ["reasonable"]
+    cues: ['\b(?:management assertion|written representation|third[- ]party|audited|independent evaluation|external verification)\b']
+    guidance: "For reasonable assurance, corroborate management assertions with independent primary/third-party evidence and obtain signed management representations."

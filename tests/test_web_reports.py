@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import time
 
@@ -92,7 +93,9 @@ def test_share_tokens_expire_and_never_use_the_public_dev_key(client, tmp_path):
     with pytest.raises(ValueError, match="expired"):
         reports_api.read_share_token(token, now=exp + 1)
     key_file = reports_api.reports_dir() / ".share.key"
-    assert key_file.exists() and (key_file.stat().st_mode & 0o077) == 0
+    assert key_file.exists()
+    if os.name != "nt":
+        assert (key_file.stat().st_mode & 0o077) == 0
     # a different install (new secret) cannot read the token
     shutil.rmtree(reports_api.reports_dir())
     with pytest.raises(ValueError):

@@ -14,7 +14,7 @@ proxy until that text is final; see ``TNFD_STATUS``.
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -162,3 +162,121 @@ def assess_tnfd(input_data: TNFDInput) -> TNFDAssessmentResult:
         findings=findings,
         recommendations=recs,
     )
+
+
+def assess_nature_disclosures(
+    *,
+    company_name: str = "Company",
+    description: str = "",
+    document_text: str = "",
+    sector: str = "",
+    reported_metrics: dict[str, str] | None = None,
+    structured_inputs: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Screen free-text & metrics against TNFD v1.0 LEAP + ISSB Oct 2026 Nature Exposure Draft."""
+    import re
+
+    from impact_vision.impact.knowledge import load_knowledge
+    from impact_vision.impact.negation import asserted
+
+    cfg = dict(load_knowledge("frameworks/tnfd_issb_nature.yaml"))
+    inputs = dict(structured_inputs or {})
+    metrics = {str(k).upper(): str(v) for k, v in (reported_metrics or {}).items()}
+    combined = f"{description}\n{document_text}".strip()
+    sentences = [
+        s.strip(" -•*\t")
+        for s in re.split(r"(?<=[.!?;])\s+|(?<=[。；！？])|\n+", combined)
+        if len(s.strip()) > 3
+    ]
+
+    raw_codes = inputs.get("addressed_disclosure_codes")
+    explicit_codes = set(raw_codes) if isinstance(raw_codes, list) else set()
+    cue_map: dict[str, list[str]] = cfg.get("disclosure_cues") or {}
+    evidence_by_code: dict[str, list[str]] = {}
+    for d in TNFD_DISCLOSURES:
+        ev: list[str] = []
+        if d.code in explicit_codes:
+            ev.append(f"Explicitly marked addressed ({d.code})")
+        for ref in d.iris_cross_refs:
+            if ref.upper() in metrics:
+                ev.append(f"IRIS+ metric {ref} reported ({metrics[ref.upper()]})")
+        for pat in cue_map.get(d.code, []):
+            rx = re.compile(pat, re.IGNORECASE)
+            for s in sentences:
+                m = rx.search(s)
+                if m and asserted(s, m.start(), m.end()):
+                    ev.append(s if len(s) <= 165 else s[:162] + "…")
+                    break
+        if ev:
+            evidence_by_code[d.code] = ev
+
+    leap_evidence: dict[str, list[str]] = {}
+    leap_done: dict[str, bool] = {}
+    for phase, pinfo in (cfg.get("leap_phases") or {}).items():
+        ev = []
+        flag_key = f"leap_{phase.lower()}_done"
+        if bool(inputs.get(flag_key)):
+            ev.append(f"Structured input: {flag_key}=True")
+        for pat in pinfo.get("cues", []):
+            rx = re.compile(pat, re.IGNORECASE)
+            for s in sentences:
+                m = rx.search(s)
+                if m and asserted(s, m.start(), m.end()):
+                    ev.append(s if len(s) <= 165 else s[:162] + "…")
+                    break
+        leap_evidence[phase] = ev
+        leap_done[phase] = bool(ev)
+
+    core = assess_tnfd(
+        TNFDInput(
+            company_name=str(inputs.get("company_name") or company_name or "Company"),
+            addressed_disclosure_codes=list(evidence_by_code.keys()),
+            leap_locate_done=leap_done.get("Locate", False),
+            leap_evaluate_done=leap_done.get("Evaluate", False),
+            leap_assess_done=leap_done.get("Assess", False),
+            leap_prepare_done=leap_done.get("Prepare", False),
+            sector=sector,
+        )
+    )
+    fpic_addressed = "G.C" in evidence_by_code
+    gbf_target15_ready = core.coverage_pct >= 70.0 and all(leap_done.values())
+    if not fpic_addressed:
+        core.recommendations.append(
+            "Document Indigenous Peoples & Local Communities / FPIC engagement (G.C) — emphasized in ISSB Practice Statement 1 ED."
+        )
+
+    return {
+        **core.model_dump(mode="json"),
+        "standard": cfg["standard"],
+        "version": cfg["version"],
+        "as_of": cfg["as_of"],
+        "evidence_by_code": evidence_by_code,
+        "leap_evidence": leap_evidence,
+        "fpic_iplc_addressed": fpic_addressed,
+        "gbf_target_15_ready": gbf_target15_ready,
+    }
+
+
+def to_text(result: dict[str, Any]) -> str:
+    leap = result.get("leap_progress") or {}
+    leap_str = " | ".join(f"{k}: {v}" for k, v in leap.items()) if isinstance(leap, dict) else ""
+    lines = [
+        f"{result.get('standard', 'TNFD / ISSB Nature Disclosures')} ({result.get('version', '')})",
+        "=" * 64,
+        f"Coverage: {result['coverage_pct']}% ({result['disclosure_count_addressed']}/{result['disclosure_count_total']} disclosures) · "
+        f"GBF Target 15 Ready: {'YES' if result.get('gbf_target_15_ready') else 'NO'}",
+        f"LEAP Progress: {leap_str}",
+        f"Indigenous Peoples / FPIC (G.C): {'Addressed' if result.get('fpic_iplc_addressed') else 'Gap'}",
+        "",
+        "Disclosures by Pillar:",
+    ]
+    by_pillar = result.get("by_pillar") or {}
+    if isinstance(by_pillar, dict):
+        for pillar, counts in by_pillar.items():
+            lines.append(f"  - {pillar}: {counts['addressed']}/{counts['total']} addressed")
+    recs = result.get("recommendations") or []
+    if isinstance(recs, list) and recs:
+        lines.append("\nPriority Recommendations:")
+        for r in recs[:6]:
+            lines.append(f"  - {r}")
+    return "\n".join(lines)

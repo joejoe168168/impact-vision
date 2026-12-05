@@ -302,9 +302,13 @@ summary:focus-visible, .toc a:focus-visible {
   aside.toc { display: none; }
   .skip-link { display: none; }
   .report-hero { border-color: #ccc; }
-  section.card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; page-break-inside: avoid; }
-  .kpi-tile { box-shadow: none; break-inside: avoid; }
-  h2.section-title { break-after: avoid; }
+  section.card { box-shadow: none; border: 1px solid #ccc; }
+  .kpi-tile, tr { box-shadow: none; break-inside: avoid; }
+  thead { display: table-header-group; }
+  h2.section-title, h3 { break-after: avoid; }
+  .bar-fill, .pill, .callout, .evidence-badge {
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
 }
 """
 

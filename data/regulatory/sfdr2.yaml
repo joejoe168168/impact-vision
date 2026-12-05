@@ -4,28 +4,36 @@
 # Proposed law, not in force. Category article numbers are the same in all
 # three texts (Art 7 Transition, Art 8 ESG Basics, Art 9 Sustainable).
 schema_version: 1
-as_of: "2026-11-10"
-last_verified: "2026-11-10"
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
 source: >-
-  Commission proposal 2025-11-20; Council general approach 2026-06-24; EP ECON report 2026-09-10, endorsed by
-  Parliament as its negotiating mandate in early October 2026
-source_url: https://www.arthurcox.com/knowledge/sfdr-2-0-update/
+  Commission proposal 2025-11-20; Council general approach 2026-06-24; EP ECON report 2026-09-10 (endorsed October
+  2026); Council-Parliament provisional political agreement 2026-11-19
+source_url: https://www.consilium.europa.eu/en/policies/sustainable-finance/
 status_note: >-
-  SFDR 2.0 is PROPOSED LAW, not in force (Council general approach 2026-06-24;
-  European Parliament mandate endorsed October 2026; trilogues from 2026-10-22;
-  political agreement aimed for end-2026 or early 2027; application expected
-  late 2028 to 2029 after a 24-month implementation period). Classify against
-  Article 6/8/9 for current compliance.
-# Minimum EU Taxonomy alignment each co-legislator wants for the categories.
-# An open trilogue point; recorded for disclosure, not applied by the classifiers.
+  SFDR 2.0 is PROPOSED LAW awaiting formal adoption: Council and European Parliament
+  reached a provisional political agreement on 2026-11-19 (formal adoption expected in
+  2027; application 24 months after Official Journal entry into force, ~2029). Classify
+  against Article 6/8/9 for current compliance.
+# Minimum EU Taxonomy alignment each co-legislator wants for the categories, plus
+# the 2026-11-19 provisional agreement fossil-transition CapEx rule (>=20% Taxonomy CapEx).
 taxonomy_alignment_floor:
   council: {sustainable: 0.15, transition: 0.15}
   parliament: {sustainable: 0.20, transition: 0.15}
+  provisional_agreement: {sustainable: 0.15, transition: 0.15}
+transition_fossil_taxonomy_capex_floor: 0.20
+naming_marketing_gate: true
+professional_aif_opt_out: true
+mandatory_pai_focus:
+  sustainable: [biodiversity, ghg_emissions, social_safeguards]
+  transition: [fossil_fuel_exposure, ghg_emissions, transition_capex]
+  esg_basics: []
 threshold: 0.70
 positions:
   commission: Commission proposal (2025-11-20)
   council: Council general approach (2026-06-24)
   parliament: European Parliament mandate (ECON report 2026-09-10; endorsed October 2026)
+  provisional_agreement: Council-Parliament provisional political agreement (2026-11-19)
 exclusions:
   # id: description (benchmark basis: Delegated Regulation (EU) 2020/1818 Art 12)
   controversial_weapons: Involvement in controversial weapons (CTB/PAB Art 12(1)(a))

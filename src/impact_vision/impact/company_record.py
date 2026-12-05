@@ -100,14 +100,19 @@ def _comparison(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         act = actual[-1] if actual else None
         row: dict[str, Any] = {"outcome": outcome, "unit": (exp or act)["unit"],
                                "expected": exp, "actual": act, "status": "no actual yet" if act is None else ""}
-        if exp and act and exp["p50"]:
-            row["variance_pct"] = round((act["p50"] - exp["p50"]) / exp["p50"] * 100)
-            if act["p50"] < exp["p10"]:
-                row["status"] = "below the expected range"
-            elif act["p50"] > exp["p90"]:
-                row["status"] = "above the expected range"
-            else:
-                row["status"] = "within the expected range"
+        if exp and act:
+            exp_who = (exp.get("stakeholder") or "").strip().lower()
+            act_who = (act.get("stakeholder") or "").strip().lower()
+            if outcome == "people" and exp_who and act_who and exp_who != act_who and "people" not in {exp_who, act_who}:
+                row["status"] = f"stakeholder changed ({exp_who} vs {act_who})"
+            elif exp["p50"]:
+                row["variance_pct"] = round((act["p50"] - exp["p50"]) / exp["p50"] * 100)
+                if act["p50"] < exp["p10"]:
+                    row["status"] = "below the expected range"
+                elif act["p50"] > exp["p90"]:
+                    row["status"] = "above the expected range"
+                else:
+                    row["status"] = "within the expected range"
         rows.append(row)
     return rows
 
@@ -135,11 +140,75 @@ def company_timeline(company_name: str) -> dict[str, Any]:
         "stages": list(PIPELINE_STAGES),
         "transitions": store.get_transitions(company_name),
         "assessments": assessments,
+        "latest_diff": diff_assessments_by_id(assessments[-2]["id"], assessments[-1]["id"]) if len(assessments) >= 2 else None,
         "outcomes": records,
         "expected_vs_actual": _comparison(records),
         "events": events,
         "ic_decision": approvals[-1] if approvals else None,
     }
+
+
+def diff_assessments(previous: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
+    """What changed between two assessments of the same company (F4)."""
+    prev_meta = previous.get("metadata") or previous
+    curr_meta = current.get("metadata") or current
+    prev_sum = prev_meta.get("summary") or {}
+    curr_sum = curr_meta.get("summary") or {}
+    prev_ei = prev_sum.get("expected_impact") or (
+        {"p50": prev_sum.get("expected_impact_p50"), "unit": prev_sum.get("unit", "")}
+        if prev_sum.get("expected_impact_p50") is not None
+        else {}
+    )
+    curr_ei = curr_sum.get("expected_impact") or (
+        {"p50": curr_sum.get("expected_impact_p50"), "unit": curr_sum.get("unit", "")}
+        if curr_sum.get("expected_impact_p50") is not None
+        else {}
+    )
+    p50_delta = None
+    if prev_ei.get("p50") is not None and curr_ei.get("p50") is not None and prev_ei.get("unit") == curr_ei.get("unit"):
+        p50_delta = round(float(curr_ei["p50"]) - float(prev_ei["p50"]), 2)
+    eq_prev = prev_sum.get("evidence_quality")
+    eq_curr = curr_sum.get("evidence_quality")
+    eq_delta = (round(float(eq_curr) - float(eq_prev), 1)
+                if isinstance(eq_prev, (int, float)) and isinstance(eq_curr, (int, float)) else None)
+
+    def _claim_set(meta: dict[str, Any]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for c in meta.get("impact_claims") or []:
+            txt = str(c.get("text") if isinstance(c, dict) else getattr(c, "text", "")).strip()
+            if txt:
+                out[" ".join(txt.lower().split())] = txt
+        return out
+
+    prev_claims, curr_claims = _claim_set(prev_meta), _claim_set(curr_meta)
+    prev_metrics = (previous.get("company") or {}).get("reported_metrics") or {}
+    curr_metrics = (current.get("company") or {}).get("reported_metrics") or {}
+    changed_metrics = {
+        k: {"from": prev_metrics.get(k), "to": curr_metrics.get(k)}
+        for k in sorted(set(prev_metrics) | set(curr_metrics))
+        if prev_metrics.get(k) != curr_metrics.get(k)
+    }
+    return {
+        "previous_id": str(previous.get("id", "")),
+        "current_id": str(current.get("id", "")),
+        "gate": {"from": prev_sum.get("gate"), "to": curr_sum.get("gate"),
+                 "changed": prev_sum.get("gate") != curr_sum.get("gate")},
+        "expected_impact_p50": {"from": prev_ei.get("p50"), "to": curr_ei.get("p50"),
+                                "unit": curr_ei.get("unit") or prev_ei.get("unit", ""), "delta": p50_delta},
+        "evidence_quality": {"from": eq_prev, "to": eq_curr, "delta": eq_delta},
+        "claims_added": [curr_claims[k] for k in curr_claims if k not in prev_claims],
+        "claims_removed": [prev_claims[k] for k in prev_claims if k not in curr_claims],
+        "metrics_changed": changed_metrics,
+    }
+
+
+def diff_assessments_by_id(previous_id: str, current_id: str) -> dict[str, Any] | None:
+    store = _store()
+    prev = store.get_assessment_by_id(previous_id)
+    curr = store.get_assessment_by_id(current_id)
+    if not prev or not curr:
+        return None
+    return diff_assessments(prev, curr)
 
 
 def list_companies() -> list[dict[str, Any]]:
@@ -168,7 +237,7 @@ _NEG_CATEGORY = {"labour": "supply_chain", "supply": "supply_chain", "data": "go
 
 
 def exit_assessment(company_name: str, *, exit_date: str = "") -> dict[str, Any]:
-    """OPIM Principle 8 residual-impact score, pre-filled from the company record."""
+    """OPIM Principle 7 residual-impact score, pre-filled from the company record."""
     from impact_vision.impact.exit_impact import (
         ExitDurabilityRisk,
         PostExitFollowUp,
@@ -221,29 +290,32 @@ def lp_report_view(fund_name: str = "Portfolio") -> dict[str, Any]:
     """Fund-level LP view from the record: invested companies, expected vs actual."""
     from datetime import date
 
+    all_companies = list_companies()
     rows = []
     totals: dict[str, dict[str, float]] = {}
-    for c in list_companies():
+    for c in all_companies:
         if not c["portfolio"]:
             continue
         t = company_timeline(c["company"])
         for cmp in t["expected_vs_actual"]:
             unit = cmp["unit"]
-            agg = totals.setdefault(unit, {"expected": 0.0, "actual": 0.0, "expected_matched": 0.0, "reporting": 0})
+            who = ((cmp.get("expected") or cmp.get("actual") or {}).get("stakeholder") or "").strip()
+            bucket = f"{unit} ({who})" if cmp.get("outcome") == "people" and who and who not in {"people", "tCO2e"} else unit
+            agg = totals.setdefault(bucket, {"expected": 0.0, "actual": 0.0, "expected_matched": 0.0, "reporting": 0})
             if cmp.get("expected"):
                 agg["expected"] += float(cmp["expected"]["p50"])
             if cmp.get("actual"):
                 agg["actual"] += float(cmp["actual"]["p50"])
                 agg["reporting"] += 1
-                if cmp.get("expected"):
-                    # Variance only compares companies that have both (like with like).
+                if cmp.get("expected") and cmp.get("variance_pct") is not None:
+                    # Variance only compares companies that have both on the same stakeholder basis.
                     agg["expected_matched"] += float(cmp["expected"]["p50"])
         rows.append({"company": c["company"], "stage": c["stage"], "sector": c["sector"],
                      "geography": c["geography"], "evidence_quality": c["evidence_quality"],
                      "comparisons": t["expected_vs_actual"], "ic_decision": t["ic_decision"]})
     return {"fund_name": fund_name, "as_of": date.today().isoformat(), "companies": rows,
             "totals": [{"unit": u, **v} for u, v in totals.items()],
-            "pipeline": sum(1 for c in list_companies() if not c["portfolio"])}
+            "pipeline": sum(1 for c in all_companies if not c["portfolio"])}
 
 
 def render_lp_report(view: dict[str, Any], *, theme: str = "") -> str:
@@ -255,5 +327,6 @@ def render_lp_report(view: dict[str, Any], *, theme: str = "") -> str:
     return mark_html(html, machine_marking())
 
 
-__all__ = ["add_event", "company_timeline", "exit_assessment", "list_companies", "lp_report_view",
-           "record_assessment", "render_lp_report", "set_stage"]
+__all__ = ["add_event", "company_timeline", "diff_assessments", "diff_assessments_by_id",
+           "exit_assessment", "list_companies", "lp_report_view", "record_assessment",
+           "render_lp_report", "set_stage"]

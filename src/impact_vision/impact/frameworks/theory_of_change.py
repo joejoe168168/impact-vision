@@ -257,7 +257,7 @@ def assess_toc_completeness(
         4: ["pathway", "output", "outcome", "activity", "logic model", "theory of change"],
         5: ["assumption", "if-then", "precondition", "must be true"],
         6: ["risk", "barrier", "challenge", "unintended", "prevent"],
-        7: ["metric", "indicator", "KPI", "measure", "IRIS", "data"],
+        7: ["metric", "indicator", "kpi", "measure", "iris", "data"],
         8: ["learn", "adapt", "feedback", "improve", "iterate", "monitor"],
     }
 

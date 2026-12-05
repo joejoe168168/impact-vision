@@ -387,6 +387,35 @@ class ImpactReportTool(BaseTool):
             if isinstance(arguments, ImpactReportInput)
             else ImpactReportInput.model_validate(arguments)
         )
+        if args.report_type == "portfolio":
+            from impact_vision.impact.models import MetricRecord
+            from impact_vision.impact.portfolio_rollup import build_portfolio_report
+            from impact_vision.impact.report_templates.portfolio_report import render_portfolio_report
+
+            portfolio_payload = build_portfolio_report(
+                [Company.model_validate(row) for row in args.portfolio_companies],
+                {
+                    name: [MetricRecord.model_validate(row) for row in rows]
+                    for name, rows in args.records_by_company.items()
+                },
+            )
+            output = (
+                render_portfolio_report(portfolio_payload)
+                if args.output_format in {"html", "ixbrl"}
+                else json.dumps(portfolio_payload, indent=2, default=str)
+            )
+            if args.output_path:
+                path = Path(args.output_path)
+                if not path.is_absolute():
+                    path = context.cwd / path
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(output, encoding="utf-8")
+                return ToolResult(
+                    output=f"Portfolio report saved to: {path}\nCompanies: {len(args.portfolio_companies)}",
+                    metadata={"output_path": str(path), "format": args.output_format},
+                )
+            return ToolResult(output=output, metadata={"format": args.output_format})
+
         args, hydrate_error = hydrate_from_assessment(args)
         if hydrate_error:
             return ToolResult(output=hydrate_error, is_error=True)
@@ -529,25 +558,7 @@ class ImpactReportTool(BaseTool):
                 args.compare_assessment_id, report_data
             )
 
-        if args.report_type == "portfolio":
-            from impact_vision.impact.models import MetricRecord
-            from impact_vision.impact.portfolio_rollup import build_portfolio_report
-            from impact_vision.impact.report_templates.portfolio_report import render_portfolio_report
-
-            portfolio_payload = build_portfolio_report(
-                [Company.model_validate(row) for row in args.portfolio_companies],
-                {
-                    name: [MetricRecord.model_validate(row) for row in rows]
-                    for name, rows in args.records_by_company.items()
-                },
-            )
-            report_data = portfolio_payload
-            output = (
-                render_portfolio_report(portfolio_payload)
-                if args.output_format in {"html", "ixbrl"}
-                else json.dumps(portfolio_payload, indent=2, default=str)
-            )
-        elif args.output_format == "xlsx":
+        if args.output_format == "xlsx":
             return _to_xlsx(report_data, args.output_path, context)
         elif args.output_format == "json":
             from impact_vision.impact.exports import to_json
@@ -592,19 +603,11 @@ class ImpactReportTool(BaseTool):
             )
         elif args.output_format == "cids":
             from impact_vision.impact.cids_export import export_cids
-            from impact_vision.impact.models import ImpactTarget, MetricRecord
+            from impact_vision.impact.models import MetricRecord
 
             records = [MetricRecord.model_validate(row) for row in args.metric_records]
             output = json.dumps(
-                export_cids(
-                    company,
-                    None,
-                    records,
-                    [
-                        ImpactTarget.model_validate(row)
-                        for row in normalize_impact_targets(args.impact_targets)
-                    ],
-                ),
+                export_cids(company, None, records, impact_targets),
                 indent=2,
                 default=str,
             )
@@ -615,6 +618,7 @@ class ImpactReportTool(BaseTool):
         else:
             output = _to_text(report_data)
 
+        narrative_extra = ""
         if args.narrative_mode == "narrative_prompt":
             if args.narrative_section != "report_summary":
                 from impact_vision.tools.impact.narrative_tool import NarrativeInput, NarrativeTool
@@ -634,12 +638,26 @@ class ImpactReportTool(BaseTool):
                     ),
                     context,
                 )
-                output += "\n\n" + narrative_result.output
+                narrative_extra = narrative_result.output
             else:
-                output += "\n\n" + _generate_report_narrative_prompt(report_data)
+                narrative_extra = _generate_report_narrative_prompt(report_data)
 
-        if args.draft_review:
-            output = _wrap_report_draft(output, company.name)
+        if args.output_format == "text":
+            if narrative_extra:
+                output += "\n\n" + narrative_extra
+            if args.draft_review:
+                output = _wrap_report_draft(output, company.name)
+        elif args.output_format in {"html", "pdf", "ixbrl"} and args.draft_review:
+            import html as _html
+
+            banner = (
+                '<div class="draft-banner" role="note" style="font:600 13px system-ui;padding:.55rem 1rem;'
+                'background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;text-align:center">'
+                f"DRAFT FOR HUMAN REVIEW — {_html.escape(company.name)} — Verify figures before external use"
+                "</div>"
+            )
+            m_body = re.search(r"<body[^>]*>", output, re.IGNORECASE)
+            output = output[:m_body.end()] + banner + output[m_body.end():] if m_body else output
 
         if args.output_format == "pdf":
             return _to_pdf(output, args.output_path, context)
@@ -3830,10 +3848,10 @@ def _to_pdf(html: str, output_path: str, context) -> ToolResult:
 def _load_comparison_data(assessment_id: str, current: dict) -> dict:
     """Load a previous assessment and compute deltas against the current report."""
     try:
-        from impact_vision.impact.storage import AssessmentStore
+        from impact_vision.impact.storage import get_assessment_store
 
-        store = AssessmentStore()
-        prev = store.get_assessment(assessment_id)
+        store = get_assessment_store()
+        prev = store.get_assessment_by_id(assessment_id) or store.get_assessment(assessment_id)
     except Exception:
         return {"error": f"Could not load assessment {assessment_id}"}
 

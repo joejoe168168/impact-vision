@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "impact-vision"
-version = "0.20.0"
+version = "0.21.0"
 description = "Open-source LLM-powered impact measurement and SDG alignment agent for VC/impact funds, built on OpenHarness"
 readme = "README.md"
 license = "MIT"
@@ -98,6 +98,7 @@ testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "--import-mode=importlib"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

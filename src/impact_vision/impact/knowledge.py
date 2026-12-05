@@ -87,23 +87,57 @@ KNOWLEDGE_FILES: dict[str, tuple[str, Callable[[dict], Iterable[dict]], str]] = 
                            lambda p: [{"category": k, **v} for k, v in (p.get("categories") or {}).items()], "category"),
     "population": ("population.yaml", lambda p: [*(p.get("countries") or []), *(p.get("regions") or [])], "name"),
     "hkfrs_s1": ("regulatory/hkfrs_s1.yaml", _rows("requirements"), "id"),
+    "hkfrs_s2": ("regulatory/hkfrs_s2.yaml", _rows("requirements"), "id"),
     "sfdr2": ("regulatory/sfdr2.yaml", lambda p: [{"category": k, **v} for k, v in (p.get("categories") or {}).items()],
               "category"),
+    "iso_53001": ("frameworks/iso_53001.yaml", _rows("clauses"), "id"),
+    "b_corp_v2": ("frameworks/b_corp_v2.yaml", _rows("topics"), "id"),
+    "impact_frontiers_norms": ("frameworks/impact_frontiers_norms.yaml", _rows("pillars"), "id"),
+    "uk_sdr_impact": ("frameworks/uk_sdr_impact.yaml", _rows("requirements"), "id"),
+    "issa_5000": ("frameworks/issa_5000.yaml", _rows("domains"), "id"),
+    "asean_taxonomy": ("frameworks/asean_taxonomy.yaml", _rows("activities"), "activity_id"),
+    "tnfd_issb_nature": (
+        "frameworks/tnfd_issb_nature.yaml",
+        lambda p: [{"phase": k, **v} for k, v in (p.get("leap_phases") or {}).items()],
+        "phase",
+    ),
+    "icma_impact": ("frameworks/icma_impact.yaml", _rows("use_of_proceeds_pillars"), "id"),
+    "giin_compass": ("frameworks/giin_compass.yaml", _rows("dimensions"), "id"),
+    "issb_s2_amendments": ("issb_s2_amendments.yaml", _rows("amendments"), "amendment_id"),
+    "cn_sse_topics": ("cn_sse_topics.yaml", _rows("topics"), "topic_id"),
+    "living_wage_benchmarks": (
+        "living_wage_benchmarks.yaml",
+        lambda p: [{"location": k} for k in (p.get("benchmarks") or p.get("aliases") or {}).keys()][:5],
+        "location",
+    ),
+    "sdg_need_context": (
+        "sdg_need_context.yaml",
+        lambda p: [{"country": k} for k in (p.get("countries") or {}).keys()],
+        "country",
+    ),
 }
 
 
 def effective_provenance(row: dict, payload: dict) -> dict[str, Any]:
     """Row provenance with file-level fallbacks."""
     out = {key: row.get(key) or payload.get(key) for key in PROVENANCE_KEYS}
-    out["data_status"] = row.get("data_status") or payload.get("data_status") or "published"
+    status = row.get("data_status") or payload.get("data_status")
+    if not status and (row.get("status") == "illustrative" or payload.get("status") == "illustrative"):
+        status = "illustrative"
+    out["data_status"] = status or "published"
     return out
 
 
 def _as_date(value: Any) -> date | None:
     if isinstance(value, date):
         return value
+    if not value:
+        return None
+    raw = str(value).strip()
+    if len(raw) == 7 and raw[4] == "-":
+        raw = f"{raw}-01"
     try:
-        return date.fromisoformat(str(value)[:10]) if value else None
+        return date.fromisoformat(raw[:10])
     except ValueError:
         return None
 

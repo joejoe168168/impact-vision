@@ -105,9 +105,10 @@ app = FastAPI(
     version=_package_version(),
 )
 
-from impact_vision.api_gateway.oidc import IdentityMiddleware  # noqa: E402
+from impact_vision.api_gateway.oidc import IdentityMiddleware, build_auth_router  # noqa: E402
 
 app.add_middleware(IdentityMiddleware)  # inner: who is calling, and may they (v8 W5.3)
+app.include_router(build_auth_router())
 app.add_middleware(LocalGuardMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -195,10 +196,13 @@ class FrameworkRequest(BaseModel):
     framework: str = Field(
         description="Framework ID: gri, sasb, tcfd, sfdr, edci, unpri, issb_s1, issb_s2, esrs, opim, all"
     )
+    action: str = "assess"
     company_name: str = ""
     company_description: str = ""
+    document_text: str = ""
     sector: str = ""
     reported_metrics: dict[str, str] = Field(default_factory=dict)
+    structured_inputs: dict[str, Any] = Field(default_factory=dict)
 
 
 class CrossReferenceRequest(BaseModel):
@@ -648,20 +652,51 @@ async def validate_metrics(req: MetricValidationRequest):
 
 @app.post("/api/v1/framework", dependencies=[Depends(verify_api_key)])
 async def framework_assess(req: FrameworkRequest):
+    from pydantic import ValidationError as PydanticValidationError
+
     from impact_vision.tools.impact.framework_tool import FrameworkInput, FrameworkTool
 
     tool = FrameworkTool()
-    args = FrameworkInput(
-        framework=req.framework,
-        company_name=req.company_name,
-        description=req.company_description,
-        sector=req.sector,
-        reported_metrics=req.reported_metrics,
-    )
+    fw_aliases = {"sfdr": "sfdr_pai", "eu_tax": "eu_taxonomy"}
+    fw_key = fw_aliases.get(req.framework.strip().lower(), req.framework)
+    try:
+        args = FrameworkInput(
+            framework=fw_key,  # type: ignore[arg-type]
+            action=req.action,  # type: ignore[arg-type]
+            description=req.company_description,
+            document_text=req.document_text,
+            sector=req.sector,
+            reported_metrics=req.reported_metrics,
+            structured_inputs=req.structured_inputs,
+        )
+    except PydanticValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     result = await tool.execute(args, _get_tool_context())
     if result.is_error:
         raise HTTPException(status_code=400, detail=result.output)
     return {"result": result.output, "metadata": result.metadata}
+
+
+@app.post("/api/v1/assessments/diff", dependencies=[Depends(verify_api_key)])
+async def assessments_diff_endpoint(req: dict[str, Any]):
+    """Compare two stored assessment IDs or two inline assessment payloads longitudinally."""
+    from impact_vision.impact.company_record import diff_assessments, diff_assessments_by_id
+
+    older_id = str(req.get("older_id") or "").strip()
+    newer_id = str(req.get("newer_id") or "").strip()
+    if older_id and newer_id:
+        diff = diff_assessments_by_id(older_id, newer_id)
+        if diff is None:
+            raise HTTPException(status_code=404, detail=f"Assessment not found: {older_id!r} or {newer_id!r}")
+        return diff
+    older = req.get("older")
+    newer = req.get("newer")
+    if isinstance(older, dict) and isinstance(newer, dict):
+        return diff_assessments(older, newer)
+    raise HTTPException(
+        status_code=400,
+        detail="Provide either {'older_id': ..., 'newer_id': ...} or {'older': {...}, 'newer': {...}}.",
+    )
 
 
 @app.post("/api/v1/cross-reference", dependencies=[Depends(verify_api_key)])
@@ -831,7 +866,11 @@ async def analyze_pitch_deck(req: dict[str, Any]):
         PitchDeckAnalyzeTool,
     )
 
-    _reject_server_paths(file_path=req.get("file_path"), url=req.get("url"))
+    _reject_server_paths(
+        file_path=req.get("file_path"),
+        url=req.get("url"),
+        save_company_yaml=req.get("save_company_yaml"),
+    )
     tool = PitchDeckAnalyzeTool()
     args = PitchDeckAnalyzeInput(
         file_path=req.get("file_path", ""),
@@ -842,12 +881,17 @@ async def analyze_pitch_deck(req: dict[str, Any]):
     return {"result": result.output}
 
 
+class DdqExportRequest(CompanyRequest):
+    template: str = "ilpa"
+
+
 @app.post("/api/v1/ddq-export", dependencies=[Depends(verify_api_key)])
-async def ddq_export(req: CompanyRequest):
+async def ddq_export(req: DdqExportRequest):
     from impact_vision.tools.impact.lp_ddq_export_tool import LpDdqExportInput, LpDdqExportTool
 
     tool = LpDdqExportTool()
     args = LpDdqExportInput(
+        template=req.template,  # type: ignore[arg-type]
         company_name=req.company_name,
         company_description=req.company_description,
         sector=req.sector,
@@ -1015,9 +1059,23 @@ async def batch_assess(req: BatchRequest):
                     }
                 if "gap_analysis" in req.analyses:
                     gaps = analyze_gaps(company, store)
+                    missing_count = gaps.get("metrics_missing")
+                    if not isinstance(missing_count, int):
+                        missing_count = len(missing_count or gaps.get("missing") or [])
                     entry["gap_analysis"] = {
                         "coverage": gaps["coverage_percentage"],
-                        "missing": len(gaps["metrics_missing"]),
+                        "missing": missing_count,
+                    }
+                if "risk_opportunity" in req.analyses:
+                    from impact_vision.impact.risk_opportunity import assess_impact_risk_opportunity
+
+                    ro = assess_impact_risk_opportunity(company)
+                    entry["risk_opportunity"] = {
+                        "risks": len(ro["risks"]),
+                        "opportunities": len(ro["opportunities"]),
+                        "risk_score": ro["risk_score"],
+                        "opportunity_score": ro["opportunity_score"],
+                        "net_risk_score": round(ro["risk_score"] - ro["opportunity_score"], 1),
                     }
             except Exception as exc:
                 entry["error"] = str(exc)

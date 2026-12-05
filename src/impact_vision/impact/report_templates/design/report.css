@@ -137,7 +137,6 @@ table.factors td.num { white-space: nowrap; font-variant-numeric: tabular-nums; 
 .drivers .track span { display: block; height: 100%; background: var(--warning); }
 .drivers b { text-align: right; font-variant-numeric: tabular-nums; }
 .outcome .quote { color: var(--ink-2); margin-top: 10px; }
-@media print { .range .band, .range .mid, .drivers .track span { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .mref small { display: block; color: var(--ink-2); font-size: 0.8rem; line-height: 1.3; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -241,20 +240,6 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   .stage:not(:last-child)::after { display: none; }
 }
 @media (max-width: 480px) { .pathway { grid-template-columns: 1fr; } }
-@media print {
-  .glance-top { grid-template-columns: 190px 1fr; }
-  body { font-size: 9.8pt; }
-  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .tile { padding: 10px 12px; }
-  .tile .value { font-size: 1.45rem; }
-  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .stage:not(:last-child)::after { display: block; }
-  .stage li { font-size: 8.4pt; padding: 6px 8px; }
-  .bars .bl .note { font-size: 7.6pt; }
-  .pathway, .stage li, .wheel { break-inside: avoid; }
-  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path {
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
 
 .footer { color: var(--ink-2); font-size: 0.8rem; border-top: 1px solid var(--grid); padding-top: 12px; margin-top: 28px; }
 
@@ -272,16 +257,28 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 @media print {
   @page { size: A4; margin: 16mm 14mm 18mm; }
-  body { background: #fff; font-size: 10.5pt; }
+  body { background: #fff; font-size: 10pt; }
   .doc { max-width: none; padding: 0; }
   .card { border-color: #d0d0d0; padding: 12px 14px; margin-bottom: 12px; }
+  .glance-top { grid-template-columns: 190px 1fr; }
+  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { padding: 10px 12px; }
+  .tile .value { font-size: 1.45rem; }
+  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stage:not(:last-child)::after { display: block; }
+  .stage li { font-size: 8.4pt; padding: 6px 8px; }
+  .bars .bl .note { font-size: 7.6pt; }
+  thead { display: table-header-group; }
+  .pathway, .stage li, .wheel { break-inside: avoid; }
   .tile, .mind li, tr, .verdict { break-inside: avoid; }
   .card > h2, .card > .lede, h3 { break-after: avoid; }
   .no-print, .skip-link, details.twin { display: none !important; }
-  details > summary { display: none; }
+  details.twin > summary { display: none; }
   a { color: inherit; text-decoration: none; }
   .verdict { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before {
+  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before,
+  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path,
+  .range .band, .range .mid, .drivers .track span {
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (forced-colors: active) {

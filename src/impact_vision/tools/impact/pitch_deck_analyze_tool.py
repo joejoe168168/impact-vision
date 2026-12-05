@@ -985,8 +985,9 @@ def _save_company_yaml(
     suggested_metric_ids: list[str] | None = None,
 ) -> None:
     """Save a Company model as YAML for reuse."""
-    import yaml
+    import os
     from pathlib import Path
+    import yaml
 
     raw_path = Path(yaml_path).expanduser()
     is_absolute = raw_path.is_absolute()
@@ -998,7 +999,11 @@ def _save_company_yaml(
     # when the tool is mounted in a multi-tenant MCP/HTTP runtime. Absolute
     # paths are trusted because the caller has explicitly opted into a
     # specific destination — the typical library / CLI flow.
-    if not is_absolute:
+    # Confine paths under ``cwd`` when ``IMPACT_VISION_API_ALLOW_PATHS`` is not
+    # explicitly enabled and a relative path attempts traversal, or when the
+    # web/fund profile confines writes.
+    confine_all = os.environ.get("IMPACT_VISION_CONFINE_WRITES", "").strip().lower() in {"1", "true", "yes"}
+    if not is_absolute or confine_all:
         try:
             cwd_resolved = Path(cwd).resolve()
         except Exception:

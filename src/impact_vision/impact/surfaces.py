@@ -28,7 +28,7 @@ from typing import Any
 
 ALLOW_PATHS_ENV = "IMPACT_VISION_API_ALLOW_PATHS"
 SERVER_PATH_FIELDS = frozenset({
-    "file_path", "output_path", "output_dir", "thesis_path", "url",
+    "file_path", "output_path", "output_dir", "thesis_path", "url", "save_company_yaml",
 })
 
 # Display grouping for consoles and docs; tools not listed fall under "More".

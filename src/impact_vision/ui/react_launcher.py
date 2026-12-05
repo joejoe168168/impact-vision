@@ -38,7 +38,11 @@ def _resolve_tsx(frontend_dir: Path) -> tuple[str, ...]:
     # 1. Prefer the locally-installed binary
     bin_dir = frontend_dir / "node_modules" / ".bin"
     if sys.platform == "win32":
-        for name in ("tsx.cmd", "tsx.ps1", "tsx"):
+        node_cli = frontend_dir / "node_modules" / "tsx" / "dist" / "cli.mjs"
+        node_bin = shutil.which("node")
+        if node_cli.exists() and node_bin:
+            return (node_bin, str(node_cli))
+        for name in ("tsx.cmd", "tsx"):
             candidate = bin_dir / name
             if candidate.exists():
                 return (str(candidate),)

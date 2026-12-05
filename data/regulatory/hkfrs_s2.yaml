@@ -1,0 +1,99 @@
+# HKFRS S2 Climate-related Disclosures gap checklist (HKICPA, effective 2025-08-01).
+# Fully aligned with IFRS S2 (including 2025 targeted amendments context).
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+standard_id: HKFRS_S2
+source: "HKICPA HKFRS S2 Climate-related Disclosures (full alignment with IFRS S2, effective 1 August 2025); Hong Kong Roadmap on Sustainability Disclosure"
+source_url: https://www.hkicpa.org.hk/en/News/News%20Release/20240916_HKFRS%20S1_S2
+status: illustrative
+hkex_note: >-
+  HKFRS S2 is effective from 1 August 2025 on a voluntary/adoption basis and aligns word-for-word with IFRS S2.
+  HKEX Listing Rules Appendix C2 Part D already mandates Scope 1 and Scope 2 GHG disclosures for all listed
+  issuers from FY2025 and full IFRS S2-based climate disclosures for Hang Seng Composite LargeCap constituents
+  from FY2026. Under the Hong Kong Roadmap (December 2024), HKEX will consult in 2027 on mandating HKFRS S1 and
+  HKFRS S2 for listed publicly accountable entities (PAEs) from 2028-01-01, with HKSSA 5000 climate assurance.
+requirements:
+  - id: s2_gov_body
+    pillar: governance
+    ref: "¶6(a)"
+    title: "Governance body or committee overseeing climate-related risks, opportunities, and targets"
+    zh: "監察氣候相關風險、機遇及目標的管治機構或委員會"
+    cues: ['\bboard\b.{0,60}\bclimate\b', '\b(?:climate|sustainability|esg) committee\b', '董事會.{0,25}氣候', '(?:氣候|可持續發展|ESG).{0,10}委員會']
+  - id: s2_gov_management
+    pillar: governance
+    ref: "¶6(b)"
+    title: "Management's role in assessing and managing climate-related risks and opportunities"
+    zh: "管理層在評估及管理氣候相關風險及機遇方面的角色"
+    cues: ['\bmanagement\b.{0,60}\bclimate\b', '\b(?:chief|head of) (?:sustainability|climate|esg|risk)\b', '管理層.{0,25}氣候']
+  - id: s2_strat_risks_opps
+    pillar: strategy
+    ref: "¶10–12"
+    title: "Climate-related physical risks and transition risks/opportunities across short, medium, and long term"
+    zh: "短期、中期及長期的氣候相關實體風險及轉型風險與機遇"
+    cues: ['\bphysical risks?\b', '\btransition risks?\b', '\b(?:short|medium|long)[- ]term\b', '實體風險', '轉型風險']
+  - id: s2_strat_value_chain
+    pillar: strategy
+    ref: "¶13"
+    title: "Concentrations of climate-related risks and opportunities in the business model and value chain"
+    zh: "業務模式及價值鏈中氣候相關風險與機遇的集中情況"
+    cues: ['\bvalue chain\b.{0,60}\bclimate\b|\bclimate\b.{0,60}\bvalue chain\b', '\bsupply chain\b', '\bgeograph\w+\b.{0,45}\b(?:exposure|asset|facility)\b', '價值鏈', '供應鏈']
+  - id: s2_strat_transition_plan
+    pillar: strategy
+    ref: "¶14"
+    title: "Climate-related transition plan, decarbonisation levers, and key assumptions"
+    zh: "氣候相關轉型計劃、減碳措施及主要假設"
+    cues: ['\btransition plan\b', '\bdecarboni[sz]ation\b', '\bnet[- ]zero\b.{0,45}\b(?:plan|pathway|roadmap)\b', '轉型計劃', '減碳', '淨零']
+  - id: s2_strat_financial_effects
+    pillar: strategy
+    ref: "¶15–21"
+    title: "Current and anticipated financial effects on financial position, performance, and cash flows"
+    zh: "對財務狀況、財務表現及現金流量的現時及預期財務影響"
+    cues: ['\bfinancial (?:effects?|impact|position|performance)\b', '\bcash flows?\b', '\bcapex\b|\bcapital deployment\b', '財務影響', '財務狀況', '現金流']
+  - id: s2_strat_resilience
+    pillar: strategy
+    ref: "¶22"
+    title: "Climate resilience assessment using climate-related scenario analysis (e.g. 1.5°C / NGFS / IPCC)"
+    zh: "運用氣候相關情景分析（如 1.5°C／NGFS／IPCC）評估氣候韌性"
+    cues: ['\bscenario analysis\b', '\b(?:1\.5\s*°?c|2\s*°?c|rcp|ssp|ngfs|ipcc)\b', '\bclimate resilience\b', '情景分析', '氣候韌性']
+  - id: s2_risk_process
+    pillar: risk_management
+    ref: "¶25"
+    title: "Processes and parameters to identify, assess, prioritise, and monitor physical and transition risks, integrated into ERM"
+    zh: "識別、評估、排序及監察實體與轉型風險的程序及參數，並納入整體風險管理"
+    cues: ['\b(?:identify|assess|prioriti[sz]e|monitor)\w*\b.{0,45}\bclimate\b', '\benterprise risk management\b|\berm\b|\brisk register\b', '風險管理.{0,20}氣候', '整體風險管理']
+  - id: s2_metrics_ghg_s1_s2
+    pillar: metrics_targets
+    ref: "¶29(a)(i)-(ii)"
+    title: "Absolute gross Scope 1 and Scope 2 greenhouse gas emissions (tCO2e, GHG Protocol / jurisdictional relief basis)"
+    zh: "絕對總額範圍一及範圍二溫室氣體排放量（噸二氧化碳當量）"
+    cues: ['\bscope\s*1\b', '\bscope\s*2\b', '\btco2e\b|\btonnes? of co2', '範圍一|範圍 1', '範圍二|範圍 2', '二氧化碳當量']
+  - id: s2_metrics_ghg_s3
+    pillar: metrics_targets
+    ref: "¶29(a)(iii), ¶B58–B63"
+    title: "Scope 3 GHG emissions by material category (including Category 15 financed emissions for asset managers/banks)"
+    zh: "按重要類別劃分的範圍三溫室氣體排放量（金融機構包括第 15 類融資排放）"
+    cues: ['\bscope\s*3\b', '\bcategory\s*15\b|\bfinanced emissions\b|\bpcaf\b|\bupstream\b|\bdownstream\b', '範圍三|範圍 3', '融資排放']
+  - id: s2_metrics_cross_industry
+    pillar: metrics_targets
+    ref: "¶29(b)–(g)"
+    title: "Cross-industry climate metrics: vulnerable assets %, climate CapEx, internal carbon price, and climate-linked remuneration"
+    zh: "跨行業氣候指標：受風險影響資產比例、氣候資本開支、內部碳定價及與氣候掛鈎的薪酬"
+    cues: ['\binternal carbon pric\w+\b', '\bcapital deployment\b|\bgreen capex\b|\bclimate[- ]related (?:capex|expenditure)\b', '\bremuneration\b.{0,45}\bclimate\b|\bexecutive pay\b.{0,45}\bclimate\b', '內部碳定價', '資本開支', '薪酬.{0,20}氣候']
+  - id: s2_metrics_industry
+    pillar: metrics_targets
+    ref: "¶32"
+    title: "Industry-based climate metrics (SASB / HKFRS S2 Industry-based Guidance)"
+    zh: "行業特定氣候指標（參考 SASB／HKFRS S2 行業指引）"
+    cues: ['\bsasb\b|\bindustry[- ]based\b', '\bintensity\b.{0,35}\b(?:mwh|revenue|tonne|sqm|fte)\b', '行業指標', '排放強度']
+  - id: s2_targets_credits
+    pillar: metrics_targets
+    ref: "¶33–36"
+    title: "Climate-related GHG targets (gross vs net, base period, milestones) and planned use of carbon credits"
+    zh: "氣候相關溫室氣體目標（總量與淨量、基準期、里程碑）及計劃使用的碳信用額"
+    cues: ['\btarget\w*\b.{0,55}\b(?:20[2-5]\d|base year|baseline)\b', '\bcarbon credits?\b|\boffsets?\b|\bgross\b.{0,30}\breduction\b', '減排目標', '碳信用|碳抵銷']
+  - id: s2_compliance_statement
+    pillar: general
+    ref: "HKFRS S1 ¶72"
+    title: "Explicit and unreserved statement of compliance with HKFRS S2 (permitted only when all requirements are met)"
+    zh: "明確及無保留的 HKFRS S2 遵從聲明（只在符合所有規定時作出）"
+    cues: ['\b(?:complies|compliance|prepared in accordance) with (?:HKFRS|IFRS) S2\b', '按照.{0,10}(?:HKFRS|香港財務報告準則|IFRS).{0,6}S2']

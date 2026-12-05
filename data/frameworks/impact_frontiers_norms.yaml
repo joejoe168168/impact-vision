@@ -1,0 +1,75 @@
+# Impact Frontiers — Impact Performance Reporting Norms (IPRN)
+# Industry reporting norms for private-market impact funds (PE, VC, private credit, real assets).
+as_of: "2026-12-05"
+last_verified: "2026-12-05"
+standard_id: IMPACT_FRONTIERS_IPRN
+version: "1.0"
+published_date: "2024-04-16"
+source: "Impact Frontiers, Impact Performance Reporting Norms for Investing for Positive Impact in Private Markets"
+source_url: https://impactfrontiers.org/norms/impact-performance-reporting-norms/
+scope_note: >-
+  Developed through multi-year consultation with 500+ GP, LP, and assurance practitioners, building on the IMP
+  Five Dimensions, GIIN IRIS+, and IFC Operating Principles for Impact Management (OPIM). Establishes shared
+  expectations for GP-to-LP impact performance reports in private markets, with optional independent assurance
+  under ISSA 5000 / ISAE 3000.
+pillars:
+  - id: entity_overview_thesis
+    title: "1. Entity Overview & Impact Thesis"
+    requirements:
+      - id: iprn_1_1
+        title: "Reporting boundary, fund vehicle scope, and reporting period"
+        cues: ['\b(?:reporting period|fy\s*20\d\d|annual impact report|fund size|aum|vintage)\b', '\b(?:portfolio|holdings|investments covered)\b']
+      - id: iprn_1_2
+        title: "Fund-level impact thesis, target stakeholders, and Theory of Change"
+        cues: ['\b(?:impact thesis|theory of change|impact strategy|investment thesis)\b', '\b(?:underserved|target population|beneficiar|smallholder|low[- ]income)\b']
+      - id: iprn_1_3
+        title: "Alignment with external goals and taxonomies (SDGs, IRIS+ themes)"
+        cues: ['\bsdg\s*\d+\b|\bsustainable development goals?\b', '\biris\+?\b']
+  - id: impact_management_approach
+    title: "2. Impact Management Approach"
+    requirements:
+      - id: iprn_2_1
+        title: "Pre-investment impact screening, due diligence, and IC integration"
+        cues: ['\b(?:due diligence|ic gate|investment committee|deal screening|ex-ante)\b']
+      - id: iprn_2_2
+        title: "Indicator selection rationale, data-collection frequency, and data quality / provenance"
+        cues: ['\b(?:data quality|provenance|evidence level|nesta|reported vs\.? estimated|data completeness)\b']
+      - id: iprn_2_3
+        title: "Exit sustainability and impact durability approach"
+        cues: ['\b(?:exit|post[- ]exit|impact durability|opim\s*[78]|responsible exit)\b']
+  - id: portfolio_asset_performance
+    title: "3. Portfolio & Asset-Level Impact Performance"
+    requirements:
+      - id: iprn_3_1
+        title: "Actual vs. baseline and actual vs. target / expected performance comparison"
+        cues: ['\b(?:baseline|base year|prior year|year[- ]on[- ]year)\b', '\b(?:expected vs\.? actual|actual vs\.? target|target|p10|p50|p90|variance)\b']
+      - id: iprn_3_2
+        title: "Contextualised Five Dimensions coverage (What, Who, How Much: scale, depth, duration)"
+        cues: ['\b(?:five dimensions|5 dimensions|scale|reach|depth)\b', '\b(?:person[- ]years|households|patients|students|farmers|tco2e)\b']
+      - id: iprn_3_3
+        title: "No inappropriate aggregation across incompatible units or stakeholder groups"
+        cues: ['\b(?:natural units|by stakeholder|not summed across|not aggregated|per outcome)\b']
+      - id: iprn_3_4
+        title: "Explanation of underperforming assets and material variances"
+        cues: ['\b(?:variances?|underperform\w*|shortfalls?|below expected|deviations?|challenges?)\b']
+  - id: investor_contribution
+    title: "4. Investor Contribution"
+    requirements:
+      - id: iprn_4_1
+        title: "Investor contribution strategy and channels (signalling, active engagement, market growth, flexible capital)"
+        cues: ['\b(?:investor contribution|additionality|active engagement|board seat|technical assistance|flexible capital|catalytic)\b']
+      - id: iprn_4_2
+        title: "Evidence of investor actions taken during the reporting period (distinct from enterprise impact)"
+        cues: ['\b(?:enterprise contribution|covenant|esg action plan|100[- ]day plan|governance support|stewardship)\b']
+  - id: governance_negative_impacts
+    title: "5. Governance, Verification & Negative Impacts"
+    requirements:
+      - id: iprn_5_1
+        title: "Material negative / unintended impacts, ESG incidents, and remediation"
+        cues: ['\b(?:negative impact|adverse impact|principal adverse|unintended|incident|remediation|exclusion)\b']
+      - id: iprn_5_2
+        title: "Governance of impact reporting, editorial sign-off, and AI/methodology disclosure"
+        cues: ['\b(?:signed off|reviewed by|methodology|governance|ai[- ]assisted|eu ai act)\b']
+      - id: iprn_5_3
+        title: "Independent verification or external assurance disclosure (or explicit statement if unverified)"
+        cues: ['\b(?:independent verification|third[- ]party verification|external assurance|issa 5000|isae 3000|bluemark|not independently verified)\b']

@@ -179,12 +179,14 @@ def ai_provenance_for_report(data: dict[str, Any]) -> AIProvenance:
     for a in data.get("sdg_alignments") or data.get("sdg_alignment") or []:
         if not isinstance(a, dict) or not a.get("goal"):
             continue
-        basis = str(a.get("scoring_basis") or a.get("provenance") or "estimated")
+        prov_sdg = str(a.get("provenance") or "")
+        basis = str(a.get("scoring_basis") or prov_sdg or "estimated")
+        is_estimated = (prov_sdg in {"estimated", "inferred"}) if prov_sdg else (basis == "estimated")
         records.append(AIUseRecord(
             figure=f"SDG {a['goal']} alignment",
             stage="calculation", method=calculation,
-            estimated=basis == "estimated",
-            note=f"basis: {basis}",
+            estimated=is_estimated,
+            note=f"basis: {basis}" + (f" ({prov_sdg})" if prov_sdg and prov_sdg != basis else ""),
         ))
     if claims:
         records.append(AIUseRecord(
@@ -337,37 +339,52 @@ def mark_pdf(path: Any, marking: dict[str, Any]) -> None:
         return
     from xml.sax.saxutils import escape as xesc
 
-    doc = pymupdf.open(str(path))
-    meta = dict(doc.metadata or {})
-    meta.update({"creator": marking["generator"], "producer": marking["generator"],
-                 "subject": marking["disclosure"][:500],
-                 "keywords": f"digitalsourcetype={marking['digital_source_type']}; {marking['regulation']}"})
-    doc.set_metadata(meta)
-    xmp = (
-        '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-        '<rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" '
-        'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/">'
-        f'<Iptc4xmpExt:DigitalSourceType>{xesc(marking["digital_source_type"])}</Iptc4xmpExt:DigitalSourceType>'
-        f'<xmp:CreatorTool>{xesc(marking["generator"])}</xmp:CreatorTool>'
-        f'<dc:description><rdf:Alt><rdf:li xml:lang="x-default">{xesc(marking["disclosure"])}</rdf:li>'
-        "</rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>"
-    )
-    doc.set_xml_metadata(xmp)
-    doc.saveIncr() if doc.can_save_incrementally() else doc.save(str(path) + ".tmp")
-    doc.close()
     tmp = Path_(str(path) + ".tmp")
+    with pymupdf.open(str(path)) as doc:
+        meta = dict(doc.metadata or {})
+        meta.update({"creator": marking["generator"], "producer": marking["generator"],
+                     "subject": marking["disclosure"][:500],
+                     "keywords": f"digitalsourcetype={marking['digital_source_type']}; {marking['regulation']}"})
+        doc.set_metadata(meta)
+        xmp = (
+            '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+            '<rdf:Description rdf:about="" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/" '
+            'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/">'
+            f'<Iptc4xmpExt:DigitalSourceType>{xesc(marking["digital_source_type"])}</Iptc4xmpExt:DigitalSourceType>'
+            f'<xmp:CreatorTool>{xesc(marking["generator"])}</xmp:CreatorTool>'
+            f'<dc:description><rdf:Alt><rdf:li xml:lang="x-default">{xesc(marking["disclosure"])}</rdf:li>'
+            "</rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>"
+        )
+        doc.set_xml_metadata(xmp)
+        doc.saveIncr() if doc.can_save_incrementally() else doc.save(str(tmp))
     if tmp.exists():
-        tmp.replace(str(path))
+        try:
+            tmp.replace(str(path))
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 def mark_docx(document: Any, marking: dict[str, Any] | None = None) -> None:
     """Core properties on a python-docx Document."""
     marking = marking or machine_marking()
     props = document.core_properties
-    props.comments = marking["disclosure"][:255]
+    disc = marking["disclosure"]
+    props.comments = disc if len(disc) <= 255 else disc[:252].rsplit(" ", 1)[0] + "…"
     props.keywords = f"digitalsourcetype={marking['digital_source_type']}"[:255]
     props.category = "Machine-generated (EU AI Act Art 50 disclosure in comments)"
     if not props.author or props.author in {"python-docx", ""}:
+        props.author = marking["generator"]
+
+
+def mark_pptx(presentation: Any, marking: dict[str, Any] | None = None) -> None:
+    """Core properties on a python-pptx Presentation (EU AI Act Art 50 / IPTC)."""
+    marking = marking or machine_marking()
+    props = presentation.core_properties
+    disc = marking["disclosure"]
+    props.comments = disc if len(disc) <= 255 else disc[:252].rsplit(" ", 1)[0] + "…"
+    props.keywords = f"digitalsourcetype={marking['digital_source_type']}"[:255]
+    props.category = "Machine-generated (EU AI Act Art 50 disclosure in comments)"
+    if not props.author or props.author in {"python-pptx", ""}:
         props.author = marking["generator"]
 
 
@@ -389,6 +406,7 @@ __all__ = [
     "mark_docx",
     "mark_html",
     "mark_pdf",
+    "mark_pptx",
     "mark_xlsx",
     "marking_from_html",
     "GENERIC_DISCLOSURE",
