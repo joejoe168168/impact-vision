@@ -67,6 +67,19 @@ class Metric(BaseModel):
     stakeholders: list[str] = Field(default_factory=list)
     financials: list[str] = Field(default_factory=list)
 
+    @property
+    def is_operational_footprint_disclosure(self) -> bool:
+        """True when this metric measures own operational footprint, headcount, governance, or financials rather than beneficiary/abated product impact."""
+        sec = (self.section or "").strip()
+        if sec in {"Financial Performance", "Organizational Description"}:
+            return True
+        if sec == "Operational Impact":
+            lowered = (self.name or "").lower()
+            if any(tok in lowered for tok in ("avoided", "recycled", "reused", "saved", "sequestered")):
+                return False
+            return True
+        return False
+
 
 class SDGTarget(BaseModel):
     """A single SDG target (e.g. 1.1, 5.a)."""

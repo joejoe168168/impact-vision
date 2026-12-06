@@ -9,7 +9,7 @@ Built on [OpenHarness](https://github.com/HKUDS/OpenHarness), with GIIN's IRIS+
 catalogue, the UN SDGs, the 5 Dimensions of Impact and 30+ ESG, impact and
 regulatory frameworks (ISO/UNDP 53001, B Lab V2, Impact Frontiers IPRN, ISSA 5000,
 ISSB, HKFRS S1/S2, ESRS/VSME, SFDR, UK SDR, TCFD, SASB, GRI, PCAF, SBTi, EU/HK Taxonomy, TNFD, CDP, TISFD, 2X, SBTN). Release notes: [CHANGELOG.md](CHANGELOG.md) ·
-roadmap: [docs/roadmap-v8.md](docs/roadmap-v8.md).
+methodology: [docs/methodology/calibration-protocol.md](docs/methodology/calibration-protocol.md).
 
 ![Decision-first impact report: verdict, headline numbers and what would change our mind](docs/images/report-overview.png)
 
@@ -585,8 +585,8 @@ impact-vision/
 │   └── i18n/                          # 6 languages (en/es/fr/pt/zh/ar)
 ├── docs/
 │   ├── fund-manager-guide.md          # Web-first task recipes for funds and consultants
-│   ├── reference/tools.md             # Generated list of all 48 tools
-│   ├── roadmap-v8.md                  # Current roadmap (credibility + lifecycle); older: v7, v6, v4, v3
+│   ├── reference/tools.md             # Generated list of all impact agent tools
+│   ├── methodology/calibration-protocol.md  # Expert calibration & methodology governance
 │   ├── glossary.md · dd-checklist.md · climate-and-lca.md
 │   └── cursor-integration.md          # Cursor/VS Code MCP setup
 ├── examples/                          # Sample company, portfolio, MCP configs
@@ -826,13 +826,10 @@ older named endpoints (`/api/v1/score`, `/api/v1/report`, `/api/v1/batch`, …)
 remain, and `/api/v1/playbooks` lists the multi-tool workflows. See the
 OpenAPI docs at `/docs`.
 
-## Roadmap
+## Roadmap & Release History
 
-Strategy and engineering plans live in [`docs/`](docs/):
-
-- [`docs/roadmap-v8.md`](docs/roadmap-v8.md) — **current**: secure by default, Methodology 2.0 (expected impact with ranges), evidence-aware extraction, the company lifecycle, 2027 standards. Its parameters stay *illustrative* until the expert calibration study ([protocol](docs/methodology/calibration-protocol.md); 57-deck kit ready) has been rated.
-- [`docs/roadmap-v7.md`](docs/roadmap-v7.md) — trust fixes, effortless first run, decision-first reports, standards currency (shipped as 0.17); earlier institutional, trust, engagement, frontier, and comparable waves live in `roadmap-v2.md` through `roadmap-v6.md` and `roadmap-updates-2026-07.md`.
-- [`ROADMAP.md`](ROADMAP.md) · [`CHANGELOG.md`](CHANGELOG.md) — historical engineering record and release notes.
+- [`CHANGELOG.md`](CHANGELOG.md) — single source of truth for release history, new standards, and breaking changes.
+- [`docs/methodology/calibration-protocol.md`](docs/methodology/calibration-protocol.md) — expert calibration protocol (57-deck rater kit) for Methodology 2.x parameters, which remain *illustrative* until rated.
 
 ## Contributing
 

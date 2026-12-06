@@ -221,6 +221,11 @@ _MEASUREMENT_KEYWORDS = {
 }
 
 
+_COMPLETENESS_FLAG_PREFIXES: frozenset[str] = frozenset(
+    {"ADVERSE_OMISSION", "SELECTIVE_REPORTING", "NO_VERIFICATION"}
+)
+
+
 class GreenwashingScore(BaseModel):
     """Composite greenwashing risk assessment."""
 
@@ -251,6 +256,16 @@ class GreenwashingScore(BaseModel):
     @property
     def is_finding(self) -> bool:
         return self.overall_score >= finding_threshold()
+
+    @property
+    def conduct_flags(self) -> list[str]:
+        """Flags driven by unsubstantiated or vague claims rather than missing adverse-metric disclosures."""
+        return [f for f in self.flags if f.split(":", 1)[0] not in _COMPLETENESS_FLAG_PREFIXES]
+
+    @property
+    def completeness_flags(self) -> list[str]:
+        """Flags indicating missing sector adverse-metric IDs or unverified disclosure gaps."""
+        return [f for f in self.flags if f.split(":", 1)[0] in _COMPLETENESS_FLAG_PREFIXES]
 
 
 def _gw_stamp() -> dict[str, str]:

@@ -34,6 +34,7 @@ HASHED_FILES = (
     "sdg_keywords_pt.yaml", "sdg_keywords_zh.yaml",
     EXPECTED_IMPACT_METHODOLOGY,                 # expected impact, evidence quality, the IC gate
     "methodology/contribution_rubric.yaml",      # 5D Contribution and the enterprise / investor split
+    "methodology/ghg.yaml",                      # GHG Scope 1/2/3 methodological defaults
     "negative_impacts.yaml",                     # negative impacts and the evidence plan
     "exclusion_criteria.yaml",                   # exclusion screen: involvement fails the gate
 )

@@ -21,12 +21,18 @@ import importlib
 import importlib.abc
 import importlib.util
 import sys
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from importlib.machinery import ModuleSpec
+    from pathlib import Path as _Path
+    from types import ModuleType
 
 _HERE = __import__("pathlib").Path(__file__).resolve().parent
 
 
-def _physical(directory: "__import__('pathlib').Path") -> set[str]:
+def _physical(directory: _Path) -> set[str]:
     names = {p.stem for p in directory.glob("*.py")}
     names |= {p.name for p in directory.iterdir() if p.is_dir() and (p / "__init__.py").exists()}
     return names
@@ -55,14 +61,14 @@ class _AliasLoader(importlib.abc.Loader):
     def __init__(self, real: str) -> None:
         self.real = real
 
-    def create_module(self, spec):  # noqa: ANN001, ANN201
+    def create_module(self, spec: ModuleSpec) -> ModuleType:
         module = importlib.import_module(self.real)
         # The import system re-stamps __spec__/__loader__/__package__ with the
         # alias after this returns; remember the real ones to put them back.
         self._attrs = {k: getattr(module, k, None) for k in ("__spec__", "__loader__", "__package__")}
         return module
 
-    def exec_module(self, module) -> None:  # noqa: ANN001
+    def exec_module(self, module: ModuleType) -> None:
         for key, value in getattr(self, "_attrs", {}).items():  # already executed under its real name
             setattr(module, key, value)
 
@@ -71,7 +77,12 @@ class _ShortNameFinder(importlib.abc.MetaPathFinder):
     """Short names resolve to the one real module (runs before the path finder,
     so a short name never loads a second copy of a module)."""
 
-    def find_spec(self, fullname, path, target=None):  # noqa: ANN001, ANN201
+    def find_spec(
+        self,
+        fullname: str,
+        path: Sequence[str] | None,
+        target: ModuleType | None = None,
+    ) -> ModuleSpec | None:
         real = _short_target(fullname)
         if real is None:
             return None

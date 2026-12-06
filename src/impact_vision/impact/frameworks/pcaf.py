@@ -124,7 +124,10 @@ def calculate_financed_emissions(entry: FinancedEmissionsInput) -> FinancedEmiss
     """
     notes_parts: list[str] = []
     if entry.enterprise_value_eur > 0:
-        attribution = entry.outstanding_investment_eur / entry.enterprise_value_eur
+        raw_attr = max(0.0, entry.outstanding_investment_eur / entry.enterprise_value_eur)
+        attribution = min(1.0, raw_attr)
+        if raw_attr > 1.0:
+            notes_parts.append("outstanding > EVIC; attribution_factor clamped to 1.0")
         denom_label = "EVIC"
     else:
         # If EVIC unknown, assume 100% attribution (common conservative assumption

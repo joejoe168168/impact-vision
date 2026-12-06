@@ -10,12 +10,14 @@ from impact_vision.skills.loader import _parse_skill_markdown as parse_skill_mar
 
 
 def test_load_skill_registry_includes_bundled(tmp_path: Path, monkeypatch):
+    from impact_vision.skills.bundled import _CONTENT_DIR
+
     monkeypatch.setenv("OPENHARNESS_CONFIG_DIR", str(tmp_path / "config"))
     registry = load_skill_registry()
 
-    names = [skill.name for skill in registry.list_skills()]
-    assert "simplify" in names
-    assert "review" in names
+    names = {skill.name for skill in registry.list_skills() if skill.source == "bundled"}
+    expected_files = list(_CONTENT_DIR.glob("*.md")) if _CONTENT_DIR.exists() else []
+    assert len(names) == len(expected_files)
 
 
 def test_load_skill_registry_includes_user_skills(tmp_path: Path, monkeypatch):

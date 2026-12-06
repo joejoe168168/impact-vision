@@ -1403,6 +1403,29 @@ class FrameworkTool(BaseTool):
             return ToolResult(output="\n".join(lines))
 
         if args.action in ("match", "assess"):
+            if isinstance(args.structured_inputs.get("responses"), list):
+                from impact_vision.impact.frameworks.cdp import parse_cdp_responses
+
+                prog = str(args.structured_inputs.get("program") or args.category or "climate").lower()
+                if prog not in {"climate", "water", "forests"}:
+                    prog = "climate"
+                intake = parse_cdp_responses(
+                    company_name=str(args.structured_inputs.get("company_name") or "Company"),
+                    program=prog,  # type: ignore[arg-type]
+                    raw_responses=args.structured_inputs["responses"],
+                    reporting_year=args.structured_inputs.get("reporting_year"),
+                )
+                payload = intake.model_dump(mode="json")
+                lines = [
+                    f"CDP QUESTIONNAIRE INTAKE ({intake.program.upper()})",
+                    "=" * 50,
+                    f"Coverage: {intake.coverage_pct}% ({intake.responses_with_data}/{intake.responses_total} responses)",
+                    f"IRIS+ metrics populated: {', '.join(intake.iris_metrics_populated) or 'none'}",
+                ]
+                for f in intake.findings:
+                    lines.append(f"  - {f}")
+                return ToolResult(output="\n".join(lines), metadata=payload)
+
             result = assess_tool_readiness(
                 spec,
                 company_description=f"{args.sector} {args.description}".strip(),
