@@ -380,33 +380,33 @@ standards:
 - standard_id: SBTI_CNZS
   name: SBTi Corporate Net-Zero Standard
   version: V1.3.1
-  source_url: https://sciencebasedtargets.org/net-zero
+  source_url: https://sciencebasedtargets.org/blog/countdown-to-validation-new-resources-to-prepare-for-the-corporate-net-zero-standard-v2-0
   aliases:
   - SBTi Net-Zero Standard
   - SBTi CNZS
   scope:
   - net-zero targets
   - science-based targets
-  notes: Accepted for new target submissions until 2028-01-31 (SBTi net-zero page; the 2026-06-11 SBTi blog
-    says "through the end of 2027"). frameworks/sbti.py applies the V1 numerical thresholds.
-  as_of: '2026-11-10'
-  last_verified: '2026-11-10'
+  notes: Accepted for new corporate targets through 2028-01-31. The app checks only a local subset of V1
+    data and numerical comparators, not full validation or sector pathways.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: SBTI_CNZS
   name: SBTi Corporate Net-Zero Standard
   version: V2.0
   status: published
   effective_date: '2027-02-01'
-  source_url: https://sciencebasedtargets.org/blog/the-corporate-net-zero-standard-v2-0-is-here-what-comes-next
+  source_url: https://sciencebasedtargets.org/blog/countdown-to-validation-new-resources-to-prepare-for-the-corporate-net-zero-standard-v2-0
   aliases:
   - SBTi Net-Zero Standard
   - SBTi CNZS
   scope:
   - net-zero targets
   - science-based targets
-  notes: Published 2026-06-11; usable for submissions from 2027-02-01 and the only version from 2028-02-01. Its
-    numerical criteria are not encoded in frameworks/sbti.py (the standard's text was not read).
-  as_of: '2026-11-10'
-  last_verified: '2026-11-10'
+  notes: Published 2026-06-11; usable for submissions from 2027-02-01 and the only version from 2028-02-01.
+    Reference only. The screen withholds V1 checks when V2 is requested or required.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: EU_TAXONOMY
   name: EU Taxonomy Regulation (EU) 2020/852 with the Disclosures, Climate and Environmental Delegated Acts
   version: (EU) 2026/73
@@ -482,7 +482,7 @@ standards:
   name: Partnership for Carbon Accounting Financials Global GHG Accounting Standard
   version: '2025-12'
   effective_date: '2025-12-02'
-  source_url: https://carbonaccountingfinancials.com/
+  source_url: https://carbonaccountingfinancials.com/en/resources
   aliases:
   - PCAF Global Standard
   - Financed Emissions
@@ -490,8 +490,10 @@ standards:
   - financed emissions
   - attribution factor
   - data quality score
-  notes: Part A update of 2025-12-02 (ten asset classes; undrawn commitments and avoided emissions reported
-    beside the inventory, never netted). Matches PCAF_VERSION in frameworks/pcaf.py.
+  notes: Part A third edition. Local attribution screen for selected classes with matching denominators only.
+    Unknown estimates are withheld; avoided emissions and undrawn commitments are not netted.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: OPIM
   name: Operating Principles for Impact Management
   version: '2019'
@@ -519,7 +521,7 @@ standards:
   name: 'ISO/UNDP 53001:2026 Management systems for UN Sustainable Development Goals — Requirements'
   version: '2026'
   effective_date: '2026-09-28'
-  source_url: https://www.iso.org/standard/87966.html
+  source_url: https://www.iso.org/standard/53001
   aliases:
   - ISO 53001
   - ISO/UNDP 53001
@@ -804,6 +806,7 @@ standards:
   version: V1.0
   effective_date: '2025-07-22'
   source_url: https://sciencebasedtargets.org/financial-institutions
+  requirements_url: https://sciencebasedtargets.org/news/financial-institutions-near-term-criteria-to-continue-without-end-date
   aliases:
   - SBTi FINZ
   - Financial Institutions Net-Zero Standard
@@ -811,10 +814,10 @@ standards:
   - private equity climate alignment
   - portfolio coverage
   - fossil fuel phase-out
-  notes: Published July 2025; coexists with FINT V2 through 2026-12-31 and becomes mandatory for new FI target
-    submissions from 2027-01-01. Screened via frameworks/sbti.py (`assess_sbti_finz`, framework='sbti_finz').
-  as_of: '2026-12-05'
-  last_verified: '2026-12-05'
+  notes: SBTi's 2026-10-08 update keeps both financial-institution near-term criteria and the net-zero
+    standard available without a specified end date. The local FI checklist does not establish alignment.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: GIIN_COMPASS
   name: 'GIIN COMPASS: The Methodology for Comparing and Assessing Impact'
   version: '2021-05'

@@ -13,7 +13,10 @@ def test_pcaf_2025_classes_undrawn_and_avoided_are_separate():
                                enterprise_value_eur=20e6, reported_emissions_tco2e=1000),
     ]
     r = rollup_pcaf(entries)
-    assert r.total_financed_emissions_tco2e == 750.0  # 500 + 250: avoided emissions are not netted
+    # A use-of-proceeds structure cannot be measured from issuer EVIC alone.
+    assert r.entries[1].calculation_status == "unsupported"
+    assert r.total_financed_emissions_tco2e is None
+    assert r.calculated_subtotal_tco2e == 500.0  # no avoided-emissions netting
     assert r.avoided_emissions_tco2e == 800 and r.undrawn_commitments_eur == 2e6
     assert r.method_version == "pcaf-2025-12"
     assert "Dec 2025" in r.entries[1].notes

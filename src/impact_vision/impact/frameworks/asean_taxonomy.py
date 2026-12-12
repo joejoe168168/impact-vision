@@ -25,6 +25,8 @@ def list_asean_taxonomy_activities() -> dict[str, Any]:
     return {
         "standard": cfg["standard"],
         "version": cfg["version"],
+        "version_note": cfg.get("version_note", ""),
+        "newer_reference_url": cfg.get("newer_reference_url", ""),
         "as_of": cfg["as_of"],
         "environmental_objectives": cfg["environmental_objectives"],
         "essential_criteria": [{"id": c["id"], "title": c["title"]} for c in cfg["essential_criteria"]],
@@ -182,6 +184,8 @@ def assess_asean_taxonomy(
     return {
         "standard": cfg["standard"],
         "version": cfg["version"],
+        "version_note": cfg.get("version_note", ""),
+        "newer_reference_url": cfg.get("newer_reference_url", ""),
         "as_of": cfg["as_of"],
         "traffic_light": traffic_light,
         "matched_activities": matched_activities,
@@ -199,6 +203,7 @@ def assess_asean_taxonomy(
 def to_text(result: dict[str, Any]) -> str:
     lines = [
         f"{result['standard']} (v{result['version']})",
+        str(result.get("version_note", "")),
         "=" * 64,
         f"Traffic-Light Classification: {result['traffic_light']}",
         f"Essential Criteria (DNSH / RMT / Social): {result['essential_criteria_met']}/{result['essential_criteria_total']} met",

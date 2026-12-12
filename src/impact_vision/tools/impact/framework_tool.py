@@ -123,8 +123,8 @@ FRAMEWORK_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("vsme", "EFRAG Voluntary SME Standard", "Basic B1-B11 + Comprehensive C1-C9"),
     ("hk_taxonomy", "Hong Kong Taxonomy for Sustainable Finance", "eligibility / alignment screen"),
     ("eu_taxonomy", "EU Taxonomy alignment (Reg. 2020/852)", "turnover / CapEx / OpEx; (EU) 2026/73 simplification"),
-    ("sbti", "SBTi target check", "near-term + net-zero; versions accepted per date"),
-    ("sbti_finz", "SBTi FINZ Standard (PE & Impact Funds)", "FI Net-Zero V1.0; >=25% + board boundary, 24m grace, 2030/2050"),
+    ("sbti", "SBTi corporate target screen", "Local V1 data checks only; V2 is not evaluated"),
+    ("sbti_finz", "SBTi FINZ reference (PE & Impact Funds)", "Local structured-input checklist; not SBTi validation"),
     ("hkex_esg", "HKEX ESG Reporting Code (Appendix C2)", "Part B, Part C A1-A3 / B1-B8 KPIs, Part D climate"),
     ("hkfrs_s1", "HKFRS S1 gap check", "= IFRS S1; English or Traditional Chinese reports"),
     ("hkfrs_s2", "HKFRS S2 climate gap check", "= IFRS S2; English or Traditional Chinese reports"),
@@ -137,7 +137,7 @@ FRAMEWORK_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("asean_taxonomy", "ASEAN Taxonomy v3 & Singapore-Asia Taxonomy (SAT)", "Green / Amber / Red + MAS TRACTION Transition Credits"),
     ("tnfd", "TNFD v1.0 LEAP & ISSB Nature Exposure Draft", "14 disclosures, 4 LEAP steps, GBF Target 15 & FPIC"),
     ("issb_nature", "ISSB Practice Statement 1 Nature-Related Disclosures (ED)", "Oct 2026 BEES Exposure Draft + TNFD LEAP"),
-    ("pcaf", "PCAF Global GHG Standard (Part A Dec 2025)", "Scope 3 Cat 15 financed emissions & 10 asset classes"),
+    ("pcaf", "PCAF Part A attribution screen", "Class-specific estimates for selected positions; not full conformance"),
     ("icma_impact", "ICMA Harmonised Impact Reporting & GSS+ / SLBP", "Use-of-Proceeds, Green Enabling & Sustainability-Linked Debt"),
     ("giin_compass", "GIIN COMPASS reference", "Local scale, pace and efficiency proxies, not official calculations"),
     ("two_x", "2X Criteria gender-lens investing standard", "2X Global 2024"),
@@ -169,10 +169,8 @@ class FrameworkTool(BaseTool):
         "(structured_inputs.activities)\n"
         "- **eu_taxonomy**: EU Taxonomy alignment % from structured_inputs.activities; cites the "
         "(EU) 2026/73 simplification (10% materiality threshold)\n"
-        "- **sbti**: SBTi near-term / net-zero target check from structured_inputs (SBTiClaim fields); "
-        "names the standard versions accepted on the day (V1 thresholds applied)\n"
-        "- **sbti_finz**: SBTi Financial Institutions Net-Zero (FINZ V1.0) for PE/VC & impact funds "
-        "(>=25% + board seat boundary, 24m onboarding grace window, fossil halt, 2030/2050 targets)\n"
+        "- **sbti**: Corporate near-term and net-zero V1 numeric screen; no V2 validation or fallback.\n"
+        "- **sbti_finz**: FI Net-Zero local evidence checklist for PE/VC and impact funds, not validation.\n"
         "- **hkex_esg**: HKEX ESG Reporting Code (Listing Rules Appendix C2) gap check on document_text — "
         "Part B mandatory, Part C A1-A3 / B1-B8 KPIs (comply or explain), Part D climate "
         "(structured_inputs.issuer = largecap | main_board | gem; structured_inputs.lang = en | zh-HK)\n"
@@ -186,7 +184,7 @@ class FrameworkTool(BaseTool):
         "- **issa_5000**: IAASB ISSA 5000 / HKSSA 5000 sustainability assurance readiness (effective 2026-12-15)\n"
         "- **asean_taxonomy**: ASEAN Taxonomy v3 & MAS Singapore-Asia Taxonomy (Green/Amber/Red) + TRACTION Transition Credits\n"
         "- **tnfd** / **issb_nature**: TNFD v1.0 LEAP + ISSB Oct 2026 Nature Exposure Draft (14 disclosures, FPIC, GBF Target 15)\n"
-        "- **pcaf**: PCAF Global GHG Financed Emissions (Part A Dec 2025; 10 asset classes + data quality score)\n"
+        "- **pcaf**: Selected Part A exposure estimates with explicit class-specific inputs. No inferred holdings.\n"
         "- **icma_impact**: ICMA Harmonised Framework for Impact Reporting, Green Enabling Projects & SLBP/SLLP\n"
         "- **giin_compass**: GIIN COMPASS reference and local proxies, not official calculations\n"
         "- **VSME**: EFRAG Voluntary SME Standard coverage (Basic B1-B11 + Comprehensive C1-C9); "
@@ -629,7 +627,29 @@ class FrameworkTool(BaseTool):
         return ToolResult(output=str(payload), metadata=payload)
 
     def _handle_edci(self, args: FrameworkInput) -> ToolResult:
-        from impact_vision.impact.frameworks.edci import assess_edci_coverage, get_edci_metrics
+        from impact_vision.impact.frameworks.edci import (
+            assess_edci_2027_readiness,
+            assess_edci_coverage,
+            get_edci_metrics,
+        )
+
+        if args.category.strip().casefold() in {"2027", "2027-preview"}:
+            if args.action == "list":
+                preview = [m for m in get_edci_metrics(include_2027_preview=True) if m.reporting_cycle == "2027"]
+                return ToolResult(output="EDCI 2027 partial readiness—not a submission\n" + "\n".join(
+                    f"{m.id}: {m.name} — {m.description}" for m in preview
+                ), metadata={"reporting_cycle": "2027-preview", "fields": [m.model_dump() for m in preview]})
+            if args.action in ("match", "assess"):
+                preview_result = assess_edci_2027_readiness(
+                    description=args.description, document_text=args.document_text, reported_data=args.reported_metrics,
+                )
+                return ToolResult(
+                    output="EDCI 2027 partial readiness—not a submission\n"
+                           f"Optional AI use: {preview_result['ai_policy_response_status']}\n"
+                           f"Local attribution evidence: {preview_result['pcaf_attribution_status']}\n"
+                           f"{preview_result['ilpa_2027_refresh_note']}",
+                    metadata=preview_result,
+                )
 
         if args.action == "list":
             cat = args.category or None
@@ -927,11 +947,29 @@ class FrameworkTool(BaseTool):
             get_total_data_points,
         )
 
+        regime = args.structured_inputs.get("regime", "esrs_2023")
+        if regime not in ("esrs_2023", "esrs_simplified_2026"):
+            return ToolResult(output=f"Unsupported ESRS regime: {regime}", is_error=True)
+        if args.action == "list" and regime == "esrs_simplified_2026":
+            from impact_vision.impact.frameworks.esrs import (
+                load_simplified_datapoints,
+                simplified_esrs_metadata,
+            )
+
+            meta = simplified_esrs_metadata()
+            lines = [meta["legal_instrument"], meta["source_note"]]
+            lines += [
+                f"  [{row.datapoint_id}] {row.name}" for row in load_simplified_datapoints()
+                if row.catalogue_basis == "revised_reference"
+            ]
+            lines.append(f"Source: {meta['source_url']}")
+            return ToolResult(output="\n".join(lines), metadata=meta)
+
         if args.action == "list":
             standards = get_esrs_standards()
             total = get_total_data_points()
             lines = [
-                f"EU CSRD / ESRS Standards ({len(standards)} standards, {total} disclosures)\n"
+                f"EU CSRD / ESRS Set 1 ({len(standards)} standards, {total} disclosures)\n"
             ]
             current_pillar = ""
             for s in standards:
@@ -957,13 +995,18 @@ class FrameworkTool(BaseTool):
                 document_text=args.document_text,
                 sector=args.sector,
                 reported_metrics=args.reported_metrics,
+                regime=regime,
             )
+            coverage = result["overall_coverage_pct"]
             lines = [
                 "EU CSRD / ESRS DOUBLE MATERIALITY SCREEN",
                 "=" * 50,
                 f"Potential material topics: {result['material_topics']}/{result['total_topics']}",
                 f"Potential double-material topics: {result['double_material_topics']}",
-                f"Disclosure coverage: {result['overall_coverage_pct']}% ({result['disclosures_addressed']}/{result['total_disclosures']})",
+                result["summary"] if coverage is None else (
+                    f"Set 1 checklist signals: {coverage}% "
+                    f"({result['disclosures_addressed']}/{result['total_disclosures']})"
+                ),
                 "",
             ]
             for t in result["topics"]:
@@ -975,9 +1018,10 @@ class FrameworkTool(BaseTool):
                 mat_tag = f" [{' + '.join(flags)}]" if flags else ""
                 icon = "[OK]" if flags else "[--]"
                 lines.append(f"  {icon} {t['topic_code']}: {t['topic_name']}{mat_tag}")
-                lines.append(
-                    f"    Disclosures: {t['disclosures_addressed']}/{t['disclosures_total']} ({t['coverage_pct']}%)"
-                )
+                if t["coverage_pct"] is not None:
+                    lines.append(
+                        f"    Disclosures: {t['disclosures_addressed']}/{t['disclosures_total']} ({t['coverage_pct']}%)"
+                    )
                 if t["impact_evidence"]:
                     lines.append(f"    Impact evidence: {', '.join(t['impact_evidence'][:4])}")
                 if t["financial_evidence"]:
@@ -1016,9 +1060,7 @@ class FrameworkTool(BaseTool):
                 args.description or "Company",
                 text=f"{args.description} {args.document_text}",
                 activities=list(args.structured_inputs.get("activities") or []) or None,
-                minimum_safeguards_corporate=bool(
-                    args.structured_inputs.get("minimum_safeguards_corporate", True)
-                ),
+                minimum_safeguards_corporate=args.structured_inputs.get("minimum_safeguards_corporate"),
             )
             lines = ["HONG KONG TAXONOMY SCREEN", "=" * 50, phases, ""]
             if result.candidates:
@@ -1078,9 +1120,9 @@ class FrameworkTool(BaseTool):
                 return ToolResult(output=f"Invalid activity: {exc}", is_error=True)
             result = assess_taxonomy_alignment(
                 args.description or "Company", activities,
-                minimum_safeguards_corporate=bool(args.structured_inputs.get("minimum_safeguards_corporate", True)),
+                minimum_safeguards_corporate=args.structured_inputs.get("minimum_safeguards_corporate"),
             )
-            lines = ["EU TAXONOMY ALIGNMENT", "=" * 50,
+            lines = ["EU TAXONOMY ALIGNMENT SCREEN (caller-supplied evidence)", "=" * 50,
                      f"Turnover: eligible {result.revenue_eligible_pct:.1f}% · aligned {result.revenue_aligned_pct:.1f}%",
                      f"CapEx:    eligible {result.capex_eligible_pct:.1f}% · aligned {result.capex_aligned_pct:.1f}%",
                      f"OpEx:     eligible {result.opex_eligible_pct:.1f}% · aligned {result.opex_aligned_pct:.1f}%"]
@@ -1104,7 +1146,7 @@ class FrameworkTool(BaseTool):
             accepted = [r["title"] for r in pack_updates.sbti_standard_in_force()]
             th = pack_updates.sbti_thresholds()
             lines += ["", f"Accepted for new submissions today: {', '.join(accepted) or 'none recorded'}",
-                      f"Thresholds applied by the check: {th.get('version')}. {th.get('note', '')}".strip()]
+                      f"Supported local subset: {th.get('version')}. {th.get('note', '')}".strip()]
             return ToolResult(output="\n".join(lines), metadata={"thresholds": th, "accepted": accepted})
         if args.action in ("match", "assess"):
             data = {"company_name": args.description or "Company", **args.structured_inputs}
@@ -1112,7 +1154,7 @@ class FrameworkTool(BaseTool):
                 result = check_sbti_alignment(SBTiClaim(**data))
             except Exception as exc:  # noqa: BLE001 - pydantic validation message for the agent
                 return ToolResult(output=f"Invalid SBTi claim: {exc}", is_error=True)
-            lines = ["SBTi TARGET CHECK", "=" * 50, f"Overall: {result.overall_alignment}",
+            lines = ["SBTi TARGET CHECK", "=" * 50, result.scope_note, f"Local screen: {result.overall_alignment}",
                      f"Thresholds: {result.thresholds_version} · accepted today: "
                      f"{', '.join(result.standards_accepted) or 'none recorded'}"]
             lines += [""] + [f"  - {f}" for f in result.findings]
@@ -1757,68 +1799,67 @@ class FrameworkTool(BaseTool):
 
     def _handle_pcaf(self, args: FrameworkInput) -> ToolResult:
         from impact_vision.impact.frameworks.pcaf import (
+            PCAF_SCOPE,
             PCAF_VERSION,
-            SECTOR_DEFAULT_INTENSITY,
             FinancedEmissionsInput,
             rollup_pcaf,
         )
 
+        requirements = (
+            "Supply structured_inputs.entries as a list, or one structured position with "
+            "company_name, asset_class and outstanding_investment_eur. Provide the matching "
+            "denominator and reported_emissions_tco2e. We never infer company totals from "
+            "reported_metrics. An optional illustrative company revenue proxy requires "
+            "allow_revenue_proxy=true, a supported sector and company_revenue_eur."
+        )
         if args.action == "list":
-            lines = [
-                f"PCAF Global GHG Accounting & Reporting Standard ({PCAF_VERSION})",
-                "Supported Asset Classes (10): listed_equity, corporate_bonds, business_loans, project_finance,",
-                "  mortgages, commercial_real_estate, motor_vehicle_loans, sovereign_bonds,",
-                "  use_of_proceeds, securitised_products, sub_sovereign_debt\n",
-                "Indicative Sector Default Intensities (tCO2e / EUR M revenue):",
-            ]
-            for sec, val in list(SECTOR_DEFAULT_INTENSITY.items())[:10]:
-                lines.append(f"  - {sec}: {val}")
-            return ToolResult(output="\n".join(lines), metadata={"version": PCAF_VERSION})
-        if args.action in ("assess", "match"):
-            raw_entries = args.structured_inputs.get("entries")
-            entries: list[FinancedEmissionsInput] = []
-            if isinstance(raw_entries, list) and raw_entries:
-                entries = [FinancedEmissionsInput.model_validate(e) for e in raw_entries]
-            else:
-                # Single-company convenience fallback from structured_inputs / reported_metrics
-                em_val: float | None = None
-                for key in ("OI4112", "OI1479", "SCOPE1_2", "GHG"):
-                    if key in args.reported_metrics:
-                        try:
-                            em_val = float(str(args.reported_metrics[key]).split()[0].replace(",", ""))
-                            break
-                        except ValueError:
-                            pass
-                entries = [
-                    FinancedEmissionsInput(
-                        company_name=str(args.structured_inputs.get("company_name") or "Portfolio Company"),
-                        asset_class=str(args.structured_inputs.get("asset_class") or "listed_equity"),  # type: ignore[arg-type]
-                        outstanding_investment_eur=float(args.structured_inputs.get("outstanding_investment_eur") or 1_000_000.0),
-                        enterprise_value_eur=float(args.structured_inputs.get("enterprise_value_eur") or 10_000_000.0),
-                        company_revenue_eur=float(args.structured_inputs.get("company_revenue_eur") or 2_000_000.0),
-                        reported_emissions_tco2e=em_val,
-                        sector=args.sector or "default",
-                        data_quality_score=int(args.structured_inputs.get("data_quality_score") or (2 if em_val is not None else 4)),
-                    )
-                ]
-            rollup = rollup_pcaf(entries)
-            data = rollup.model_dump(mode="json")
-            lines = [
-                f"PCAF FINANCED EMISSIONS ROLL-UP ({rollup.method_version})",
-                "=" * 60,
-                f"Portfolio Size: EUR {rollup.portfolio_size_eur:,.0f} across {rollup.company_count} holding(s)",
-                f"Total Financed Emissions: {rollup.total_financed_emissions_tco2e:,.2f} tCO2e",
-                f"Weighted Data Quality Score (1=best, 5=worst): {rollup.weighted_data_quality_score:.2f} · "
-                f"Reported Coverage: {rollup.coverage_pct:.1f}%",
-                "",
-            ]
-            for e in rollup.entries:
-                lines.append(
-                    f"  - {e.company_name} [{e.asset_class}]: {e.financed_emissions_tco2e:,.2f} tCO2e "
-                    f"(attribution {e.attribution_factor:.2%}, DQS {e.data_quality_score})"
-                )
-            return ToolResult(output="\n".join(lines), metadata=data)
-        return ToolResult(output=f"pcaf does not support action: {args.action}", is_error=True)
+            return ToolResult(
+                output=f"PCAF financed-emissions estimates ({PCAF_VERSION})\n{PCAF_SCOPE}\n{requirements}",
+                metadata={"version": PCAF_VERSION, "scope_note": PCAF_SCOPE},
+            )
+        if args.action not in ("assess", "match"):
+            return ToolResult(output=f"pcaf does not support action: {args.action}", is_error=True)
+
+        inputs = args.structured_inputs
+        raw = inputs.get("entries")
+        if "entries" in inputs:
+            if not isinstance(raw, list) or len(inputs) != 1:
+                return ToolResult(output=f"Invalid PCAF entries. {requirements}", is_error=True)
+        elif {"company_name", "asset_class", "outstanding_investment_eur"} <= inputs.keys():
+            raw = [{"sector": args.sector, **inputs}]
+        else:
+            raw = []
+        try:
+            entries = [FinancedEmissionsInput.model_validate(row) for row in raw]
+        except ValueError as exc:
+            return ToolResult(output=f"Invalid PCAF position: {exc}\n{requirements}", is_error=True)
+        rollup = rollup_pcaf(entries)
+        data = rollup.model_dump(mode="json")
+        if not entries:
+            return ToolResult(
+                output=f"PCAF: not calculated. No complete position supplied.\n{requirements}\n{PCAF_SCOPE}",
+                metadata=data,
+            )
+
+        assert rollup.portfolio_size_eur is not None  # non-empty validated positions
+        dqs = rollup.weighted_data_quality_score
+        total = rollup.total_financed_emissions_tco2e
+        lines = [
+            f"PCAF FINANCED EMISSIONS ESTIMATE ({rollup.method_version})",
+            PCAF_SCOPE,
+            f"Drawn portfolio: EUR {rollup.portfolio_size_eur:,.2f} across {rollup.company_count} position(s)",
+            f"Financed emissions: {total:,g} tCO2e" if total is not None else "Portfolio total withheld: incomplete data.",
+            f"Calculated: {rollup.calculated_count}/{rollup.company_count} · "
+            f"Reported emissions supplied (% of positions): {rollup.coverage_pct:.1f}%",
+            f"Weighted input quality score (1–5): {dqs:.2f}" if dqs is not None else "Weighted quality score: unavailable",
+        ]
+        if total is None and rollup.calculated_subtotal_tco2e is not None:
+            lines.append(f"Calculated positions only, not a portfolio total: {rollup.calculated_subtotal_tco2e:,g} tCO2e")
+        for e in rollup.entries:
+            value = e.financed_emissions_tco2e
+            amount = f"{value:,g} tCO2e" if value is not None else "not calculated"
+            lines.append(f"  - {e.company_name} [{e.asset_class}]: {amount}; {e.methodology}. {e.notes}".rstrip())
+        return ToolResult(output="\n".join(lines), metadata=data)
 
     def _handle_icma_impact(self, args: FrameworkInput) -> ToolResult:
         from impact_vision.impact.frameworks.icma_impact import (
@@ -1849,25 +1890,25 @@ class FrameworkTool(BaseTool):
 
     def _handle_sbti_finz(self, args: FrameworkInput) -> ToolResult:
         from impact_vision.impact.frameworks.sbti import (
-            FINZ_PE_GRACE_PERIOD_MONTHS,
-            FINZ_PE_OWNERSHIP_THRESHOLD_PCT,
+            FINZ_SCOPE,
             FINZ_VERSION,
+            FINZ_WINDOW,
             assess_sbti_finz,
             finz_to_text,
         )
 
         if args.action == "list":
             lines = [
-                f"SBTi Financial Institutions Net-Zero Standard ({FINZ_VERSION}) — PE & Impact Funds\n",
-                "Core Pillars (mandatory for new FI submissions from 2027-01-01; coexists with FINT V2 in 2026):",
-                "  1. Immediate halt to new unabated fossil-fuel expansion + FLAG deforestation segmentation",
-                f"  2. PE active-ownership boundary (>={FINZ_PE_OWNERSHIP_THRESHOLD_PCT:.0f}% equity + board seat) "
-                f"& {FINZ_PE_GRACE_PERIOD_MONTHS}-month post-investment onboarding grace window",
-                "  3. Near-term 2030 portfolio alignment (>=50% SBTi-validated coverage on linear path to 100% by 2040, or <=1.75°C)",
-                "  4. Long-term Net-Zero <=2050 with 100% in-scope portfolio alignment by 2040",
-                "  5. Annual PCAF Scope 3 Category 15 financed emissions + GP Scope 1+2 1.5°C alignment",
+                f"SBTi Financial Institutions Net-Zero Standard ({FINZ_VERSION}) — PE & Impact Funds",
+                FINZ_WINDOW,
+                FINZ_SCOPE,
+                "1. Fossil expansion and deforestation policies; identify adverse holdings",
+                "2. PE holdings (local subset: >=25% equity and board seat); review each onboarding exclusion",
+                "3. Separate stated 2030 target from observed portfolio coverage",
+                "4. Evidence of long-term target and explicit 2040 portfolio coverage",
+                "5. Separate PCAF Category 15 inventory and GP operational evidence",
             ]
-            return ToolResult(output="\n".join(lines), metadata={"version": FINZ_VERSION})
+            return ToolResult(output="\n".join(lines), metadata={"version": FINZ_VERSION, "scope_note": FINZ_SCOPE})
         if args.action in ("assess", "match"):
             try:
                 res = assess_sbti_finz(
@@ -2116,8 +2157,6 @@ class FrameworkTool(BaseTool):
             f"ICMA Harmonised Impact / SLBP: {icma['overall_readiness_pct']}% readiness ({icma['instrument_mode']})"
         )
         from impact_vision.impact.frameworks.giin_compass import assess_giin_compass
-        from impact_vision.impact.frameworks.sbti import assess_sbti_finz
-
         compass = assess_giin_compass(
             description=args.description,
             document_text=args.document_text,
@@ -2127,13 +2166,8 @@ class FrameworkTool(BaseTool):
             f"GIIN COMPASS: {compass['readiness_pct']}% local checklist coverage "
             f"({compass['addressed_dimensions']}/{compass['total_dimensions']} checks, not official calculations)"
         )
-        finz = assess_sbti_finz(
-            description=args.description,
-            document_text=args.document_text,
-            reported_metrics=args.reported_metrics,
-        )
         lines.append(
-            f"SBTi FINZ (PE & Impact Funds): {finz.readiness_pct}% readiness ({finz.pillars_passed}/{finz.pillars_total} pillars)"
+            "SBTi FINZ: structured FI inputs required. Text-only summary cannot determine alignment."
         )
 
         lines.append("")

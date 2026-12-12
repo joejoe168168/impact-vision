@@ -9,6 +9,7 @@ the four-pillar BlueMark Fund ID Impact Accountability benchmark.
 
 from __future__ import annotations
 
+import math
 import re
 from functools import lru_cache
 from typing import Any
@@ -38,6 +39,42 @@ def _sentences(text: str) -> list[str]:
         for s in re.split(r"(?<=[.!?;])\s+|(?<=[。；！？])|\n+", text or "")
         if len(s.strip()) > 3
     ]
+
+
+def _qualifying_share(
+    inputs: dict[str, Any], sentences: list[str], cues: list[re.Pattern[str]]
+) -> tuple[float | None, str]:
+    """Resolve one asserted gross-asset percentage; never infer it from a checklist tick."""
+    raw = inputs.get("pct_qualifying_assets")
+    invalid = "Supply a finite qualifying asset percentage from 0 to 100."
+    shares: set[float] = set()
+    if raw is not None:
+        if isinstance(raw, bool):
+            return None, invalid
+        try:
+            shares.add(float(raw))
+        except (TypeError, ValueError, OverflowError):
+            return None, invalid
+    for sentence in sentences:
+        for cue in cues:
+            for match in cue.finditer(sentence):
+                if not asserted(sentence, match.start(), match.end()):
+                    continue
+                # A target or bound is not an observed gross-asset percentage.
+                if re.search(
+                    r"(?:\b(?:target(?:s|ing)?|up to|under|below|less than|at most|forecast)\b|[<>≤≥])"
+                    r"[\s:=]*$", sentence[:match.start()], re.I,
+                ):
+                    continue
+                if value := match.groupdict().get("pct"):
+                    shares.add(float(value))
+    if any(not math.isfinite(pct) or not 0 <= pct <= 100 for pct in shares):
+        return None, invalid
+    if len(shares) > 1:
+        return None, "Reconcile the conflicting qualifying asset percentages before screening."
+    if not shares:
+        return None, "Provide the current qualifying share of gross assets, not a checklist flag."
+    return shares.pop(), ""
 
 
 def list_uk_sdr_impact_criteria() -> dict[str, Any]:
@@ -71,9 +108,8 @@ def assess_uk_sdr_impact(
     sentences = _sentences(combined)
     threshold = float(cfg.get("qualifying_assets_threshold_pct", 70.0))
 
-    pct_qualifying = inputs.get("pct_qualifying_assets")
-    if pct_qualifying is not None:
-        pct_qualifying = float(pct_qualifying)
+    pct_qualifying = None
+    threshold_gap = ""
 
     excl = screen_exclusions(combined, severities=("mandatory",))
     conflict_flags = [h["label"] for h in excl.get("failures", [])]
@@ -82,18 +118,28 @@ def assess_uk_sdr_impact(
     for req in cfg.get("requirements", []):
         rid = req["id"]
         ev: list[str] = []
+        if rid == "sdr_threshold_70":
+            # FCA ESG 4.2.4R: apply the ordinary quantitative test. A permitted
+            # exception (e.g. build-up) needs separate, documented human review.
+            pct_qualifying, threshold_gap = _qualifying_share(
+                inputs, _sentences(f"{description}\n{document_text}"), req["_cues"]
+            )
+            if pct_qualifying is not None:
+                if pct_qualifying < threshold:
+                    threshold_gap = f"Qualifying assets {pct_qualifying:g}% are below {threshold:g}%."
+                elif inputs.get(rid) is False:
+                    threshold_gap = "Reconcile the negative threshold confirmation with the reported share."
+                else:
+                    ev.append(f"Qualifying assets: {pct_qualifying:g}% (threshold {threshold:g}%)")
+            req_rows.append({"id": rid, "title": req["title"], "met": bool(ev), "evidence": ev})
+            continue
         for cue in req["_cues"]:
             for s in sentences:
                 m = cue.search(s)
                 if m and asserted(s, m.start(), m.end()):
                     ev.append(s if len(s) <= 170 else s[:167] + "…")
                     break
-        if rid == "sdr_threshold_70" and pct_qualifying is not None:
-            if pct_qualifying >= threshold:
-                ev.append(f"Qualifying impact assets: {pct_qualifying:.1f}% (threshold {threshold:.0f}%)")
-            else:
-                ev = []
-        elif rid == "sdr_no_conflict":
+        if rid == "sdr_no_conflict":
             if conflict_flags:
                 ev = []
             elif inputs.get("non_conflicting_remainder") is True:
@@ -101,7 +147,9 @@ def assess_uk_sdr_impact(
         elif rid == "sdr_kpi_reporting" and reported_metrics:
             ev.append(f"{len(reported_metrics)} KPI/IRIS+ metric(s) tracked")
 
-        if inputs.get(rid) is True and not (rid == "sdr_no_conflict" and conflict_flags):
+        if inputs.get(rid) is False:
+            ev = []
+        elif inputs.get(rid) is True and not (rid == "sdr_no_conflict" and conflict_flags):
             ev.append(f"Confirmed ({rid})")
 
         req_rows.append({"id": rid, "title": req["title"], "met": bool(ev), "evidence": ev[:2]})
@@ -110,8 +158,8 @@ def assess_uk_sdr_impact(
     uses_impact_in_name = bool(re.search(r"\bimpact\b", fname, re.IGNORECASE))
     naming_rule_violation = uses_impact_in_name and not label_eligible
     naming_warning = (
-        "FCA Naming & Marketing Rule (ESG 4.3.2R): 'impact' may not be used in a UK retail/in-scope fund's name "
-        "unless the product qualifies for and uses the 'Sustainability Impact' label."
+        "Review use of 'impact' in this fund name under FCA ESG 4.3. Confirm product scope, "
+        "actual label use and any exceptions before marketing."
         if naming_rule_violation
         else ""
     )
@@ -144,6 +192,8 @@ def assess_uk_sdr_impact(
     )
 
     gaps = [r["title"] for r in req_rows if not r["met"]]
+    if threshold_gap:
+        gaps.insert(0, threshold_gap)
     if conflict_flags:
         gaps.insert(0, f"Conflicting/excluded asset exposure detected: {', '.join(conflict_flags)}")
     if naming_warning:
@@ -152,6 +202,12 @@ def assess_uk_sdr_impact(
     return {
         "standard": "UK FCA SDR — Sustainability Impact Label (PS23/16)",
         "fund_name": fname or "Fund",
+        "assessment_basis": "screening_only",
+        "scope_note": (
+            "Checklist only, not label authorisation or a naming determination. Verify gross asset "
+            "values, scope, exceptions and actual label use under FCA ESG 4.2 and 4.3."
+        ),
+        "threshold_gap": threshold_gap,
         "label_eligible": label_eligible,
         "qualifying_assets_pct": pct_qualifying,
         "qualifying_assets_threshold_pct": threshold,
@@ -175,7 +231,7 @@ def assess_uk_sdr_impact(
 
 
 def to_text(result: dict[str, Any]) -> str:
-    verdict = "ELIGIBLE" if result["label_eligible"] else "NOT YET ELIGIBLE"
+    verdict = "SCREEN COMPLETE — REVIEW REQUIRED" if result["label_eligible"] else "SCREENING GAPS"
     bm = result["bluemark_fund_id"]
     lines = [
         f"{result['standard']} — {result['fund_name']}: {verdict}",
@@ -183,8 +239,11 @@ def to_text(result: dict[str, Any]) -> str:
         f"Requirements met: {result['requirements_met']}/{result['requirements_total']} "
         f"(>= {result['qualifying_assets_threshold_pct']:.0f}% qualifying assets threshold)",
         f"BlueMark Fund ID preview: {bm['tier']} ({bm['score']}/100)",
+        result.get("scope_note", ""),
         "",
     ]
+    if result.get("threshold_gap"):
+        lines.append(f"  ! {result['threshold_gap']}\n")
     if result["naming_warning"]:
         lines.append(f"  ! {result['naming_warning']}\n")
     for r in result["requirements"]:

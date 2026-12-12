@@ -42,7 +42,7 @@ class EconomicActivity(BaseModel):
     eligible: bool = False
     substantial_contribution: bool = False
     dnsh_pass: bool = False
-    minimum_safeguards: bool = False
+    minimum_safeguards: bool | None = None
     notes: str = ""
 
 
@@ -90,26 +90,33 @@ def assess_taxonomy_alignment(
     company_name: str,
     activities: list[EconomicActivity],
     *,
-    minimum_safeguards_corporate: bool = True,
+    minimum_safeguards_corporate: bool | None = None,
 ) -> TaxonomyAlignmentResult:
-    """Compute taxonomy alignment % across an issuer's activities."""
-    findings: list[str] = []
-    refs = [
+    """Screen caller-supplied evidence; not an Article 8 filing determination.
+
+    Regulation (EU) 2020/852, Arts. 3(c) and 18: the undertaking's safeguards
+    must apply to the activity. An explicit negative at either level vetoes
+    alignment; a missing answer is not itself a positive attestation.
+    """
+    from impact_vision.impact.frameworks import pack_updates
+
+    result = _assess_activity_shares(
+        company_name, activities, minimum_safeguards_corporate, eu_objective_hints=True
+    )
+    result.references = [
         "EU 2020/852 (Taxonomy Regulation)",
         "EU 2021/2139 (Climate Delegated Act)",
         "EU 2023/2485 (Climate Amending Act)",
         "EU 2023/2486 (Environmental Delegated Act)",
     ]
-    from impact_vision.impact.frameworks import pack_updates
-
-    refs.extend(pack_updates.taxonomy_references())
+    result.references.extend(pack_updates.taxonomy_references())
     eligible = [a for a in activities if a.eligible]
     if eligible and pack_updates.taxonomy_non_material({
         "turnover": sum(a.revenue_share_pct for a in eligible),
         "capex": sum(a.capex_share_pct for a in eligible),
         "opex": sum(a.opex_share_pct for a in eligible),
     }):
-        findings.append(
+        result.findings.append(
             "The eligible activities supplied total less than 10% for each KPI. This is a screening flag, "
             "not an exemption. For non-financial undertakings, check the optional non-material treatment "
             "separately for each KPI against its full denominator, including all activities proposed for "
@@ -117,11 +124,27 @@ def assess_taxonomy_alignment(
             "((EU) 2026/73, Article 1(1))."
         )
 
+    return result
+
+
+def _assess_activity_shares(
+    company_name: str,
+    activities: list[EconomicActivity],
+    minimum_safeguards_corporate: bool | None,
+    *,
+    eu_objective_hints: bool = False,
+) -> TaxonomyAlignmentResult:
+    """Common arithmetic only. Each jurisdiction supplies its own rules and references."""
+    findings: list[str] = []
+    if minimum_safeguards_corporate is not None and not isinstance(minimum_safeguards_corporate, bool):
+        # In particular, bool("false") is True. Never promote a malformed answer.
+        minimum_safeguards_corporate = False
+        findings.append("Corporate Minimum Safeguards must be supplied as a boolean.")
     rev_elig = rev_align = cap_elig = cap_align = op_elig = op_align = 0.0
 
     enriched: list[EconomicActivity] = []
     for a in activities:
-        if not a.primary_objective:
+        if eu_objective_hints and not a.primary_objective:
             obj = _resolve_objective(a)
             if obj:
                 a = a.model_copy(update={"primary_objective": obj})
@@ -131,11 +154,16 @@ def assess_taxonomy_alignment(
             cap_elig += a.capex_share_pct
             op_elig += a.opex_share_pct
 
+        safeguards_confirmed = (
+            minimum_safeguards_corporate is not False
+            and a.minimum_safeguards is not False
+            and (a.minimum_safeguards is True or minimum_safeguards_corporate is True)
+        )
         is_aligned = (
             a.eligible
             and a.substantial_contribution
             and a.dnsh_pass
-            and (a.minimum_safeguards or minimum_safeguards_corporate)
+            and safeguards_confirmed
         )
         if is_aligned:
             rev_align += a.revenue_share_pct
@@ -147,19 +175,20 @@ def assess_taxonomy_alignment(
                 reasons.append("no Substantial Contribution evidence")
             if not a.dnsh_pass:
                 reasons.append("DNSH not demonstrated")
-            if not (a.minimum_safeguards or minimum_safeguards_corporate):
+            if not safeguards_confirmed:
                 reasons.append("Minimum Safeguards not confirmed")
             findings.append(f"Activity '{a.name}' eligible but not aligned ({'; '.join(reasons)}).")
 
         enriched.append(a)
 
-    if not minimum_safeguards_corporate:
+    if minimum_safeguards_corporate is False:
         findings.append(
             "Corporate-level Minimum Safeguards not confirmed; no activity can be reported as aligned."
         )
 
-    if rev_elig == 0:
-        findings.append("No EU Taxonomy-eligible activities identified — alignment is 0%.")
+    if not any(a.eligible for a in activities):
+        taxonomy = "EU Taxonomy" if eu_objective_hints else "Hong Kong Taxonomy"
+        findings.append(f"No {taxonomy}-eligible activities identified; screened alignment is 0%.")
 
     return TaxonomyAlignmentResult(
         company_name=company_name,
@@ -171,5 +200,4 @@ def assess_taxonomy_alignment(
         opex_aligned_pct=round(min(op_align, 100), 2),
         activities=enriched,
         findings=findings,
-        references=refs,
     )

@@ -60,30 +60,29 @@ sbti:
       published: "2026-06-11"
       usable_from: "2027-02-01"
       verified: primary
-      source_url: https://sciencebasedtargets.org/blog/the-corporate-net-zero-standard-v2-0-is-here-what-comes-next
+      last_verified: "2026-12-12"
+      source_url: https://sciencebasedtargets.org/blog/countdown-to-validation-new-resources-to-prepare-for-the-corporate-net-zero-standard-v2-0
     - id: CNZS_V1
       title: "Corporate Net-Zero Standard V1.3.1"
       usable_until: "2028-01-31"
       verified: primary
-      note: >-
-        Per the SBTi net-zero page; the 2026-06-11 SBTi blog says V1 submissions run
-        "through the end of 2027". From 2028-02-01 new submissions must use V2.0.
-      source_url: https://sciencebasedtargets.org/net-zero
+      last_verified: "2026-12-12"
+      note: From 2028-02-01 new corporate submissions must use V2.0.
+      source_url: https://sciencebasedtargets.org/blog/countdown-to-validation-new-resources-to-prepare-for-the-corporate-net-zero-standard-v2-0
     - id: NEAR_TERM_CRITERIA
       title: "Corporate Near-Term Criteria V5.3.1"
-      verified: unverified
-      note: Version and its 2026-04-14 date seen in a search snippet only.
+      verified: primary
+      published: "2026-04-14"
+      last_verified: "2026-12-12"
+      note: See version history and criteria C13–C14; check 2030 and sector-specific provisions separately.
       source_url: https://files.sciencebasedtargets.org/production/files/SBTi-criteria.pdf
-  # Which version's numerical thresholds frameworks/sbti.py applies. V2.0 thresholds
-  # are not recorded: the standard's text was not read, so none are invented. The
-  # check keeps the V1 numbers, names the versions above and says so in its findings.
+  # Local cross-sector subset. No V1 result is substituted for V2.
   thresholds:
     version: CNZS_V1
     v2_thresholds_recorded: false
     note: >-
-      V1 numerical thresholds (42% near-term over 10 years for 1.5°C, net-zero by 2050 with
-      at least 90% reduction, Scope 3 target when Scope 3 is 40%+ of the inventory, 67%
-      coverage). V2.0 criteria not encoded.
+      Local corporate V1 subset only, not SBTi validation. Includes a 4.2% linear comparator and
+      selected year, coverage and reduction checks. V2.0 criteria not encoded.
 
 eu_taxonomy:
   delegated_acts:

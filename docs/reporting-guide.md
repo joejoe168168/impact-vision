@@ -105,6 +105,34 @@ do not become translated reports.
    Conflicts shown in Spreadsheet checks also get one reconciliation
    request per affected metric.
 
+## Review replies offline
+
+Start from an existing **full** or **IC** offline export. Keep its original
+manifest and files together; the browser viewer does not issue a manifest.
+Run the three steps in new output directories:
+
+```bash
+impact-vision evidence-review review/company_manifest.json --out request-cycle
+impact-vision evidence-review review/company_manifest.json returned.csv --out first-review
+impact-vision evidence-review review/company_manifest.json returned.csv \
+  --decisions analyst-reviewed.csv --out reviewed
+```
+
+1. Send a **copy** of `response_template.csv` through a channel you control.
+   It may contain confidential questions. Do not send the original report
+   bundle with it. Fill in only owner, due date, response and source reference.
+2. Review `evidence_review.html` for differences and `outstanding.csv` for
+   unresolved requests. Supply several return copies in the same command
+   when different parties provide evidence.
+3. In a separate copy of `review.csv`, mark an accepted note or rejection
+   and enter reviewer and rationale. If answers differ, identify the reply
+   you accepted. Rerun with those decisions and the same return copies.
+
+An accepted note does **not** update a metric or score, authenticate
+the reviewer or counterparty, verify a claim, edit the original reports, or
+send anything. To change a figure, verify the underlying evidence, update the
+source file, then re-assess into a new directory.
+
 ## Fund policy checks
 
 An explicit fund mandate can set `adverse_thresholds.worker_fatality_max_per_year`.
@@ -121,9 +149,13 @@ automated decision rules. This screen is not a regulatory or assurance opinion.
 
 ## Other views and handoffs
 
-- **Web viewer.** Report-card attachments are internal originals. To share
-  a decision report, choose the audience and language in **View report**,
-  preview the result, then export that HTML or PDF or create a signed link.
+- **Web viewer.** Start at **Review evidence** for the internal technical
+  report; with spreadsheet inputs it opens at Spreadsheet checks. Reports
+  and data downloads are grouped separately. To send a decision report,
+  review the exact edition in the viewer, then choose **Create link**.
+  Opening sharing options or changing the edition, language or expiry does
+  not create a link. Sharing opened from an internal view starts on the
+  public preview; LP and regulator editions may contain confidential data.
   The one-pager export requires `audience=ic`. Anyone with a valid link
   can read that edition. Expiry or revocation cannot retrieve copies already
   saved. See [sharing controls](fund-manager-guide.md#2-send-a-report-to-someone).

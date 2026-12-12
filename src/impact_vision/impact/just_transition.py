@@ -56,7 +56,7 @@ JT_METRICS: list[dict[str, Any]] = [
             "works council",
             "freedom of association",
         ),
-        "iris_hints": ("OI1401", "OI1823"),
+        "iris_hints": ("OI4364", "OI3703"),
     },
     {
         "id": "JT-03",
@@ -342,7 +342,7 @@ JT_METRICS: list[dict[str, Any]] = [
             "value chain freedom of association",
             "supplier collective bargaining",
         ),
-        "iris_hints": ("OI1401",),
+        "iris_hints": ("OI4364",),
     },
     {
         "id": "JT-19",

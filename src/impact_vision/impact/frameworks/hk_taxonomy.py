@@ -4,9 +4,7 @@ Hong Kong is a core market for Impact Vision users. The HKMA taxonomy
 (Phase 1 prototype May 2024; Phase 2A final 2026-01-22; Phase 2B prototype
 consultation closed 2026-10-07) follows the same three-step logic as the EU
 Taxonomy: substantial contribution, do no significant harm, minimum
-safeguards. This module therefore *wraps*
-:func:`impact_vision.impact.frameworks.eu_taxonomy.assess_taxonomy_alignment`
-for the percentage maths and adds:
+safeguards. This module shares only the activity arithmetic and adds:
 
 * the HK activity catalogue (``data/hk_taxonomy.yaml``),
 * keyword-based eligibility candidates from document text, and
@@ -29,7 +27,7 @@ from impact_vision.impact._paths import data_path
 from impact_vision.impact.frameworks.eu_taxonomy import (
     EconomicActivity,
     TaxonomyAlignmentResult,
-    assess_taxonomy_alignment,
+    _assess_activity_shares,
 )
 
 
@@ -105,7 +103,7 @@ def screen_hk_taxonomy(
     *,
     text: str = "",
     activities: list[EconomicActivity | dict] | None = None,
-    minimum_safeguards_corporate: bool = True,
+    minimum_safeguards_corporate: bool | None = None,
 ) -> HKTaxonomyScreen:
     """Screen a company against the Hong Kong Taxonomy.
 
@@ -118,13 +116,10 @@ def screen_hk_taxonomy(
     alignment = None
     if activities:
         acts = [a if isinstance(a, EconomicActivity) else EconomicActivity.model_validate(a) for a in activities]
-        alignment = assess_taxonomy_alignment(
-            company_name, acts, minimum_safeguards_corporate=minimum_safeguards_corporate
-        )
+        alignment = _assess_activity_shares(company_name, acts, minimum_safeguards_corporate)
         alignment.references = [
             "HKMA Hong Kong Taxonomy for Sustainable Finance (Phase 1, 2024; Phase 2A, 2026-01-22)",
         ]
-        alignment.findings = [f.replace("EU Taxonomy", "Hong Kong Taxonomy") for f in alignment.findings]
     next_steps = []
     if candidates and not activities:
         next_steps.append(

@@ -35,7 +35,7 @@ class ESRSDatapoint(BaseModel):
     datapoint_id: str
     standard: str
     name: str
-    mandatory: bool
+    mandatory: bool | None
     phase_in: str | None = None
     removed_in_simplification: bool = False
     source: str
@@ -44,6 +44,7 @@ class ESRSDatapoint(BaseModel):
     ] = "draft"
     synthetic: bool = False
     source_url: str | None = None
+    catalogue_basis: Literal["revised_reference", "legacy_set_1"] = "revised_reference"
 
 
 def legal_status(
@@ -107,16 +108,11 @@ def simplified_esrs_metadata(path: str | Path | None = None, *, today: date | No
 
 
 def _named_rows_from_standards(payload: dict) -> list[dict]:
-    """Promote the in-module ESRS disclosure catalogue into screening rows.
-
-    These are named EFRAG Set 1 disclosure requirements, not invented OJ
-    taxonomy IDs. They stay ``synthetic=False`` with explicit Commission
-    provenance so callers can tell them apart from generated fillers.
-    """
-    counts = payload.get("standard_counts", {}) or {}
+    """Preserve legacy search rows without attributing them to the revised instrument."""
+    standards = payload.get("legacy_reference_standards", payload.get("standard_counts")) or []
     rows: list[dict] = []
     for topic in ESRS_STANDARDS:
-        if topic.code not in counts:
+        if topic.code not in standards:
             continue
         for disclosure in topic.disclosures:
             datapoint_id = disclosure.code
@@ -127,24 +123,29 @@ def _named_rows_from_standards(payload: dict) -> list[dict]:
                     "datapoint_id": datapoint_id,
                     "standard": topic.code,
                     "name": disclosure.name,
-                    "mandatory": True,
+                    "mandatory": None,
                     "phase_in": None,
                     "removed_in_simplification": False,
-                    "source": payload.get("source", ""),
-                    "status": payload.get("status", "draft"),
+                    "source": "ESRS Set 1 (EU 2023/2772); not mapped to the revised ESRS",
+                    "catalogue_basis": "legacy_set_1",
+                    "status": "published_oj",
                     "synthetic": False,
-                    "source_url": payload.get("source_url"),
+                    "source_url": "https://eur-lex.europa.eu/eli/reg_del/2023/2772/oj",
                 }
             )
     return rows
 
 
 def load_simplified_datapoints(path: str | Path | None = None) -> list[ESRSDatapoint]:
-    """Return the revised-ESRS screening rows: fixture rows + named disclosures.
+    """Return a reference catalogue, never a denominator for revised-ESRS coverage.
+
+    Only rows marked ``revised_reference`` come from the local revised subset.
+    The remaining Set 1 rows are retained for search compatibility, not as a
+    list of requirements under the new Regulation.
 
     Earlier releases padded each standard up to ``standard_counts`` with
     generated ``*-DRAFT-nnn`` rows. Now that the Regulation is published those
-    placeholders are dropped; ``standard_counts`` stays as reference metadata.
+    placeholders are dropped. This list does not determine applicability.
     """
     data_path = (
         Path(path)
@@ -152,7 +153,10 @@ def load_simplified_datapoints(path: str | Path | None = None) -> list[ESRSDatap
         else bundled_data_path("esrs_simplified_2026.yaml")
     )
     payload = yaml.safe_load(data_path.read_text(encoding="utf-8"))
-    rows = list(payload.get("datapoints", []))
+    rows = [
+        {"status": payload.get("status", "draft"), **row}
+        for row in payload.get("datapoints", [])
+    ]
     seen = {str(row.get("datapoint_id")) for row in rows}
     for row in _named_rows_from_standards(payload):
         if row["datapoint_id"] in seen:
@@ -685,6 +689,9 @@ def assess_double_materiality(
     analysis. This screening does not replace a CSRD-compliant double
     materiality process with stakeholder validation.
     """
+    if regime not in ("esrs_2023", "esrs_simplified_2026"):
+        raise ValueError(f"Unsupported ESRS regime: {regime}")
+    revised = regime == "esrs_simplified_2026"
     text = f"{description} {document_text} {sector}".lower()
     metrics = reported_metrics or {}
 
@@ -705,7 +712,8 @@ def assess_double_materiality(
 
         addressed = 0
         gaps: list[str] = []
-        for disc in topic.disclosures:
+        # Set 1 names and metric cross-references are not a revised-ESRS mapping.
+        for disc in (() if revised else topic.disclosures):
             found = False
             disc_lower = disc.name.lower()
             if any(kw in text for kw in disc_lower.split()[:4] if len(kw) > 3):
@@ -737,7 +745,7 @@ def assess_double_materiality(
             if (is_impact or is_financial)
             else "low"
         )
-        total = len(topic.disclosures)
+        total = 0 if revised else len(topic.disclosures)
         cov = round(addressed / total * 100, 1) if total else 0.0
 
         results.append(
@@ -786,10 +794,9 @@ def assess_double_materiality(
         ],
     }
     payload["regime"] = regime
-    if regime == "esrs_simplified_2026":
-        simplified = load_simplified_datapoints()
+    if revised:
         metadata = simplified_esrs_metadata()
-        payload["total_datapoints"] = len(simplified)
+        payload["total_datapoints"] = None
         payload["draft_status"] = metadata["status"]  # compatibility key
         payload["simplified_status"] = metadata["status"]
         payload["effective_from"] = metadata["effective_from"]
@@ -799,11 +806,22 @@ def assess_double_materiality(
         payload["entry_into_force"] = metadata["entry_into_force"]
         payload["source_url"] = metadata["source_url"]
         payload["source_note"] = metadata["source_note"]
-        payload["total_disclosures"] = len(simplified)
-        payload["overall_coverage_pct"] = round(100 * addressed_disc / len(simplified), 1)
-        payload["summary"] += (
-            f" Revised ESRS ({metadata['legal_instrument'] or metadata['status']}; "
-            f"{metadata['legal_status'].replace('_', ' ')}) screened against "
-            f"{len(simplified)} named disclosure requirements."
+        # A partial set of reference examples cannot support either a coverage
+        # percentage or a gap list. Unknown is not zero and must not be clamped.
+        payload["coverage_status"] = "withheld_incomplete_mapping"
+        payload["total_disclosures"] = None
+        payload["disclosures_addressed"] = None
+        payload["overall_coverage_pct"] = None
+        for topic_row in payload["topics"]:
+            topic_row.update(disclosures_total=None, disclosures_addressed=None, coverage_pct=None)
+        note = (
+            "Disclosure coverage withheld: the revised ESRS mapping is incomplete. "
+            "Topic keywords are screening signals only; no Set 1 disclosure scores are carried over."
+        )
+        payload["limitations"].append(note)
+        payload["summary"] = (
+            f"Revised ESRS ({metadata['legal_instrument'] or metadata['status']}; "
+            f"{metadata['legal_status'].replace('_', ' ')}). "
+            f"{len(material_topics)}/{len(results)} topics with materiality signals. {note}"
         )
     return payload

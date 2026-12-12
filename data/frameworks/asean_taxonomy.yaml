@@ -5,6 +5,8 @@ as_of: "2026-12-05"
 last_verified: "2026-12-05"
 source: "ASEAN Taxonomy Board (ATB) & Monetary Authority of Singapore (MAS) TRACTION Coalition"
 source_url: "https://www.mas.gov.sg/development/sustainable-finance/singapore-asia-taxonomy"
+newer_reference_url: "https://asean.org/asean-taxonomy-board-releases-complete-version-of-asean-taxonomy-for-sustainable-finance/"
+version_note: "Local legacy Version 3 screen only. The board released Version 4 on 6 November 2025; do not use this result as a Version 4 classification."
 
 environmental_objectives:
   - id: eo1_mitigation

@@ -39,7 +39,7 @@ REPORT_INPUT_CHECKLIST: dict[str, list[str]] = {
         "Strategy & theory of change narrative",
     ],
     "edci": [
-        "EDCI 2026 KPI values per portco",
+        "KPI values for each portfolio company using the official template for the reporting cycle",
         "Workforce and engagement fields (S1-S11)",
         "Climate and decarbonization fields (E1-E7)",
         "Cybersecurity testing field (G1)",
@@ -116,12 +116,17 @@ def build_calendar(
         while offset <= horizon_months:
             deadline = _next_period_end(today, offset) + timedelta(days=45)
             period_label = f"{deadline.year} period ending {_next_period_end(today, offset).isoformat()}"
+            checklist = REPORT_INPUT_CHECKLIST.get(report_type, [])
+            if report_type == "edci" and deadline.year >= 2027:
+                checklist = [*checklist,
+                             "2027 guidance: optional AI-use policy response and updated attribution inputs; "
+                             "confirm the cycle against the issuer template."]
             items.append(CalendarItem(
                 report_type=report_type,
                 report_label=_label(report_type),
                 period_label=period_label,
                 deadline=deadline,
-                inputs_required=REPORT_INPUT_CHECKLIST.get(report_type, []),
+                inputs_required=checklist,
             ))
             offset += months
 

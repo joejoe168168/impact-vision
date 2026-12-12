@@ -645,7 +645,8 @@ def test_sfdr2_provisional_agreement_asean_tnfd_pcaf_icma_and_catalytic_stack(
     edci_2027 = assess_edci_2027_readiness(
         document_text="Board responsible AI governance policy with human-in-the-loop controls and EVIC PCAF attribution."
     )
-    assert edci_2027["ai_governance_ready"] is True and edci_2027["pcaf_attribution_ready"] is True
+    assert edci_2027["ai_policy_response_status"] == "unverified_mention"
+    assert edci_2027["ai_governance_ready"] is False and edci_2027["pcaf_attribution_ready"] is False
 
     # 6. FrameworkTool, CLI `framework assess` + `diff`, and REST `/api/v1/assessments/diff`
     ft = FrameworkTool()
@@ -733,6 +734,7 @@ def test_sbti_finz_pacm_article_64_and_giin_compass(tmp_path: Path) -> None:
                     months_since_acquisition=12,
                     invested_value_usd=10_000_000,
                     has_sbti_validated_target=False,
+                    onboarding_exclusion_eligible=True,
                 ),
                 PEHoldingClimateInput(
                     name="MinoritySeedCo",
@@ -745,11 +747,12 @@ def test_sbti_finz_pacm_article_64_and_giin_compass(tmp_path: Path) -> None:
         ),
         today=date(2026, 12, 5),
     )
-    assert finz_aligned.overall_alignment == "aligned"
+    assert finz_aligned.overall_alignment == "screen_met"
+    assert finz_aligned.pillars_passed == 5
     assert finz_aligned.in_scope_pe_holdings == 2
     assert finz_aligned.grace_period_holdings == 1
     assert finz_aligned.active_pe_alignment_pct == 100.0
-    assert "2026-12-31" in finz_aligned.transition_window_note
+    assert "without a specified end date" in finz_aligned.transition_window_note
 
     finz_breach = assess_sbti_finz(
         SBTiFINZInput(
@@ -766,9 +769,9 @@ def test_sbti_finz_pacm_article_64_and_giin_compass(tmp_path: Path) -> None:
         ),
         today=date(2027, 2, 1),
     )
-    assert finz_breach.overall_alignment == "not_aligned"
+    assert finz_breach.overall_alignment == "screen_failed"
     assert not finz_breach.fossil_policy_pass
-    assert "mandatory standard" in finz_breach.transition_window_note
+    assert "without a specified end date" in finz_breach.transition_window_note
 
     # 2. Paris Agreement Article 6.4 (PACM / 6.4ERs) & ICVCM CCP methodology screening
     assert normalize_program("Article 6.4") == "unfccc_pacm"

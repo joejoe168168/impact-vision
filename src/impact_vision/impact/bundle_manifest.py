@@ -117,8 +117,8 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return fields
 
 
-def verify_bundle(manifest: str | Path) -> int:
-    """Check all listed siblings offline. Return the count or raise BundleError."""
+def verified_snapshot(manifest: str | Path) -> tuple[dict[str, Any], str]:
+    """Return the checked internal manifest and the SHA-256 of those exact bytes."""
     path = Path(manifest)
     _key(path.name)
     with _regular(path) as stream:
@@ -148,4 +148,10 @@ def verify_bundle(manifest: str | Path) -> int:
     for item in entries:
         if _entry(path.parent / item["name"]) != item:
             raise BundleError(f"Modified file: {item['name']}")
-    return len(entries)
+    return data, hashlib.sha256(raw).hexdigest()
+
+
+def verify_bundle(manifest: str | Path) -> int:
+    """Check all listed siblings offline. Return the count or raise BundleError."""
+    data, _ = verified_snapshot(manifest)
+    return len(data["files"])

@@ -176,7 +176,7 @@ entries:
   - concept_id: freedom_of_association
     match_quality: close
     refs:
-      - {framework: iris, datapoint_id: OI1401, label: Freedom of association}
+      - {framework: iris, datapoint_id: OI4364, label: Worker Freedom of Association Policy}
       - {framework: gri, datapoint_id: "407-1", label: Freedom of association, taxonomy_uri: "gri:OperationsAndSuppliersInWhichTheRightToFreedomOfAssociationAndCollectiveBargainingMayBeAtRisk"}
       - {framework: esrs, datapoint_id: S1-8, label: Collective bargaining coverage, taxonomy_uri: "esrs:CollectiveBargainingCoverage"}
   - concept_id: financed_emissions

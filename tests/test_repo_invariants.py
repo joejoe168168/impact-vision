@@ -120,6 +120,7 @@ def test_pcaf_financed_emissions_never_nets_avoided_and_clamps_attribution() -> 
             FinancedEmissionsInput(
                 company_name="ZeroEVCo",
                 asset_class="business_loans",
+                issuer_is_listed=True,
                 outstanding_investment_eur=500_000,
                 enterprise_value_eur=0.0,
                 reported_emissions_tco2e=100.0,
@@ -129,5 +130,8 @@ def test_pcaf_financed_emissions_never_nets_avoided_and_clamps_attribution() -> 
         ]
     )
     assert rollup.entries[0].attribution_factor == 1.0
-    assert rollup.total_financed_emissions_tco2e == 400.0
+    assert rollup.entries[1].attribution_factor is None
+    assert rollup.total_financed_emissions_tco2e is None
+    assert rollup.calculated_subtotal_tco2e == 300.0
+    assert rollup.status == "partial"
     assert rollup.avoided_emissions_tco2e == 2_000.0

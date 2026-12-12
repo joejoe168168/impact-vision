@@ -16,7 +16,9 @@ requirements:
     cues: ['\b(?:sustainability|impact) objective\b|\bpositive.{0,30}measurable.{0,30}impact\b', '\bimpact thesis\b']
   - id: sdr_threshold_70
     title: "At least 70% of gross value of assets invested in accordance with the sustainability impact objective"
-    cues: ['\b(?:7[0-9]|8\d|9\d|100)\s*%\b.{0,45}\b(?:qualifying|aligned|impact|sustainable) assets\b']
+    cues:
+      - '(?<![\w.,+\-])(?P<pct>[+-]?\d+(?:\.\d+)?)\s*%\s+qualifying(?:\s+sustainable)?\s+assets\b'
+      - '\bqualifying(?:\s+sustainable)?\s+assets\s*(?:are|represent|:|=)\s*(?P<pct>[+-]?\d+(?:\.\d+)?)\s*%'
   - id: sdr_no_conflict
     title: "Remaining liquidity/hedging assets do not conflict with the sustainability objective (robust exclusion screen)"
     cues: ['\bno[- ]conflict\b|\bliquidity\b.{0,45}\b(?:screen|minimum safeguard)\b|\bexclusion\b']

@@ -41,13 +41,15 @@ CLI: `impact-vision assess deck.pdf --open`. Agent: "screen this deck" runs
 
 ## 2. Send a report to someone
 
-1. In the report viewer, pick the **audience** (IC, LP, public, regulator),
-   **language** (English, 繁體中文, 简体中文) and theme.
+1. In the report viewer, pick the **edition** and **language**. Full and IC
+   are internal. Choose Public, LP or Regulator for an external link.
 2. Choose **Public** for an aggregate overview. It leaves out deal terms, raw
    figures, quotes, source filenames and reviewer names. The LP and IC editions
    are not public summaries. Check the company name and scores before sharing.
-3. Click **Share** and check the edition before copying the signed, read-only
-   link. You can revoke the link from the sharing controls.
+3. Click **Share…**, then read the preview before clicking **Create link**.
+   The same edition and language are used for the link. Opening sharing
+   options or changing a selection does not create a link. You can revoke a
+   link from the sharing controls; revocation cannot retrieve saved copies.
 
 For an offline copy, `impact-vision assess deck.pdf --audience public -o public-copy`
 writes only the public decision report as HTML. Add `--pdf` for its PDF. The
@@ -99,12 +101,16 @@ Ask the agent, or use the console form for `regulatory_calendar`:
 
 ## 6. Collect data from investees
 
-- **SME investees:** use the VSME template (`sector="vsme"`). It is the most
-  a CSRD reporter may require from a partner with ≤1,000 employees, and the
-  data-request packs enforce that cap automatically.
+- **SME investees:** use `sector="vsme"` for an intake template. Verify which
+  current value-chain rules apply to the reporting entity, its partner, and
+  the reporting period before treating a field as mandatory. A template
+  or coverage screen does not establish legal applicability.
 - **LP reporting:** use the EDCI-first pack (`bundle_id="edci_core"`).
 - **Offline portal:** `investee_portal` produces a self-contained HTML form
   with plain-language SFDR PAI guidance.
+- **Evidence requests:** [review replies linked to a verified assessment](reporting-guide.md#review-replies-offline).
+  Keep reviewer notes and outstanding requests separate from updated source
+  figures and reassess only after a deliberate correction.
 
 ## 7. Run a consultant engagement
 

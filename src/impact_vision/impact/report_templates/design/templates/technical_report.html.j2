@@ -95,7 +95,7 @@ dt,small,.muted,figcaption,.line,footer{font-size:8.5pt}dd{font-size:12pt}dl{pad
   {% if source %}<p class="muted">{{ l.source }}: {{ source }}</p>{% endif %}
 </section>
 {% if imports %}
-<section class="imports" aria-labelledby="import-checks">
+<section class="imports" id="spreadsheet-checks" aria-labelledby="import-checks">
   <h2 id="import-checks">{{ l.imports }}</h2>
   <dl>
     {% for name, count in imports.counts %}<div><dt>{{ name }}</dt><dd>{{ count }}</dd></div>{% endfor %}

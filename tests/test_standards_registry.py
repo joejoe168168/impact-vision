@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from impact_vision.impact.standards_registry import (
@@ -74,3 +76,12 @@ def test_registry_rejects_duplicate_standard_versions() -> None:
 def test_registry_raises_for_unknown_standard() -> None:
     with pytest.raises(KeyError, match="Unknown standard"):
         default_standards_registry().get("NOPE")
+
+
+def test_rule_pack_metadata_does_not_enable_future_or_unreviewed_published_packs() -> None:
+    registry = default_standards_registry()
+    prior = {r.key for r in registry.active_rule_packs(as_of=date(2026, 12, 14))}
+    effective = {r.key for r in registry.active_rule_packs(as_of=date(2026, 12, 15))}
+    future = {r.key for r in registry.active_rule_packs(as_of=date(2027, 1, 1))}
+    assert "ISSA_5000@2024" not in prior and "ISSA_5000@2024" in effective
+    assert "GRI_102@2025" not in future  # published but implementation is not activated

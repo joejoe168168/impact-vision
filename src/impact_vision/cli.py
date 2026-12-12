@@ -237,6 +237,36 @@ def verify_bundle_cmd(
         print(f"All {count} listed files match their sizes and SHA-256 checksums.\n{notice}")
 
 
+@app.command("evidence-review")
+def evidence_review_cmd(
+    manifest: Path = typer.Argument(..., help="Original internal *_manifest.json"),
+    replies: Optional[list[Path]] = typer.Argument(None, help="Completed copies of response_template.csv"),
+    out: Path = typer.Option(..., "--out", "-o", help="New private directory; never the original assessment"),
+    decisions: Optional[Path] = typer.Option(None, "--decisions", help="Human-edited review.csv for these replies"),
+    lang: str = typer.Option("en", "--lang", help="Internal annex labels: en, zh-HK or zh-CN"),
+    as_json: bool = typer.Option(False, "--json", help="Output counts and fingerprints only"),
+) -> None:
+    """Prepare a response template or review replies offline. No scoring, approval or source changes."""
+    from impact_vision.impact.bundle_manifest import BundleError
+    from impact_vision.impact.evidence_review import review_evidence
+
+    try:
+        counts = review_evidence(manifest, replies or [], out=out, decisions=decisions, lang=lang)
+    except (BundleError, OSError) as exc:
+        error = str(exc) if isinstance(exc, BundleError) else "Could not read inputs or write a new private directory."
+        if as_json:
+            print(json.dumps({"ok": False, "error": error}))
+        else:
+            print(f"Evidence review failed: {error}", file=sys.stderr)
+        raise typer.Exit(1) from exc
+    if as_json:
+        print(json.dumps({"ok": True, **counts}))
+    else:
+        print(f"{counts['total']} requests; {counts['outstanding']} outstanding; {counts['conflicts']} "
+              f"with differing responses. Internal notes only; no scores or decisions changed.\n"
+              f"Open {out / 'evidence_review.html'} for next steps.")
+
+
 @app.command("compare")
 def compare_cmd(
     files: list[Path] = typer.Argument(..., help="Two or more pitch decks / memos to put side by side"),
@@ -2872,7 +2902,7 @@ def framework_mandatory_gaps_cmd(
     standard: str = typer.Option("sse_g14"),
     covered: list[str] = typer.Option([], "--covered"),
 ) -> None:
-    """Scan uncovered binding articles in a registered standard."""
+    """Triage a partial, source-linked article index without a compliance score."""
     from impact_vision.impact.standards_registry import mandatory_gap_scan
 
     print(json.dumps(mandatory_gap_scan(standard, covered), indent=2))

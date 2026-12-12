@@ -30,7 +30,7 @@ topics:
     code: PSG
     title: "Purpose & Stakeholder Governance"
     summary: "Embed a defined social or environmental purpose, stakeholder consultation, and board oversight into decision-making."
-    iris_refs: ["OI1075", "PD6121"]
+    iris_refs: ["OI1075"]
     required_tiers: ["micro_small", "medium", "large", "enterprise"]
     cues:
       - '\b(?:mission|purpose)\b.{0,50}\b(?:social|environmental|impact|benefit)\b'
@@ -41,7 +41,7 @@ topics:
     code: FW
     title: "Fair Work"
     summary: "Provide good-quality jobs, living-wage benchmarks, fair contracts, health & safety, and structured worker voice."
-    iris_refs: ["OI4202", "OI8869", "OI3757", "OI6525", "OI1401"]
+    iris_refs: ["OI4202", "OI8869", "OI3757", "OI6525", "OI4364"]
     required_tiers: ["micro_small", "medium", "large", "enterprise"]
     cues:
       - '\bliving wage\b|\bfair wage\b|\bminimum wage\b'
@@ -53,7 +53,7 @@ topics:
     code: JEDI
     title: "Justice, Equity, Diversity & Inclusion"
     summary: "Identify underrepresented groups, track workforce/leadership diversity and pay equity, and implement inclusive practices."
-    iris_refs: ["OI6213", "OI1571", "OI8156"]
+    iris_refs: ["OI6213", "OI1571"]
     required_tiers: ["micro_small", "medium", "large", "enterprise"]
     cues:
       - '\b(?:diversity|equity|inclusion|jedi|dei)\b'
@@ -64,7 +64,7 @@ topics:
     code: HR
     title: "Human Rights"
     summary: "Prevent and mitigate negative human-rights impacts across own operations and the supply chain aligned with UNGPs."
-    iris_refs: ["OI1042", "OI1401"]
+    iris_refs: ["OI1042", "OI4364"]
     required_tiers: ["micro_small", "medium", "large", "enterprise"]
     cues:
       - '\bhuman rights\b|\bungp\b'

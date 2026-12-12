@@ -121,7 +121,9 @@ def test_sbti_cites_the_versions_and_says_which_thresholds_it_applied():
     assert any("V2.0 is also accepted" in f for f in both.findings)
     only_v2 = check_sbti_alignment(claim, today=date(2028, 2, 1))
     assert any("only version accepted" in f for f in only_v2.findings)
-    assert only_v2.near_term_pass == now.near_term_pass  # V1 numbers still applied: no V2 figures invented
+    assert only_v2.overall_alignment == "unsupported_version"
+    assert only_v2.thresholds_version == "none"
+    assert not only_v2.near_term_pass and not only_v2.net_zero_pass
     assert pu.sbti_thresholds()["v2_thresholds_recorded"] is False
 
 

@@ -18,6 +18,10 @@ YAML, and the remaining C / U / R / F items.
 ## [0.30.0] - 2026-12-12 - Evidence, portfolio comparisons and report sharing
 
 ### Changed
+- Web report cards surface spreadsheet exclusions and evidence-plan actions
+  separately. Reports and data are grouped, with direct access to technical
+  evidence. Sharing opens a preview and requires an explicit Create link
+  action; audience, language, and expiry changes do not create links.
 - **Expected-impact methodology 2.3.0.** The people model checks whether a
   change figure belongs to the group being counted. Missing or unrelated
   change stays an assumption and cannot qualify that outcome as measured.
@@ -56,6 +60,14 @@ YAML, and the remaining C / U / R / F items.
   conditions. These source corrections do not change eligibility calculations.
 
 ### Fixed
+- Standards screens no longer infer binding SSE articles from aggregate
+  counts. The partial index lists sourced obligations and unreconciled
+  articles without a fake completeness score. The registry excludes known
+  future-effective entries from default candidates.
+- The partial EDCI 2027 preview separates answers of Yes, No, N.A., missing
+  and unverified mentions. ISO/UNDP source links and unresolved IRIS+ cross
+  references were corrected. The ASEAN legacy screen explicitly does not
+  implement the complete Version 4 taxonomy.
 - **Reach and safeguards.** The people model and claim mapper distinguish
   stakeholder counts from activity counts and adverse events. Service
   appointments and complaints from a group do not count as people reached.
@@ -82,6 +94,10 @@ YAML, and the remaining C / U / R / F items.
   and supports keyboard dismissal of the navigation drawer.
 
 ### Added
+- **Offline evidence review:** prepare a response template from a verified
+  internal bundle, compare returned answers, record accepted notes or
+  rejections, and export an internal annex and outstanding actions. Review
+  notes do not update metrics, scores, approvals, source reports, or hashes.
 - The internal evidence request CSV collects evidence-plan actions,
   spreadsheet conflicts and unanswered company questions. Assign owners and record responses in a
   separate working copy. The register does not send messages or sync edits.

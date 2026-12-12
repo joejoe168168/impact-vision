@@ -169,6 +169,10 @@ For a real fund mandate, pass `--thesis fund.yaml` and include a KPI sheet
 with the relevant annual evidence. See
 [which worker-safety limits the screen can check](docs/reporting-guide.md#fund-policy-checks).
 
+Use [offline evidence review](docs/reporting-guide.md#review-replies-offline)
+to compare returned answers and record review notes without changing the
+assessment. In the browser, **Review evidence** opens the technical report.
+
 ### 3. Connect a model for the AI agent (optional)
 
 The CLI `assess` command and browser **Analyze a pitch deck** use local

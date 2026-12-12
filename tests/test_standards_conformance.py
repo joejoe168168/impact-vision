@@ -5,7 +5,7 @@ from __future__ import annotations
 from impact_vision.impact.database import get_metric_store
 from impact_vision.impact.exit_impact import ExitImpactPlan
 from impact_vision.impact.frameworks.cross_reference import get_all_cross_references
-from impact_vision.impact.frameworks.edci import assess_edci_coverage, get_edci_metrics
+from impact_vision.impact.frameworks.edci import assess_edci_2027_readiness, assess_edci_coverage, get_edci_metrics
 from impact_vision.impact.frameworks.sfdr_pai import assess_sfdr_compliance, get_pai_indicators
 from impact_vision.impact.models import Company
 from impact_vision.impact.sdk import ImpactVision
@@ -53,6 +53,25 @@ def test_edci_mentions_do_not_count_as_reportable_coverage() -> None:
     assert rows["EDCI-G1"]["evidence_status"] == "heuristic"
 
 
+def test_edci_2027_preserves_no_and_not_applicable_without_reusing_text_as_evidence() -> None:
+    denied = assess_edci_2027_readiness(
+        document_text="We have no AI governance policy and no EVIC available.",
+        reported_data={"EDCI-G2": "No", "EDCI-E8": "0"},
+    )
+    assert denied["ai_policy_response_status"] == "reported_no" and not denied["ai_governance_ready"]
+    assert denied["pcaf_attribution_status"] == "invalid_or_nonpositive"
+    unknown = assess_edci_2027_readiness(
+        document_text="We have no AI governance policy.", reported_data={"EDCI-E8": "NaN"},
+    )
+    assert unknown["ai_policy_response_status"] == "unverified_mention" and not unknown["ai_governance_ready"]
+    assert not unknown["pcaf_attribution_ready"]
+    optional = assess_edci_2027_readiness(reported_data={"EDCI-G2": "N/A"})
+    assert optional["ai_policy_response_status"] == "reported_not_applicable_review_no_use"
+    observed = assess_edci_2027_readiness(reported_data={"EDCI-G2": "Yes", "EDCI-E8": "100000"})
+    assert observed["ai_policy_response_status"] == "reported_yes_unverified"
+    assert observed["pcaf_attribution_status"] == "reported_positive_unverified"
+
+
 def test_sfdr_mentions_do_not_count_as_pai_coverage() -> None:
     result = assess_sfdr_compliance(
         company_description="We discuss GHG emissions, board diversity, and fossil fuel exposure."
@@ -97,6 +116,23 @@ def test_framework_iris_cross_references_exist_in_bundled_catalog() -> None:
                 missing.setdefault(metric_id, []).append(cross_ref.concept)
 
     assert missing == {}
+
+
+def test_curated_iso_bcorp_and_concordance_refs_resolve() -> None:
+    from impact_vision.impact.knowledge import load_knowledge
+
+    iso = load_knowledge("frameworks/iso_53001.yaml")
+    assert iso["source_url"] == "https://www.iso.org/standard/53001"
+    bcorp = load_knowledge("frameworks/b_corp_v2.yaml")
+    for rows in (iso["clauses"], bcorp["topics"]):
+        for row in rows:
+            _assert_iris_ids_exist(row.get("iris_refs", []), row["id"])
+    concordance = load_knowledge("concordance.yaml")
+    for entry in concordance["entries"]:
+        _assert_iris_ids_exist(
+            [ref["datapoint_id"] for ref in entry.get("refs", []) if ref["framework"] == "iris"],
+            entry["concept_id"],
+        )
 
 
 def test_sdk_country_argument_maps_to_company_geography() -> None:

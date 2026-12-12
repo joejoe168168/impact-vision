@@ -108,8 +108,19 @@ def _delete_report(report_id: str) -> None:
 
 
 def _public(record: dict[str, Any]) -> dict[str, Any]:
-    """The record without the bulky report payload."""
-    return {k: v for k, v in record.items() if k != "report_data"}
+    """Authenticated card metadata; never used for a public or signed-link projection."""
+    data = record.get("report_data") or {}
+    quality = data.get("metric_import_quality") or {}
+    plan = (data.get("expected_impact") or {}).get("evidence_plan") or []
+    return {
+        **{k: v for k, v in record.items() if k != "report_data"},
+        "review_facts": {
+            "source_files": len((record.get("inputs") or {}).get("stored_names") or []),
+            "has_spreadsheets": bool(quality),
+            "rows_withheld": quality.get("excluded_count", 0),
+            "evidence_plan_actions": len(plan),
+        },
+    }
 
 
 def list_reports(limit: int = 50) -> list[dict[str, Any]]:

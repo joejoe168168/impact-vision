@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>{{ company }} · {{ l.title }}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#112e43;font:16px/1.5 system-ui,"Noto Sans TC","Noto Sans SC",sans-serif;overflow-wrap:anywhere}
+main{max-width:960px;margin:2rem auto;background:#fff;border-top:6px solid #08665e;padding:clamp(1rem,5vw,3rem)}
+h1,h2,p,dl,dd,blockquote{margin:0}h1{font-size:2.3rem;line-height:1.15;margin:1.2rem 0 .6rem}h2{font-size:1.05rem;margin:.4rem 0}
+header,article header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;color:#08665e;font-weight:700;font-size:.86rem}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;background:#f1f5f7;padding:1rem;margin:1rem 0}
+dt,footer,small,details{font-size:.86rem;color:#415f70}dd{font-size:1.45rem;font-weight:700}
+summary{cursor:pointer;font-weight:650}details p{margin:.4rem 0}article,footer{border-top:1px solid #bccdd5;margin-top:1.5rem;padding-top:1rem}
+blockquote{border-left:3px solid #b8d6d2;margin:.7rem 0;padding-left:1rem;white-space:pre-wrap}
+small{display:block;margin:.2rem 0}.alert{color:#8e4310;background:#fff4e1;padding:.4rem .7rem}.conflict{color:#9e352b}
+footer{font-family:monospace;font-size:.75rem}
+@media(max-width:640px){main{margin:0}dl{grid-template-columns:1fr 1fr}h1{font-size:1.8rem}}
+@page{size:A4;margin:16mm}
+@media print{body,main{background:white;font-size:10pt;margin:0;padding:0}h1{font-size:20pt}h2{font-size:11pt}dl{padding:.55rem}
+article{margin-top:.8rem;padding-top:.5rem;break-inside:avoid}header,h2{break-after:avoid}details{display:none}small,dt{font-size:8.5pt}dd{font-size:13pt}}
+</style>
+</head>
+<body>
+<main>
+<header><span>IMPACT VISION / {{ l.title }}</span><span>{{ l.private }}</span></header>
+<h1>{{ company }}</h1>
+<p>{{ l.limits }}</p>
+<dl>
+{% for k in ("total", "outstanding", "needs-review", "conflicts", "open", "accepted-note", "rejected") %}
+  <div><dt>{{ l[k] }}</dt><dd>{{ counts[k|replace("-", "_")] }}</dd></div>
+{% endfor %}
+</dl>
+<details open><summary>{{ l.how }}</summary><p>{{ l.workflow }}</p></details>
+{% for key, row in rows.items() %}
+<article>
+  <header><span>{{ key }} · {{ row.Priority }}</span><span>{{ l[row.Status] }}</span></header>
+  <h2>{{ row.Request }}</h2>
+  {% if row.Conflict == "yes" %}<strong class="conflict">{{ l.conflicts }}</strong>{% endif %}
+  {% if key in actions %}<p class="alert">{{ actions[key] }}</p>{% endif %}
+  {% for reply in responses[key] %}
+  <blockquote><b>R{{ loop.index }}{% if row["Selected reply"] == "R" ~ loop.index %} · {{ l.selected }}{% endif %}</b> &nbsp; {{ reply.answer or "—" }}<small>{{ l.reference }}: {{ reply.source or "—" }} · {{ l.owner }}: {{ reply.owner or "—" }} · {{ l.due }}: {{ reply.due or "—" }}</small></blockquote>
+  {% endfor %}
+  {% if row.Reviewer %}<p><b>{{ l.reviewer }}: {{ row.Reviewer }}</b> · {{ row["Review rationale"] }}</p>{% endif %}
+</article>
+{% endfor %}
+<footer>{{ l.private }}<br>Snapshot SHA256: {{ counts.snapshot_sha256 }}<br>Register SHA256: {{ counts.register_sha256 }}</footer>
+</main>
+</body>
+</html>
