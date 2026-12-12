@@ -8,15 +8,15 @@ registry, benchmarks and the framework crosswalk live in YAML under
 
 :func:`freshness_report` is the CI gate: a row whose effective
 ``last_verified`` (or ``as_of`` when it was never verified) is older than
-``max_age_days`` is *stale*. Rows explicitly marked
-``data_status: illustrative`` are reported but never fail the gate. They are
-seed data, not facts.
+``max_age_days`` is *stale*. Illustrative rows are exempt from the age limit,
+not from provenance checks. Neither verification nor observation dates may
+be in the future; dates when a regulation takes effect are independent.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from functools import lru_cache
 from typing import Any, Callable, Iterable
 
@@ -70,6 +70,13 @@ def _benchmark_rows(payload: dict) -> Iterable[dict]:
         yield {**payload["giin_survey"], "_section": "giin_survey"}
 
 
+def _living_wage_rows(payload: dict) -> Iterable[dict]:
+    # Scalar estimates inherit file provenance. Aliases name these same locations.
+    for location, value in (payload.get("benchmarks") or {}).items():
+        metadata = value if isinstance(value, dict) else {}
+        yield {**metadata, "location": location}
+
+
 # name -> (relative path, row iterator, label key)
 KNOWLEDGE_FILES: dict[str, tuple[str, Callable[[dict], Iterable[dict]], str]] = {
     "watchlist": ("regulatory/watchlist.yaml", _rows("milestones"), "event"),
@@ -107,7 +114,7 @@ KNOWLEDGE_FILES: dict[str, tuple[str, Callable[[dict], Iterable[dict]], str]] = 
     "cn_sse_topics": ("cn_sse_topics.yaml", _rows("topics"), "topic_id"),
     "living_wage_benchmarks": (
         "living_wage_benchmarks.yaml",
-        lambda p: [{"location": k} for k in (p.get("benchmarks") or p.get("aliases") or {}).keys()][:5],
+        _living_wage_rows,
         "location",
     ),
     "sdg_need_context": (
@@ -129,6 +136,8 @@ def effective_provenance(row: dict, payload: dict) -> dict[str, Any]:
 
 
 def _as_date(value: Any) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
     if isinstance(value, date):
         return value
     if not value:
@@ -191,21 +200,33 @@ def freshness_report(
             report.rows_checked += 1
             if prov["source_url"]:
                 report.with_source_url += 1
-            if prov["last_verified"]:
-                report.verified += 1
+            illustrative = prov["data_status"] == "illustrative"
+            if illustrative:
+                report.illustrative += 1
             if not prov["as_of"]:
                 report.missing.append(FreshnessIssue(rel, label, "no as_of (row or file)"))
                 continue
             if not (prov["source_url"] or prov["source"]):
                 report.missing.append(FreshnessIssue(rel, label, "no source_url or source"))
-            if prov["data_status"] == "illustrative":
-                report.illustrative += 1
+            as_of = _as_date(prov["as_of"])
+            verified = _as_date(prov["last_verified"])
+            invalid = False
+            for key, stamp in (("as_of", as_of), ("last_verified", verified)):
+                if stamp is None and prov[key]:
+                    report.missing.append(FreshnessIssue(rel, label, f"unparseable {key} {prov[key]!r}"))
+                    invalid = True
+                elif stamp is not None and stamp > ref:
+                    report.missing.append(FreshnessIssue(rel, label, f"future {key} {stamp} (after {ref})"))
+                    invalid = True
+            if invalid or as_of is None:
                 continue
-            basis = _as_date(prov["last_verified"]) or _as_date(prov["as_of"])
-            if basis is None:
-                report.missing.append(FreshnessIssue(rel, label, f"unparseable date {prov['as_of']!r}"))
-            elif (ref - basis).days > max_age_days:
-                kind = "last verified" if prov["last_verified"] else "as of (never verified)"
+            if verified:
+                report.verified += 1
+            if illustrative:
+                continue
+            basis = verified or as_of
+            if (ref - basis).days > max_age_days:
+                kind = "last verified" if verified else "as of (never verified)"
                 report.stale.append(FreshnessIssue(rel, label, f"{kind} {basis} — {(ref - basis).days} days old"))
     return report
 

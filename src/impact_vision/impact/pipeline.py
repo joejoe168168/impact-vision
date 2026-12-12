@@ -16,9 +16,12 @@ import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from impact_vision.impact.models import Assessment, Company
+
+if TYPE_CHECKING:
+    from impact_vision.impact.metric_import import ImportResult
 
 SUPPORTED_SUFFIXES = (".pdf", ".txt", ".md", ".markdown", ".docx", ".pptx")
 AUDIENCES = ("full", "ic", "lp", "regulator", "public")
@@ -270,8 +273,14 @@ def assess_document(
     theme: str = "",
     stage: str = "",
     thesis_path: str | Path | None = None,
+    extractor_id: str = "regex",
+    _metric_import: ImportResult | None = None,
 ) -> AssessmentBundle:
-    """Run the full no-LLM assessment chain on one document.
+    """Run a local assessment unless this call explicitly opts into LLM extraction.
+
+    Unlike the lower-level SDK, this pipeline does not auto-select an extractor
+    from the environment. Only ``extractor_id="llm"`` permits sending scoring
+    text to the configured LLM extractor. The CLI and web use the local default.
 
     ``thesis_path`` is the fund thesis YAML to gate against; without it the
     usual search applies (``IMPACT_VISION_FUND_THESIS``, ``data/fund_thesis.yaml``,
@@ -296,6 +305,8 @@ def assess_document(
 
     if audience not in AUDIENCES:
         raise ValueError(f"audience must be one of {', '.join(AUDIENCES)}")
+    if extractor_id not in ("regex", "llm"):
+        raise ValueError("extractor_id must be 'regex' (local) or 'llm' (explicit opt-in)")
     if not text or not text.strip():
         raise ValueError("The document has no extractable text.")
     from impact_vision.impact.doc_structure import prepare_text
@@ -307,7 +318,7 @@ def assess_document(
         text, name or "Company", themes_guess, _detect_sdg_goals(text, []), [], None
     )
 
-    iv = ImpactVision()
+    iv = ImpactVision(extractor_id=extractor_id)
     assessment = iv.assess_company_text(
         name or inferred.name,
         text=text,
@@ -353,6 +364,7 @@ def assess_document(
         greenwashing_score=gw.overall_score,
         exclusion_pass=exclusions["passed"],
         exclusion_detail="; ".join(f"Exclusion: {h['label']} — “{h['sentence']}”" for h in exclusions["failures"]),
+        metric_import=_metric_import,
     )
 
     store = get_metric_store()
@@ -394,7 +406,7 @@ def assess_document(
         "theme": theme,
         "source_label": source_label,
         # Extraction/tagging provenance comes from each claim's extracted_by
-        # (regex, or llm when a key is configured); no narrative is AI-drafted.
+        # (regex, explicit llm, or a fallback); no narrative is AI-drafted.
         "ai_usage": {"drafting": "none"},
         "methodology": assessment.methodology,
     }
@@ -481,9 +493,11 @@ def assess_files(paths: list[str | Path], **kwargs: Any) -> AssessmentBundle:
     """Assess several documents about one company (deck + impact report + …) together.
 
     Each file becomes a ``# <file name>`` section of one combined text, so the
-    evidence in any of them counts.
+    evidence in any of them counts. Spreadsheets are resolved together by
+    reporting period. The internal metric_import_quality summary shows which
+    spreadsheet rows were selected or excluded; it is not verification.
     """
-    from impact_vision.impact.metric_import import SPREADSHEET_SUFFIXES, import_metrics
+    from impact_vision.impact.metric_import import SPREADSHEET_SUFFIXES, import_metrics, merge_imports
 
     all_files = [Path(p) for p in paths]
     sheets = [f for f in all_files if f.suffix.lower() in SPREADSHEET_SUFFIXES]
@@ -493,12 +507,10 @@ def assess_files(paths: list[str | Path], **kwargs: Any) -> AssessmentBundle:
                          "belong to.")
     imports = [import_metrics(f) for f in sheets]
     if imports:
-        # Spreadsheet KPIs are reported figures (v8 W3.5); explicit kwargs still win.
-        merged: dict[str, Any] = {}
-        for imp in imports:
-            merged.update(imp.metrics)
-        merged.update(kwargs.get("reported_metrics") or {})
-        kwargs["reported_metrics"] = merged
+        supplied = kwargs.get("reported_metrics") or {}
+        merged = merge_imports(imports, overrides={str(k).strip().upper() for k in supplied})
+        kwargs["_metric_import"] = merged
+        kwargs["reported_metrics"] = {**merged.metrics, **supplied}
     kwargs.setdefault("source_label", " + ".join(f.name for f in all_files))
     if len(files) == 1:
         bundle = assess_file(files[0], **kwargs)
@@ -508,8 +520,10 @@ def assess_files(paths: list[str | Path], **kwargs: Any) -> AssessmentBundle:
         for f in files:
             attach_citations(bundle, read_document_pages(f), source_file=f.name)
     if imports:
+        bundle.report_data["metric_import_quality"] = merged.quality()
         bundle.report_data["metric_import"] = [
             {"source": imp.source, "rows": imp.rows, "matched": sorted(imp.metrics), "unmatched": imp.unmatched[:20],
+             "observations": [o.details() for o in imp.observations],
              "series": {k: v for k, v in imp.series.items() if len(v) > 1}} for imp in imports]
     return bundle
 
@@ -536,42 +550,98 @@ def write_deliverables(
     pdf: bool = False,
     lang: str = "en",
     include_data: bool = True,
+    include_manifest: bool = True,
 ) -> list[Path]:
-    """Write the impact report, IC memo, DD report (+ DOCX, data workbook/CSV, JSON summary).
+    """Write the requested edition and return exactly this run's files.
 
-    ``pdf=True`` also prints the impact report and IC memo to PDF (needs the
-    ``[pdf]`` extra; raises :class:`PdfUnavailable` with an install hint).
+    Full/IC bundles include the memo, one-pager, DD and technical reports,
+    optional office/data files, a summary and an unsigned checksum manifest.
+    Use include_manifest=False for mutable web records. Other editions
+    produce only the selected HTML and optional PDF. Use a fresh directory
+    when sharing: older files are neither removed nor made safe to publish.
+    ``pdf=True`` prints each generated HTML (raises PdfUnavailable if needed).
     """
-    from impact_vision.impact.ic_memo import render_ic_memo_html
-    from impact_vision.impact.report_templates import (
-        render_dd_questionnaire_docx,
-        render_dd_report_html,
-    )
-    from impact_vision.impact.report_templates.decision_report import render_decision_report
+    from impact_vision.impact.bundle_manifest import check_destinations, write_bundle_manifest
+    from impact_vision.impact.report_templates.decision_report import _public_projection, render_decision_report
+
+    bundle.files = []  # Never carry over another edition's manifest if a render fails.
+    data = bundle.report_data
+    audience = str(data.get("audience", "full")).strip().casefold()
+    report_type = str(data.get("report_type") or "").strip().casefold()
+    if "public" in report_type:
+        audience = "public"
+    elif audience in {"full", "ic"} and report_type in {"lp_ready", "lp", "regulator"}:
+        audience = "regulator" if report_type == "regulator" else "lp"
+    if audience not in AUDIENCES:
+        raise ValueError(f"audience must be one of {', '.join(AUDIENCES)}")
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    stem = basename or slugify(bundle.company.name)
+    # Do not disclose an uploaded filename in a public report's filename.
+    title = _public_projection(data)["company"]["name"] if audience == "public" else bundle.company.name
+    stem = basename or slugify(title)
     files: list[Path] = []
+    internal = audience in {"full", "ic"}
+    planned = ["impact_report.html"]
+    if internal:
+        planned += ["ic_memo.html", "ic_onepager.html", "dd_report.html", "technical_report.html"]
+    if pdf:
+        planned += [name.removesuffix(".html") + ".pdf" for name in planned]
+    if internal:
+        planned.append("summary.json")
+        if include_docx:
+            planned += ["ic_memo.docx", "dd_questionnaire.docx"]
+        if include_data:
+            planned += ["data.xlsx", "data.csv", "evidence_requests.csv"]
+        if include_manifest:
+            planned.append("manifest.json")
+    check_destinations(out, stem, planned)
+
+    def print_reports() -> None:
+        from impact_vision.impact.report_templates.pdf import html_to_pdf
+
+        for html_file in tuple(files):
+            pdf_path, _engine = html_to_pdf(
+                html_file.read_text(encoding="utf-8"), html_file.with_suffix(".pdf")
+            )
+            files.append(pdf_path)
 
     report = out / f"{stem}_impact_report.html"
-    report.write_text(render_decision_report(bundle.report_data, lang=lang), encoding="utf-8")
+    report.write_text(render_decision_report(data, audience=audience, lang=lang), encoding="utf-8")
     files.append(report)
+    if not internal:
+        if pdf:
+            print_reports()
+        bundle.files = files
+        if any(p not in files for p in out.iterdir()):
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "This directory contains other files that may be private. "
+                "Use a fresh output directory before sharing, or share only the files listed for this run."
+            )
+        return files
 
     from impact_vision.impact.ai_provenance import ai_provenance_for_report, machine_marking, mark_html
+    from impact_vision.impact.ic_memo import render_ic_memo_html
+    from impact_vision.impact.report_templates import render_dd_questionnaire_docx, render_dd_report_html
+    from impact_vision.impact.report_templates.technical_report import render_technical_report
 
     marking = machine_marking(ai_provenance_for_report(bundle.report_data))
+    memo_inputs: dict[str, Any] = {
+        "dd_coverage_pct": bundle.dd.coverage_pct,
+        "greenwashing_score": bundle.greenwashing.overall_score,
+        "greenwashing_classification": bundle.greenwashing.classification,
+        "expected_impact": data.get("expected_impact"),
+    }
     memo = out / f"{stem}_ic_memo.html"
     memo.write_text(
         mark_html(render_ic_memo_html(
             bundle.assessment,
             bundle.scorecard,
             bundle.thesis,
-            dd_coverage_pct=bundle.dd.coverage_pct,
-            greenwashing_score=bundle.greenwashing.overall_score,
-            greenwashing_classification=bundle.greenwashing.classification,
-            expected_impact=bundle.report_data.get("expected_impact"),
             lang=lang,
+            **memo_inputs,
         ), marking),
         encoding="utf-8",
     )
@@ -589,21 +659,18 @@ def write_deliverables(
             bundle.dd,
             company_name=bundle.company.name,
             document_label=bundle.source_label,
-            reviewer="Impact Vision",
             lang=lang,
         ), marking),
         encoding="utf-8",
     )
     files.append(dd_path)
 
-    if pdf:
-        from impact_vision.impact.report_templates.pdf import html_to_pdf
+    technical = out / f"{stem}_technical_report.html"
+    technical.write_text(render_technical_report(data, lang=lang), encoding="utf-8")
+    files.append(technical)
 
-        for html_file in (report, memo, onepager):
-            pdf_path, _engine = html_to_pdf(
-                html_file.read_text(encoding="utf-8"), html_file.with_suffix(".pdf")
-            )
-            files.append(pdf_path)
+    if pdf:
+        print_reports()
 
     if include_docx:
         from impact_vision.impact.ic_memo import render_ic_memo
@@ -612,7 +679,7 @@ def write_deliverables(
             files.append(Path(render_ic_memo(
                 bundle.assessment, bundle.scorecard, bundle.thesis,
                 output_format="docx", path=out / f"{stem}_ic_memo.docx",
-                expected_impact=bundle.report_data.get("expected_impact"),
+                **memo_inputs,
             )))
         except ImportError:
             pass  # python-docx is optional ([office] extra)
@@ -620,13 +687,14 @@ def write_deliverables(
         try:
             render_dd_questionnaire_docx(
                 bundle.dd, docx, company_name=bundle.company.name,
-                document_label=bundle.source_label, reviewer="Impact Vision",
+                document_label=bundle.source_label,
             )
             files.append(docx)
         except ImportError:
             pass  # python-docx is optional
 
     if include_data:
+        from impact_vision.impact.evidence_request_register import write_evidence_request_register
         from impact_vision.impact.exports import CSV_ENCODING, to_csv, write_xlsx
 
         try:
@@ -636,19 +704,31 @@ def write_deliverables(
         data_csv = out / f"{stem}_data.csv"
         data_csv.write_text(to_csv(bundle.report_data), encoding=CSV_ENCODING)
         files.append(data_csv)
+        # Keep the figures export as the first CSV for existing callers.
+        files.append(write_evidence_request_register(bundle, out / f"{stem}_evidence_requests.csv", lang=lang))
 
-    bundle.files = files
     summary = out / f"{stem}_summary.json"
-    summary.write_text(json.dumps(bundle.summary(), indent=2, default=str), encoding="utf-8")
     files.append(summary)
+    manifest = out / f"{stem}_manifest.json"
+    payload = bundle.summary()
+    payload["files"] = [p.name for p in files] + ([manifest.name] if include_manifest else [])
+    summary.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
+    if include_manifest:
+        write_bundle_manifest(manifest, files, audience=audience)
+        files.append(manifest)
     bundle.files = files
     return files
 
 
-def save_bundle(bundle: AssessmentBundle, *, source_label: str = "", period: str = "") -> str:
-    """Persist *bundle* in the AssessmentStore; returns the shared ``assessment_id``."""
+def save_bundle(
+    bundle: AssessmentBundle, *, source_label: str = "", period: str = "", stage: str = ""
+) -> str:
+    """Persist *bundle*, optionally setting a pipeline (not fundraising) stage."""
+    from impact_vision.impact.company_record import record_assessment, validate_pipeline_stage
     from impact_vision.impact.storage import get_assessment_store
 
+    if stage:
+        validate_pipeline_stage(stage)  # Reject bad input before creating an assessment.
     a = bundle.assessment
     row_id = get_assessment_store().save_assessment(
         bundle.company.name,
@@ -668,13 +748,12 @@ def save_bundle(bundle: AssessmentBundle, *, source_label: str = "", period: str
         },
         new_version=True,
     )
-    # v8 W3: file it on the company record (stage, expected vs actual).
     try:
-        from impact_vision.impact.company_record import record_assessment
-
-        record_assessment(bundle, str(row_id), period=period)
-    except Exception:  # noqa: BLE001 - the assessment is saved even if the record update fails
-        pass
+        record_assessment(bundle, str(row_id), period=period, stage=stage, source_label=source_label)
+    except Exception as exc:
+        # The assessment store has already committed this ID. Do not report
+        # success (or leave the caller guessing whether the snapshot exists).
+        raise RuntimeError(f"Assessment {row_id} saved, but the company record update failed: {exc}") from exc
     return str(row_id)
 
 
@@ -804,8 +883,11 @@ def _label(path: Path) -> str:
         ("_ic_memo", "IC memo"),
         ("_ic_onepager", "IC one-pager"),
         ("_dd_report", "DD report"),
+        ("_technical_report", "Technical report"),
         ("_dd_questionnaire", "DD questionnaire"),
+        ("_evidence_requests", "Evidence requests · internal"),
         ("_summary", "Summary"),
+        ("_manifest", "Bundle checksums"),
         ("_data", "Data"),
     )
     base = next((label for suffix, label in labels if name.endswith(suffix)), path.name)

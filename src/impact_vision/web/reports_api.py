@@ -41,6 +41,9 @@ else:
 
 from pydantic import BaseModel, Field
 
+from impact_vision.utils.file_lock import exclusive_file_lock
+from impact_vision.utils.fs import atomic_write_text
+
 _ID_RE = re.compile(r"^[0-9a-f]{16}$")
 _AUDIENCES = ("full", "ic", "lp", "regulator", "public")
 _LANGS = ("en", "zh-HK", "zh-CN")
@@ -86,6 +89,24 @@ def load_report(report_id: str) -> dict[str, Any]:
     return json.loads((_report_path(report_id) / "report.json").read_text(encoding="utf-8"))
 
 
+def _report_lock_path(report_id: str) -> Path:
+    # Validate before creating a lock. Keep it stable across JSON replacement and
+    # folder deletion; every writer rechecks existence after acquiring the lock.
+    return _report_path(report_id).parent / ".locks" / f"{report_id}.lock"
+
+
+def _save_record(report_id: str, record: dict[str, Any]) -> None:
+    """Replace an existing record while holding the per-report lock."""
+    atomic_write_text(_report_path(report_id) / "report.json", json.dumps(record, default=str))
+
+
+def _delete_report(report_id: str) -> None:
+    import shutil
+
+    with exclusive_file_lock(_report_lock_path(report_id)):
+        shutil.rmtree(_report_path(report_id))
+
+
 def _public(record: dict[str, Any]) -> dict[str, Any]:
     """The record without the bulky report payload."""
     return {k: v for k, v in record.items() if k != "report_data"}
@@ -114,7 +135,8 @@ def create_report(source: Path | list[Path], *, name: str = "", sector: str = ""
                           source_label=label)
     report_id = secrets.token_hex(8)
     folder = reports_dir() / report_id
-    files = write_deliverables(bundle, folder)
+    # Sign-off can regenerate stored artifacts; offline checksums would go stale.
+    files = write_deliverables(bundle, folder, include_manifest=False)
     assessment_id = ""
     try:
         assessment_id = save_bundle(bundle, source_label=label or source.name)
@@ -133,7 +155,7 @@ def create_report(source: Path | list[Path], *, name: str = "", sector: str = ""
         "files": [p.name for p in files],
         "report_data": bundle.report_data,
     }
-    (folder / "report.json").write_text(json.dumps(record, default=str), encoding="utf-8")
+    atomic_write_text(folder / "report.json", json.dumps(record, default=str), mode=0o600)
     return _public(record)
 
 
@@ -152,6 +174,10 @@ def _refresh_signed_deliverables(folder: Path, data: dict[str, Any]) -> None:
         try:
             if item.name.endswith("_impact_report.html"):
                 item.write_text(render_decision_report(data), encoding="utf-8")
+            elif item.name.endswith("_technical_report.html"):
+                from impact_vision.impact.report_templates.technical_report import render_technical_report
+
+                item.write_text(render_technical_report(data), encoding="utf-8")
             elif item.name.endswith("_ic_onepager.html"):
                 item.write_text(render_ic_onepager(data), encoding="utf-8")
             elif item.name.endswith(".html"):
@@ -196,18 +222,18 @@ def sign_off_report(report_id: str, reviewer: str, *, note: str = "") -> dict[st
     reviewer = reviewer.strip()[:120]
     if not reviewer:
         raise ValueError("A sign-off needs the reviewer's name")
-    path = _report_path(report_id) / "report.json"
-    record = json.loads(path.read_text(encoding="utf-8"))
-    data = record["report_data"]
-    digest = hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
-    when = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    usage = dict(data.get("ai_usage") or {})
-    usage.update(human_reviewed=True, reviewer=reviewer, reviewed_at=when)
-    data["ai_usage"] = usage
-    record.setdefault("sign_offs", []).append({"reviewer": reviewer, "at": when, "note": note.strip()[:2000],
-                                              "report_sha256": digest})
-    path.write_text(json.dumps(record, default=str), encoding="utf-8")
-    _refresh_signed_deliverables(path.parent, data)
+    with exclusive_file_lock(_report_lock_path(report_id)):
+        record = load_report(report_id)
+        data = record["report_data"]
+        digest = hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
+        when = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        usage = dict(data.get("ai_usage") or {})
+        usage.update(human_reviewed=True, reviewer=reviewer, reviewed_at=when)
+        data["ai_usage"] = usage
+        record.setdefault("sign_offs", []).append({"reviewer": reviewer, "at": when, "note": note.strip()[:2000],
+                                                  "report_sha256": digest})
+        _save_record(report_id, record)
+        _refresh_signed_deliverables(_report_path(report_id), data)
     try:
         from impact_vision.impact.audit_trail import AuditTrail
         from impact_vision.impact.company_record import add_event
@@ -380,10 +406,6 @@ class ShareRevoked(ValueError):
     """The link was withdrawn by the sender."""
 
 
-def _save_record(report_id: str, record: dict[str, Any]) -> None:
-    (_report_path(report_id) / "report.json").write_text(json.dumps(record, default=str), encoding="utf-8")
-
-
 def _audit_share(event_type: str, payload: dict[str, Any], *, actor: str) -> None:
     """Hash-chained audit event in the current tenant's trail; never blocks the request."""
     try:
@@ -405,24 +427,25 @@ def create_share(report_id: str, *, audience: str = "lp", lang: str = "en", days
     same edition, language and validity instead of minting a new one each time
     the share box opens; a revoked or expired link is never reused.
     """
-    record = load_report(report_id)
-    moment = now or time.time()
-    if reuse:
-        for entry in reversed(record.get("shares", [])):
-            if (entry.get("audience") == audience and entry.get("lang") == lang and entry.get("days") == days
-                    and not entry.get("revoked") and entry.get("expires", 0) > moment):
-                token, exp = make_share_token(report_id, audience=audience, lang=lang, jti=entry["jti"],
-                                              expires=entry["expires"])
-                return {"path": f"/shared/{token}", "expires_at": exp, "audience": audience, "lang": lang,
-                        "jti": entry["jti"], "reused": True}
-    jti = secrets.token_hex(8)
-    token, exp = make_share_token(report_id, audience=audience, lang=lang, days=days, now=now, jti=jti)
-    entry = {"jti": jti, "audience": audience, "lang": lang, "created": int(moment), "days": days,
-             "expires": exp, "revoked": False, "views": 0, "previews": 0}
-    record.setdefault("shares", []).append(entry)
-    _save_record(report_id, record)
-    _audit_share("report.share_created", {"report_id": report_id, "jti": jti, "audience": audience,
-                                          "lang": lang, "expires": exp}, actor=_actor())
+    with exclusive_file_lock(_report_lock_path(report_id)):
+        record = load_report(report_id)
+        moment = now or time.time()
+        if reuse:
+            for entry in reversed(record.get("shares", [])):
+                if (entry.get("audience") == audience and entry.get("lang") == lang and entry.get("days") == days
+                        and not entry.get("revoked") and entry.get("expires", 0) > moment):
+                    token, exp = make_share_token(report_id, audience=audience, lang=lang, jti=entry["jti"],
+                                                  expires=entry["expires"])
+                    return {"path": f"/shared/{token}", "expires_at": exp, "audience": audience, "lang": lang,
+                            "jti": entry["jti"], "reused": True}
+        jti = secrets.token_hex(8)
+        token, exp = make_share_token(report_id, audience=audience, lang=lang, days=days, now=now, jti=jti)
+        entry = {"jti": jti, "audience": audience, "lang": lang, "created": int(moment), "days": days,
+                 "expires": exp, "revoked": False, "views": 0, "previews": 0}
+        record.setdefault("shares", []).append(entry)
+        _save_record(report_id, record)
+        _audit_share("report.share_created", {"report_id": report_id, "jti": jti, "audience": audience,
+                                              "lang": lang, "expires": exp}, actor=_actor())
     return {"path": f"/shared/{token}", "expires_at": exp, "audience": audience, "lang": lang, "jti": jti,
             "reused": False}
 
@@ -440,15 +463,16 @@ def list_shares(report_id: str, *, now: float | None = None) -> list[dict[str, A
 
 def revoke_share(report_id: str, jti: str) -> dict[str, Any]:
     """Withdraw one link. The report and its other links are untouched."""
-    record = load_report(report_id)
-    for entry in record.get("shares", []):
-        if entry.get("jti") == jti:
-            if not entry.get("revoked"):
-                entry["revoked"] = True
-                entry["revoked_at"] = int(time.time())
-                _save_record(report_id, record)
-                _audit_share("report.share_revoked", {"report_id": report_id, "jti": jti}, actor=_actor())
-            return dict(entry)
+    with exclusive_file_lock(_report_lock_path(report_id)):
+        record = load_report(report_id)
+        for entry in record.get("shares", []):
+            if entry.get("jti") == jti:
+                if not entry.get("revoked"):
+                    entry["revoked"] = True
+                    entry["revoked_at"] = int(time.time())
+                    _save_record(report_id, record)
+                    _audit_share("report.share_revoked", {"report_id": report_id, "jti": jti}, actor=_actor())
+                return dict(entry)
     raise HTTPException(status_code=404, detail="Share link not found")
 
 
@@ -481,23 +505,35 @@ def user_agent_family(user_agent: str) -> tuple[str, bool]:
 
 
 def record_share_view(claims: dict[str, Any], record: dict[str, Any], *, user_agent: str = "") -> None:
-    """Refuse a revoked link; otherwise count the view and write one audit event.
+    """Update a caller's share registry without ever writing its stale snapshot."""
+    current = _open_shared_report(claims, user_agent=user_agent)
+    if "shares" in current:
+        record["shares"] = current["shares"]
+
+
+def _open_shared_report(claims: dict[str, Any], *, user_agent: str) -> dict[str, Any]:
+    """Return the exact snapshot checked for this view, or refuse a revoked link.
 
     Tokens issued before U4 have no ``jti``: they open until they expire and are
     audited as ``legacy``.
     """
     jti = claims.get("j") or ""
     family, preview = user_agent_family(user_agent)
-    if jti:
-        entry = next((e for e in record.get("shares", []) if e.get("jti") == jti), None)
-        if entry is None or entry.get("revoked"):
-            raise ShareRevoked("share link revoked")
-        entry["previews" if preview else "views"] = int(entry.get("previews" if preview else "views", 0)) + 1
-        entry["last_viewed"] = int(time.time())
-        _save_record(claims["r"], record)
-    _audit_share("report.share_viewed", {"report_id": claims["r"], "jti": jti or "legacy",
-                                         "audience": claims.get("a"), "lang": claims.get("l"),
-                                         "user_agent_family": family, "preview": preview}, actor="share-link")
+    report_id = claims["r"]
+    with exclusive_file_lock(_report_lock_path(report_id)):
+        record = load_report(report_id)
+        if jti:
+            entry = next((e for e in record.get("shares", []) if e.get("jti") == jti), None)
+            if entry is None or entry.get("revoked"):
+                raise ShareRevoked("share link revoked")
+            counter = "previews" if preview else "views"
+            entry[counter] = int(entry.get(counter, 0)) + 1
+            entry["last_viewed"] = int(time.time())
+            _save_record(report_id, record)
+        _audit_share("report.share_viewed", {"report_id": report_id, "jti": jti or "legacy",
+                                             "audience": claims.get("a"), "lang": claims.get("l"),
+                                             "user_agent_family": family, "preview": preview}, actor="share-link")
+        return record
 
 
 def share_banner(claims: dict[str, Any]) -> str:
@@ -597,7 +633,7 @@ def _check_view(audience: str, lang: str) -> tuple[str, str]:
 
 
 def build_reports_router(*, auth_dependency: Any = None) -> Any:
-    from impact_vision.web.chat_api import _safe_filename, uploads_dir
+    from impact_vision.web.chat_api import resolve_upload, upload_label
 
     if _FASTAPI_IMPORT_ERROR is not None:  # pragma: no cover
         raise ImportError("FastAPI is required: pip install 'impact-vision[web]'") from _FASTAPI_IMPORT_ERROR
@@ -609,13 +645,8 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
         names = [n for n in ([req.stored_name] + list(req.stored_names)) if n]
         if not names:
             raise HTTPException(status_code=422, detail="Pass stored_name or stored_names")
-        sources = []
-        for stored in dict.fromkeys(names):
-            source = (uploads_dir() / _safe_filename(stored)).resolve()
-            if source.parent != uploads_dir().resolve() or not source.is_file():
-                raise HTTPException(status_code=404, detail="Upload not found — upload the file first")
-            sources.append(source)
-        label = " + ".join(re.sub(r"^\d{8}-\d{6}-", "", s.name) for s in sources)
+        sources = [resolve_upload(stored) for stored in dict.fromkeys(names)]
+        label = " + ".join(upload_label(source) for source in sources)
         try:
             return await asyncio.to_thread(create_report, sources, name=req.name, sector=req.sector,
                                            geography=req.geography, stage=req.stage, label=label)
@@ -632,9 +663,7 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
 
     @router.delete("/reports/{report_id}", dependencies=deps)
     async def delete_report(report_id: str) -> dict[str, Any]:
-        import shutil
-
-        shutil.rmtree(_report_path(report_id))
+        await asyncio.to_thread(_delete_report, report_id)
         return {"deleted": report_id}
 
     @router.get("/reports/{report_id}/view", dependencies=deps, response_class=HTMLResponse)
@@ -650,13 +679,18 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
         lang: str = "en",
         theme: str = "",
     ) -> Any:
+        """Public exports are aggregate-only HTML/PDF. One-pagers require the IC edition."""
         from fastapi.responses import Response
         from impact_vision.impact.pipeline import slugify
 
         audience, lang = _check_view(audience, lang)
-        record = load_report(report_id)
-        stem = slugify(str(record.get("company") or "report"))
         fmt = format.strip().lower()
+        if fmt == "onepager" and audience != "ic":
+            raise HTTPException(status_code=422, detail="The IC one-pager requires audience=ic")
+        if audience == "public" and fmt not in {"html", "pdf"}:
+            raise HTTPException(status_code=422, detail="Public exports support only HTML and PDF")
+        record = load_report(report_id)
+        stem = "impact_report" if audience == "public" else slugify(str(record.get("company") or "report"))
         if fmt == "html":
             html = render_report(record, audience=audience, lang=lang, theme=theme)
             fname = f"{stem}_{audience}_{lang}.html"
@@ -698,7 +732,12 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
         raise HTTPException(status_code=422, detail="format must be one of html, onepager, pdf")
 
     @router.get("/reports/{report_id}/files/{name}", dependencies=deps)
-    async def file(report_id: str, name: str) -> Any:
+    async def file(report_id: str, name: str, audience: str = "") -> Any:
+        """Stored deliverables are internal files, not audience-filtered exports."""
+        if audience and audience.strip().casefold() not in {"full", "ic"}:
+            raise HTTPException(
+                status_code=422, detail="Stored files are internal. Use /export with the selected audience for HTML or PDF."
+            )
         record = load_report(report_id)
         if name not in record.get("files", []):
             raise HTTPException(status_code=404, detail="File not found")
@@ -813,7 +852,6 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
 
     @router.post("/reports/{report_id}/share", dependencies=deps)
     async def share(report_id: str, req: ShareRequest) -> dict[str, Any]:
-        load_report(report_id)
         audience, lang = _check_view(req.audience, req.lang)
         return await asyncio.to_thread(create_share, report_id, audience=audience, lang=lang, days=req.days,
                                        reuse=req.reuse)
@@ -872,8 +910,9 @@ def build_shared_router() -> Any:
             viewer = Identity(sub="share-link", tenant_id=claims.get("t") or DEFAULT_TENANT,
                               roles=("viewer",), auth="share")
             with acting_as(viewer):
-                record = load_report(claims["r"])
-                record_share_view(claims, record, user_agent=request.headers.get("user-agent", ""))
+                record = await asyncio.to_thread(
+                    _open_shared_report, claims, user_agent=request.headers.get("user-agent", "")
+                )
         except ShareRevoked:
             lang = share_lang(token, request.headers.get("accept-language", ""))
             return HTMLResponse(share_error_page("gone", lang), status_code=410, headers=_SHARE_HEADERS)

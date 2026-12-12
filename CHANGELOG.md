@@ -15,6 +15,97 @@ Open from the 0.19.1 review (`IMPROVEMENTS.md`, `TECH_SPEC.md` Part 4): SBTi Cor
 Standard V2.0 numerical criteria (not encoded until read at the source), EU Taxonomy NACE hints to
 YAML, and the remaining C / U / R / F items.
 
+## [0.30.0] - 2026-12-12 - Evidence, portfolio comparisons and report sharing
+
+### Changed
+- **Expected-impact methodology 2.3.0.** The people model checks whether a
+  change figure belongs to the group being counted. Missing or unrelated
+  change stays an assumption and cannot qualify that outcome as measured.
+  Third-party verification alone no longer removes the adjustment for change
+  that might have happened anyway. The model looks for comparison evidence
+  on the change claim itself. These checks support review, not causal proof.
+- **Company records.** A forecast filed after investment is a projection.
+  Annual monitoring can record actuals. With `assess --save`, `--stage`
+  sets the pipeline stage; without `--save`, it describes the funding stage.
+  Invalid stages are rejected before filing.
+- **LP reports.** Totals show the number of companies with a baseline and
+  the number reporting actuals. Percentage changes use only matched companies
+  with comparable units, stakeholders and reporting cadence. A reported zero
+  is distinct from a missing value. Backfilled periods no longer displace
+  newer results in a series of recognised periods.
+- **Local screening.** The CLI and browser deck assessment use local claim
+  extraction even if a model key is present. The Python document pipeline
+  requires `extractor_id="llm"` for remote extraction. The lower-level
+  `ImpactVision()` SDK retains automatic selection.
+- **Report editions.** Public web reports use a limited set of fields,
+  including the company label and aggregate scores. Public downloads via
+  the report export endpoint support HTML and PDF. For the one-pager,
+  callers must now specify `audience=ic`.
+- **Assessment bundles.** `assess` now writes only the selected decision
+  report for `lp`, `regulator` and `public`. Internal `full` and `ic` runs
+  include the technical report. With the PDF dependencies installed,
+  `--pdf` prints each generated HTML report. Use a fresh folder for each
+  audience; files already on disk are not redacted or removed.
+- **Editable reports.** The IC memo and DD questionnaire share an A4 layout,
+  running headers and page counts. The memo uses repeating table headings.
+  The questionnaire keeps each request with its response space and
+  distinguishes keyword matches from verified answers.
+- **Reference data.** GRI 102 and 103 now cite the issuer's publication-date
+  trigger. The EU Taxonomy notes distinguish application from entry into
+  force, the financial-year transition option and separate KPI and OpEx
+  conditions. These source corrections do not change eligibility calculations.
+
+### Fixed
+- **Reach and safeguards.** The people model and claim mapper distinguish
+  stakeholder counts from activity counts and adverse events. Service
+  appointments and complaints from a group do not count as people reached.
+  Dates, reporting years and metric identifiers are not stakeholder counts.
+  Agriculture screens use the activities supported by the source when
+  selecting livestock or produce cold-chain risks.
+- **Explicit worker-safety policy.** A configured annual occupational
+  fatality limit now participates in the IC screen. A usable reported count
+  above the limit fails that check; missing or unusable evidence requires
+  review and is not treated as zero. An unreadable or missing configured
+  mandate stops screening rather than substituting the example.
+- Engagement views and tools resolve persisted work for the active tenant
+  on each call. Existing storage formats remain unchanged.
+- Report updates are serialised per report. Saving a view count no longer
+  overwrites a newer withdrawal, share entry or reviewer sign-off.
+- Uploads with the same name receive distinct stored names. Long and
+  multilingual filenames retain their file extension. Previously stored
+  timestamped uploads remain readable.
+- The editable IC memo now receives the same DD coverage and greenwashing
+  scores as the HTML memo. An automated assessment no longer names the
+  software as the DD reviewer.
+- The web viewer ignores stale preview and share responses when users
+  switch reports or settings. The chat layout adapts to narrow screens
+  and supports keyboard dismissal of the navigation drawer.
+
+### Added
+- The internal evidence request CSV collects evidence-plan actions,
+  spreadsheet conflicts and unanswered company questions. Assign owners and record responses in a
+  separate working copy. The register does not send messages or sync edits.
+- Offline `full` and `ic` bundles include an unsigned SHA-256 manifest.
+  `impact-vision verify-bundle FILE` checks the listed files, not authorship
+  or accuracy. Mutable web reports and external editions omit the manifest.
+- Multi-file KPI imports select comparable periods across files and flag
+  conflicting values or units for review in the internal technical report.
+- [Reporting guide](docs/reporting-guide.md) with the output inventory,
+  audience limits and annotated examples from public reporting practice.
+- [Architecture and data flow](docs/architecture.md), including scoring
+  inputs, storage boundaries, report audiences and proposed follow-up work.
+- Regression tests for evidence linkage, matched reporting, local extraction,
+  tenant changes, concurrent sharing and browser interactions.
+
+### Upgrade notes
+- Keep the original inputs and report metadata when rerunning a screen.
+  The application version and the methodology version are separate. A
+  changed estimate may reflect different model assumptions, not a change
+  in company performance.
+- Earlier filings are not automatically reclassified. Review the source
+  and period of older actuals before including them in an LP comparison.
+  A readiness screen or reviewer sign-off is not independent assurance.
+
 ## [0.21.0] - 2026-12-05 - 2025–2026 Impact & Assurance Standards, Cross-Platform Hardening, and UI/UX Polish
 
 Full repository review, cross-platform/security/API bug fixes, UI/UX upgrades across HTML/PDF/Office reports

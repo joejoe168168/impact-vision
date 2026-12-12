@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>{{ company }} · {{ l.title }}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f7;color:#112e43;font:16px/1.5 system-ui,"Noto Sans TC","Noto Sans SC",sans-serif;overflow-wrap:anywhere}
+main{max-width:980px;margin:2rem auto;padding:clamp(1rem,5vw,3.5rem);background:#fff;border-top:6px solid #08665e}
+.line,footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;color:#08665e;font-size:.8rem;font-weight:650}
+.line{letter-spacing:.045em}header{border-bottom:1px solid #bbccd4;padding-bottom:1.1rem}
+h1,h2,h3,p,dl,dd,blockquote{margin:0}h1{font-size:clamp(1.9rem,5vw,3.15rem);line-height:1.1;letter-spacing:-.035em;margin:1.2rem 0 .5rem}
+h2{font-size:1.24rem;line-height:1.25;margin:1.75rem 0 .65rem}h3{font-size:1rem;margin:1.3rem 0 .5rem}
+dl{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:1rem;padding:1.2rem 0 .1rem}
+dt,small,.muted,figcaption{display:block;color:#435e6c;font-size:.86rem}
+dd{font-size:1.22rem;font-weight:700;line-height:1.3;margin-top:.25rem}
+table{width:100%;border-spacing:0;table-layout:fixed;font-variant-numeric:tabular-nums;font-size:.94rem}
+th,td{padding:.7rem .55rem;text-align:right;vertical-align:top;border-bottom:1px solid #dbe4e9}
+th:first-child,td:first-child{text-align:left;width:43%}thead th{background:#112e43;color:#fff;font-size:.84rem}
+tbody th{font-weight:600}small{font-weight:400}.median{font-weight:750;color:#08665e;background:#edf7f4}
+.muted{margin-top:.55rem}ol,ul{padding-left:1.35rem;margin:.5rem 0}li{padding:.22rem 0 .4rem}li::marker{color:#08665e;font-weight:700}
+.warning{border-left:3px solid #bc7619;background:#fff6e7;color:#814408;padding:.65rem .9rem;margin:.7rem 0}
+.risk{color:#99372b}.limits{padding:.9rem 1rem;background:#f1f5f7;font-size:.92rem}
+article{border-top:3px solid #08665e;margin-top:2.4rem;padding-top:1.2rem}
+article h2{font-size:1.6rem;margin-top:.5rem}
+figure{margin:.6rem 0 1rem;border-left:3px solid #b8d6d2;padding-left:.9rem}blockquote{font-size:.95rem}
+figcaption{margin-top:.4rem}footer{border-top:1px solid #bbccd4;margin-top:1.8rem;padding-top:.8rem}
+.imports{border-top:3px solid #08665e;margin-top:2.4rem}
+.imports h2{margin-top:1rem}.imports dl{grid-template-columns:repeat(4,1fr);padding:1rem;background:#f1f5f7}
+.imports dl div{display:flex;flex-direction:column;justify-content:space-between}
+.imports ul{list-style:none;padding:0}.imports li{border-left:3px solid #bc7619;padding:.35rem .7rem;margin:.4rem 0;background:#fff6e7}
+.imports li strong{font-size:.92em}.imports li span{color:#814408;font-weight:650}
+.imports th:first-child{width:37%}.imports td:last-child,.imports th:last-child{text-align:left}
+.imports td:nth-child(3){font-weight:650}.imports .omitted{color:#435e6c;font-size:.86rem;margin:.3rem 0}
+@media(max-width:600px){body{font-size:15px}main{margin:0}dl{grid-template-columns:1fr 1fr}dl div:last-child{grid-column:1/-1}
+.imports dl{grid-template-columns:1fr 1fr}.imports dl div:last-child{grid-column:auto}
+table,thead th,td small,th small{font-size:.8rem}th,td{padding:.6rem .2rem}th:first-child,td:first-child{width:38%}dd{font-size:1.12rem}}
+@page{size:A4;margin:16mm}
+@media print{body,main{background:white;margin:0;padding:0;font-size:10pt}main{max-width:none;border-top:0}
+article{break-before:page;margin-top:0}h1{font-size:24pt;margin:.6rem 0 .3rem}h2{font-size:13pt;margin:1rem 0 .4rem}
+article h2{font-size:17pt}h3{margin:.8rem 0 .3rem}h2,h3,thead{break-after:avoid}
+table,tr,li,figure,dl,.limits,.warning,footer{break-inside:avoid}li{padding:2pt 0}table{font-size:10pt}
+thead th{background:white;color:#112e43;border-bottom:2px solid #112e43}td,th{padding:5pt}
+dt,small,.muted,figcaption,.line,footer{font-size:8.5pt}dd{font-size:12pt}dl{padding-top:9pt}
+.imports{break-before:page;margin-top:0}.imports dl{padding:.5rem}.imports li{margin:.25rem 0;padding:.2rem .5rem}
+.imports table{break-inside:auto}.imports .omitted{font-size:8.5pt;break-before:avoid}
+.limits,blockquote{font-size:9pt}.limits{padding:.55rem}header{padding-bottom:.6rem}footer{margin-top:1rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="line"><span>IMPACT VISION &nbsp; / &nbsp; {{ l.title }}</span><span>{{ l.private }}</span></div>
+  <h1>{{ company }}</h1>
+  <div class="line"><span>{{ l.method }} · {{ version }}{% if config %} &nbsp; {{ l.config }} · {{ config }}{% endif %}</span><span>{{ generated }}</span></div>
+</header>
+<dl>
+  <div><dt>{{ evidence }}</dt><dd>{{ score }}</dd></div>
+  <div><dt>{{ l.coverage }}</dt><dd>{{ coverage }}</dd></div>
+  <div><dt>{{ l.review }}</dt><dd>{{ l.actual if actual else gate }}</dd></div>
+</dl>
+<section>
+  <h2>{{ l.ranges }}</h2>
+  {% if outcomes %}
+  <table aria-label="{{ l.ranges }}">
+    <thead><tr><th scope="col">{{ l.unit }}</th><th scope="col">P10</th><th scope="col">P50</th><th scope="col">P90</th></tr></thead>
+    <tbody>
+    {% for o in outcomes %}
+    <tr><th scope="row">{{ o.name }}<small>{{ o.unit }}</small>{% if o.provisional %}<small class="risk">{{ l.provisional }}</small>{% endif %}</th>
+      {% for q in o.range %}<td{% if loop.index == 2 %} class="median"{% endif %}>{{ q }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">{{ l.read }}</p>
+  {% else %}<p class="warning">{{ l.none }}</p>{% endif %}
+</section>
+{% if tasks or conflicts %}
+<section>
+  <h2>{{ l.tasks }}</h2>
+  {% for name, values in conflicts %}<p class="warning">{{ l.conflict }}: {{ name }} · {{ values }}</p>{% endfor %}
+  {% if tasks %}<ol>{% for action, why in tasks %}<li>{{ action }}{% if why %}<small>{{ why }}</small>{% endif %}</li>{% endfor %}</ol>{% endif %}
+</section>
+{% endif %}
+{% if risks %}
+<section>
+  <h2>{{ l.risks }}</h2>
+  <ul>{% for impact, status in risks %}<li>{{ impact }} <small>{{ status }}</small></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<section>
+  <h2>{{ l.scope }}</h2>
+  <p class="limits">{% if illustrative %}<strong>{{ l.illustrative }}</strong> {% endif %}{{ l.limits }}</p>
+  {% if source %}<p class="muted">{{ l.source }}: {{ source }}</p>{% endif %}
+</section>
+{% if imports %}
+<section class="imports" aria-labelledby="import-checks">
+  <h2 id="import-checks">{{ l.imports }}</h2>
+  <dl>
+    {% for name, count in imports.counts %}<div><dt>{{ name }}</dt><dd>{{ count }}</dd></div>{% endfor %}
+  </dl>
+  <p class="muted">{{ l.import_guide }}</p>
+  {% if imports.warnings or imports.extra_warnings %}
+  <h3>{{ l.checks }}</h3>
+  {% if imports.warnings %}
+  <ul>
+    {% for w in imports.warnings %}
+    <li>
+      <strong>{{ w.metric }}{% if w.location %} · {{ w.location }}{% endif %}</strong>
+      {% if w.excluded %}<span> · {{ l.excluded }}</span>{% endif %}
+      <div>{{ w.action }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if imports.extra_warnings %}<p class="omitted">{{ l.extra_warnings }}: {{ imports.extra_warnings }}</p>{% endif %}
+  {% endif %}
+  {% if imports.selected or imports.extra_selected %}
+  <h3>{{ l.samples }}</h3>
+  {% if imports.selected %}
+  <table aria-label="{{ l.samples }}">
+    <thead><tr><th scope="col">{{ l.metric }}</th><th scope="col">{{ l.period }}</th><th scope="col">{{ l.import_value }}</th><th scope="col">{{ l.import_unit }}</th></tr></thead>
+    <tbody>
+      {% for m in imports.selected %}
+      <tr><th scope="row">{{ m.metric }}{% if m.location %}<small>{{ m.location }}</small>{% endif %}</th>
+        <td>{{ m.period }}</td><td>{{ m.amount }}</td><td>{{ m.unit }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if imports.extra_selected %}<p class="omitted">{{ l.extra_selected }}: {{ imports.extra_selected }}</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% for o in outcomes %}
+<article>
+  <div class="line"><span>{{ l.basis }} &nbsp; / &nbsp; {{ loop.index }}</span><span>{{ l.private }}</span></div>
+  <h2>{{ o.name }}</h2>
+  <p>P50 &nbsp; <strong>{{ o.range[1] }}</strong> {{ o.unit }} &nbsp; · &nbsp; P10–P90 &nbsp; {{ o.range[0] }} – {{ o.range[2] }}</p>
+  {% if o.provisional %}<p class="warning">{{ l.provisional }}</p>{% elif o.check_link %}<p class="warning">{{ l.link }}</p>{% endif %}
+  <h3>{{ l.basis }}</h3>
+  {% if o.factors %}
+  <table aria-label="{{ o.name }} · {{ l.basis }}">
+    <thead><tr><th scope="col">{{ l.input }}</th><th scope="col">{{ l.value }}</th><th scope="col">σ</th><th scope="col">{{ l.share }}</th></tr></thead>
+    <tbody>{% for f in o.factors %}
+    <tr><th scope="row">{{ f.name }}<small>{{ f.basis }}</small></th><td class="median">{{ f.value }}</td><td>{{ f.sigma }}</td><td>{{ f.share }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="muted">{{ l.guide }}</p>
+  {% else %}<p>{{ l.unknown }}</p>{% endif %}
+  <h3>{{ l.sources }}</h3>
+  {% for s in o.sources %}
+    <figure><blockquote>{{ s.text }}</blockquote>
+      {% if s.file or s.page %}<figcaption>{{ s.file }}{% if s.page %} · {{ l.page }} {{ s.page }}{% endif %}</figcaption>{% endif %}
+    </figure>
+  {% else %}<p>{{ l.unknown }}</p>{% endfor %}
+</article>
+{% endfor %}
+<footer><span>IMPACT VISION &nbsp; / &nbsp; {{ company }}</span><span>{{ l.private }}</span></footer>
+</main>
+</body>
+</html>

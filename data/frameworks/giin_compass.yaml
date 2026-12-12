@@ -1,17 +1,22 @@
 # GIIN COMPASS — Methodology for Comparing and Assessing Impact
-# Standardizes cross-portfolio quantitative impact performance comparison across Scale, Pace, and Efficiency.
-as_of: "2026-12-05"
-last_verified: "2026-12-05"
+# Reference and local calculations are separate. The legacy API uses local calculations.
+as_of: "2026-12-12"
+last_verified: "2026-12-12"
 standard_id: GIIN_COMPASS
-version: "2024-2026"
-published_date: "2023-11-15"
+version: "2021-05"
+published_date: "2021-05-19"
 source: "Global Impact Investing Network (GIIN), COMPASS: The Methodology for Comparing and Assessing Impact"
-source_url: https://thegiin.org/publication/post/compass-the-methodology-for-comparing-and-assessing-impact/
+source_url: https://thegiin.org/publication/research/compass-the-methodology-for-comparing-and-assessing-impact/
+guide_url: https://s3.amazonaws.com/giin-web-assets/giin/assets/publication/research/compass-methodology-for-service-providers.pdf#page=21
 scope_note: >-
-  GIIN COMPASS establishes an industry-standard quantitative methodology for comparing impact performance
-  across deals and funds on three distinct analytical dimensions — Scale, Pace, and Efficiency — using
-  standardized IRIS+ indicators, baselines, SDG target horizons, and enterprise/investor attribution,
-  without collapsing incompatible outcomes into a single composite index.
+  Impact Vision uses local proxies, not official COMPASS calculations. The score measures
+  local checklist coverage, not conformance. The local measures are period change,
+  direction-adjusted units per year and attributed change per USD 1 million deployed.
+  Check the attribution share: omitted shares default to 100%, not evidence of contribution.
+reference_note: >-
+  GIIN's 2021 provider guide (PDF page 21) describes normalized annual outcomes,
+  their year-over-year percentage change and cumulative outcomes per USD 100,000
+  invested. A different denominator is not the only difference.
 dimensions:
   - id: boundary_and_iris_selection
     title: "1. Analytical Boundary, Stakeholder Segmentation & Standardized IRIS+ Indicators"
@@ -26,18 +31,18 @@ dimensions:
       - '\b(?:baseline|base year|pre[- ]investment|prior period|t0)\b'
       - '\b(?:target|2030|sdg\s*\d+|benchmark|threshold)\b'
   - id: scale
-    title: "3. Scale — Net Absolute Outcome Change"
-    summary: "Measure net absolute impact achieved over the period (Actual - Baseline) and total underserved stakeholder reach."
+    title: "3. Local scale proxy — change from baseline"
+    summary: "Actual minus baseline in natural units. A change is not necessarily caused by the investment."
     cues:
       - '\b(?:net change|net reduction|avoided|additional|increase from baseline|reach|beneficiar\w*|households|tco2e)\b'
   - id: pace
-    title: "4. Pace — Annualized Rate of Change vs. Target Trajectory"
+    title: "4. Local pace proxy — linear change vs. target trajectory"
     summary: "Compare annualized progress ((Actual - Baseline) / Years) against the required annual rate to meet the 2030/target threshold."
     cues:
       - '\b(?:annuali[sz]ed|year[- ]on[- ]year|yoy|cagr|pace|rate of change|trajectory|on track|run[- ]rate)\b'
   - id: efficiency
-    title: "5. Efficiency — Attributable Impact per Unit of Capital Deployed"
-    summary: "Compute attributable outcome change per $1M invested ((Net Change * Investor Share) / Capital Deployed), alongside enterprise contribution."
+    title: "5. Local efficiency proxy — attributed change per USD 1 million"
+    summary: "Direction-adjusted change times assumed investor share, divided by capital deployed in USD millions."
     cues:
       - '\b(?:per\s*\$?\s*1?\s*m(?:illion)?|per dollar|capital deployed|invested capital|cost[- ]effectiveness|impact per|attribution share|pro[- ]rata)\b'
   - id: comparability_guardrails

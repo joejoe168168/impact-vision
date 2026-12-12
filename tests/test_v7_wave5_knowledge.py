@@ -4,13 +4,56 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
 
-def test_bundled_knowledge_is_sourced_and_fresh_today() -> None:
+
+def test_bundled_knowledge_is_sourced_and_fresh_at_snapshot() -> None:
     from impact_vision.impact.knowledge import freshness_report
 
-    report = freshness_report(today=date(2026, 10, 6))
+    report = freshness_report(today=date(2026, 12, 12))
     assert report.ok, report.summary()
     assert report.rows_checked > 300 and report.illustrative > 0
+
+
+def test_living_wage_checks_every_benchmark_not_aliases() -> None:
+    from impact_vision.impact.knowledge import freshness_report, load_knowledge
+
+    data = load_knowledge("living_wage_benchmarks.yaml")
+    report = freshness_report(today=date(2026, 12, 12), names=["living_wage_benchmarks"])
+    assert report.ok, report.summary()
+    assert report.rows_checked == len(data["benchmarks"]) >= 65
+    assert report.illustrative == report.rows_checked
+
+
+@pytest.mark.parametrize("key", ["as_of", "last_verified"])
+def test_living_wage_row_metadata_beyond_fifth_row_cannot_be_future_dated(monkeypatch, key) -> None:
+    from impact_vision.impact import knowledge
+
+    data = {
+        "as_of": "2026-01-01", "last_verified": "2026-12-12",
+        "source": "test", "data_status": "illustrative",
+        "benchmarks": {**{f"place-{i}": 100 for i in range(5)}, "last": {key: date(2026, 12, 13)}},
+    }
+    monkeypatch.setattr(knowledge, "load_knowledge", lambda _: data)
+    report = knowledge.freshness_report(today=date(2026, 12, 12), names=["living_wage_benchmarks"])
+    assert not report.ok and report.rows_checked == 6 and report.verified == 5
+    assert f"last: future {key}" in report.summary()
+
+
+@pytest.mark.parametrize("key", ["as_of", "last_verified"])
+def test_future_provenance_is_invalid_but_future_effective_date_is_allowed(monkeypatch, key) -> None:
+    from impact_vision.impact import knowledge
+
+    data = {
+        "as_of": "2026-12-12", "last_verified": "2026-12-12", "source": "test",
+        "milestones": [{"event": "future obligation", "event_date": "2030-01-01"}],
+    }
+    monkeypatch.setattr(knowledge, "load_knowledge", lambda _: data)
+    today = date(2026, 12, 12)
+    assert knowledge.freshness_report(today=today, names=["watchlist"]).ok
+    data[key] = "2026-12-13"
+    report = knowledge.freshness_report(today=today, names=["watchlist"])
+    assert not report.ok and f"future {key}" in report.summary()
 
 
 def test_freshness_gate_flags_stale_and_unsourced_rows() -> None:

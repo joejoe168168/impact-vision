@@ -110,8 +110,11 @@ def assess_taxonomy_alignment(
         "opex": sum(a.opex_share_pct for a in eligible),
     }):
         findings.append(
-            "Eligible activities are together below the 10% materiality threshold of (EU) 2026/73: "
-            "they may be reported as non-material without an alignment assessment."
+            "The eligible activities supplied total less than 10% for each KPI. This is a screening flag, "
+            "not an exemption. For non-financial undertakings, check the optional non-material treatment "
+            "separately for each KPI against its full denominator, including all activities proposed for "
+            "omission. Report non-material amounts separately and check the OpEx conditions "
+            "((EU) 2026/73, Article 1(1))."
         )
 
     rev_elig = rev_align = cap_elig = cap_align = op_elig = op_align = 0.0

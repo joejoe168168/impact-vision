@@ -18,6 +18,7 @@ import csv
 import io
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -249,6 +250,21 @@ def _decision_rows(data: dict) -> list[list[Any]]:
 # Excel reads a CSV as the local code page unless it starts with a byte-order
 # mark, which turns Chinese claims into mojibake. Write CSV files with this.
 CSV_ENCODING = "utf-8-sig"
+# Keep tabs and line breaks; replace controls and code points not permitted in XML cells.
+_INVALID_CELL_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
+def _csv_cell(value: Any) -> Any:
+    """Quote expression-like text at the CSV boundary only. Do not stringify numbers."""
+    if not isinstance(value, str):
+        return value
+    text = _INVALID_CELL_TEXT.sub(" ", value)
+    # Check compatibility forms too, without changing the source spelling.
+    for ch in unicodedata.normalize("NFKC", text):
+        if ch.isspace() or unicodedata.category(ch) in {"Cc", "Cf"}:
+            continue
+        return "'" + text if ch in "=+-@" else text
+    return text
 
 
 def to_csv(data: dict) -> str:
@@ -256,7 +272,7 @@ def to_csv(data: dict) -> str:
     writer = csv.writer(buf)
     writer.writerow(CSV_HEADER)
     for row in csv_rows(data):
-        writer.writerow(["" if cell is None else cell for cell in row])
+        writer.writerow([_csv_cell(cell) for cell in row])
     return buf.getvalue()
 
 
@@ -287,37 +303,127 @@ METHODOLOGY = (
 
 def _table(ws, headers: list[str], rows: list[list[Any]], *, widths: dict[int, float] | None = None,
            formats: dict[int, str] | None = None, start_row: int = 1) -> None:
-    from openpyxl.styles import Alignment, Font, PatternFill
-    from openpyxl.utils import get_column_letter
+    import textwrap
 
-    header_font = Font(bold=True, color="FFFFFF")
-    header_fill = PatternFill(start_color="1F3A5F", end_color="1F3A5F", fill_type="solid")
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.page import PageMargins
+
+    def lines(text: str, width: float) -> int:
+        # Print engines do not reliably autofit wrapped rows. Allow for wide CJK
+        # characters, word breaks and explicit line breaks without altering text.
+        size = max(4, int(width - 2))
+        return sum(max(1, len(textwrap.wrap(
+            "".join("xx" if unicodedata.east_asian_width(c) in ("W", "F") else c for c in line),
+            width=size,
+        ))) for line in text.split("\n"))
+
+    navy, blue = "233B50", "336B87"
+    header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    header_fill = PatternFill("solid", fgColor=navy)
+    separator = Border(right=Side(style="thin", color="FFFFFF"))
+    body_font = Font(name="Calibri", size=10, color="203446")
+    label_font = Font(name="Calibri", size=10, bold=True, color=navy)
+    stripe = PatternFill("solid", fgColor="F1F6F9")
+    highlight = PatternFill("solid", fgColor="DCEBF2")
+    text_align = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    # Leave a gutter between a right-aligned number and the following free-text cell.
+    after_number = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
+    number_align = Alignment(horizontal="right", vertical="center", indent=1)
+    center = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+    sizes = {}
     for col, title in enumerate(headers, 1):
+        width = (widths or {}).get(col)
+        if width is None:
+            longest = max((len(str(row[col - 1] or "")) for row in rows[:500]), default=0)
+            width = min(max(12, len(title) + 4, longest + 2), 48)
+        sizes[col] = width
+        ws.column_dimensions[get_column_letter(col)].width = width
         cell = ws.cell(row=start_row, column=col, value=title)
         cell.font, cell.fill = header_font, header_fill
-        cell.alignment = Alignment(vertical="center")
+        cell.alignment = center
+        if col < len(headers):
+            cell.border = separator
+    header_lines = max(lines(title, sizes[col] - 3) for col, title in enumerate(headers, 1))
+    ws.row_dimensions[start_row].height = 14 * header_lines + 6
+
+    summary = ws.title == "Summary"
     for r, row in enumerate(rows, start_row + 1):
+        focus = (summary and row[0] in ("IC gate", "Expected impact (P50)")) or (
+            ws.title == "5 Dimensions" and row[0] == "Overall")
+        row_lines = 1
         for col, value in enumerate(row, 1):
+            if isinstance(value, str):
+                value = _INVALID_CELL_TEXT.sub(" ", value)
             cell = ws.cell(row=r, column=col, value=value)
-            if formats and col in formats and isinstance(value, (int, float)) and not isinstance(value, bool):
-                # A count is not a score: 12 claims must not read "12.0".
-                whole = isinstance(value, int) and "." in formats[col]
-                cell.number_format = "#,##0" if whole else formats[col]
-            if isinstance(value, str) and len(value) > 60:
-                cell.alignment = Alignment(wrap_text=True, vertical="top")
+            numeric = isinstance(value, (int, float)) and not isinstance(value, bool)
+            cell.font = label_font if col == 1 or focus else body_font
+            if focus:
+                cell.fill = highlight
+            elif (r - start_row) % 2 == 0:
+                cell.fill = stripe
+            cell.alignment = number_align if numeric else text_align
+            if isinstance(value, str):
+                # Document text is data, even if it resembles a spreadsheet formula or error.
+                cell.data_type = "s"
+                if formats and col - 1 in formats:
+                    cell.alignment = after_number
+                row_lines = max(row_lines, lines(value, sizes[col] - 2 * cell.alignment.indent))
+            if numeric and formats and col in formats:
+                fmt = formats[col]
+                if fmt == "#,##0.##" and float(value).is_integer():
+                    fmt = "#,##0"
+                if fmt == "#,##0.0" and 0 < abs(value) < 0.05:
+                    fmt = "0.0E+00"  # don't show a small, nonzero percentile as zero
+                if summary:
+                    if row[0] == "Claims extracted":
+                        fmt = "#,##0"
+                    elif row[0] == "Core metric coverage (%)":
+                        fmt = '0.0"%"'  # already in percentage points, not a fraction
+                    elif row[0] == "Expected impact (P50)":
+                        fmt = "#,##0.0"
+                cell.number_format = fmt
+            if summary and row[0] == "IC gate" and col == 2:
+                cell.alignment = center
+        ws.row_dimensions[r].height = min(409, 14 * row_lines + (6 if focus else 0))
+
     last_col = get_column_letter(len(headers))
+    ws.sheet_view.showGridLines = False
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    ws.page_margins = PageMargins(left=0.25, right=0.25, top=0.45, bottom=0.45, header=0.18, footer=0.18)
+    ws.print_options.horizontalCentered = True
+    ws.print_title_rows = f"1:{start_row}"
+    ws.print_area = f"A1:{last_col}{start_row + len(rows)}"
+    ws.oddHeader.left.text = "Impact Vision"
+    ws.oddHeader.right.text = "&A"
+    ws.oddFooter.left.text = "Internal screening only. Not independent assurance."
+    ws.oddFooter.right.text = "&P / &N"
+    for part in (ws.oddHeader.left, ws.oddHeader.right, ws.oddFooter.left, ws.oddFooter.right):
+        part.font, part.size, part.color = "Calibri,Regular", 9, blue
     ws.freeze_panes = ws.cell(row=start_row + 1, column=1)
     ws.auto_filter.ref = f"A{start_row}:{last_col}{start_row + max(len(rows), 1)}"
-    for col, title in enumerate(headers, 1):
-        longest = max([len(str(title))] + [len(str(row[col - 1] or "")) for row in rows[:500]])
-        width = (widths or {}).get(col) or min(max(10, longest + 2), 60)
-        ws.column_dimensions[get_column_letter(col)].width = width
+    if summary:
+        ws.sheet_properties.tabColor = navy
+        for r in (1, 2):
+            ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=len(headers))
+            lead = ws.cell(r, 1)
+            lead.font = Font(name="Calibri", size=14 if r == 1 else 10, bold=r == 1,
+                             color=navy if r == 1 else blue)
+            lead.alignment = text_align
+            width = sum(sizes.values()) * (0.65 if r == 1 else 1)
+            height = (19 if r == 1 else 14) * lines(str(lead.value), width) + 6
+            ws.row_dimensions[r].height = min(409, height)
+    elif ws.title == "Methodology":
+        ws.sheet_properties.tabColor = blue
 
 
 def build_workbook(data: dict):  # type: ignore[no-untyped-def]
     """Return an ``openpyxl.Workbook`` for *data* (raises ImportError without openpyxl)."""
     from openpyxl import Workbook
-    from openpyxl.styles import Font
 
     wb = Workbook()
     from impact_vision.impact.ai_provenance import ai_provenance_for_report, machine_marking, mark_xlsx
@@ -335,6 +441,10 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
     gw = data.get("greenwashing") or {}
     ga = data.get("gap_analysis") or {}
 
+    def percentile(value: Any) -> str:
+        number = float(value)
+        return f"{number:.1E}" if 0 < abs(number) < 0.05 else f"{number:,.1f}"
+
     ws = wb.active
     ws.title = "Summary"
     summary = [
@@ -348,7 +458,7 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
         ["Recommendation", (plan[0].get("action", "") if plan else "") or decision.get("recommendation", "")],
         *([["Expected impact (P50)", round(float(head["p50"]), 1)],
            ["Expected impact range (P10 – P90)",
-            f"{round(float(head['p10'])):,} – {round(float(head['p90'])):,} {head.get('unit', '')}"],
+            f"{percentile(head['p10'])} – {percentile(head['p90'])} {head.get('unit', '')}"],
            ["Expected impact unit", f"{head.get('unit', '')} · {_outcome_label(head)}"]] if head else []),
         *([["Evidence quality (0–100)", _num(eq.get("score"))]] if eq else []),
         ["5D overall (1–5)", _num(fd.get("overall_score"))],
@@ -363,10 +473,9 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
         ["Methodology config hash", _stamp(data)["config_hash"]],
         ["Export schema", SCHEMA_VERSION],
     ]
-    ws.append(["Impact assessment — " + str(company.get("name", ""))])
-    ws["A1"].font = Font(bold=True, size=14)
-    ws.append([])
-    _table(ws, ["Field", "Value"], summary, widths={1: 28, 2: 70}, start_row=3,
+    ws.append(["Impact assessment — " + _INVALID_CELL_TEXT.sub(" ", str(company.get("name", "")))])
+    ws.append(["Internal screening only. “Verified” reflects source wording, not independent assurance. See Methodology."])
+    _table(ws, ["Field", "Value"], summary, widths={1: 36, 2: 88}, start_row=3,
            formats={2: "0.0"})
 
     if fd:
@@ -380,7 +489,8 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
         rows.append(["Overall", _num(fd.get("overall_score")), None, None, fd.get("overall_grade", "")])
         _table(wb.create_sheet("5 Dimensions"),
                ["Dimension", "Score (1–5)", "Metrics reported", "Metrics available", "Notes"],
-               rows, widths={5: 70}, formats={2: "0.0"})
+               rows, widths={1: 19, 2: 16, 3: 20, 4: 20, 5: 67},
+               formats={2: "0.0", 3: "#,##0", 4: "#,##0"})
 
     alignments = [a for a in data.get("sdg_alignments", []) or [] if a.get("score", 0) > 0]
     if alignments:
@@ -390,7 +500,8 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
                 for a in alignments]
         _table(wb.create_sheet("SDG Alignment"),
                ["SDG", "Goal", "Score (0–100)", "Confidence", "Material", "Matched metrics",
-                "Matched targets"], rows, formats={3: "0.0"})
+                "Matched targets"], rows, widths={1: 9, 2: 34, 3: 16, 4: 15, 5: 13, 6: 28, 7: 26},
+               formats={3: "0.0"})
 
     if ga:
         rows = []
@@ -401,7 +512,7 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
             rows.append(["Missing", m["id"], m.get("name", ""), None, "", "—"])
         _table(wb.create_sheet("Gap Analysis"),
                ["Status", "IRIS+ ID", "Metric", "Value", "Unit", "As reported"], rows,
-               widths={3: 48}, formats={4: "#,##0.##"})
+               widths={1: 15, 2: 14, 3: 43, 4: 17, 5: 21, 6: 31}, formats={4: "#,##0.##"})
 
     claims = data.get("impact_claims", []) or []
     if claims:
@@ -411,7 +522,7 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
                 for c in claims]
         _table(wb.create_sheet("Claims"),
                ["Category", "Claim", "NESTA level", "Confidence", "Mapped metrics", "Extracted by"], rows,
-               widths={2: 80}, formats={3: "0", 4: "0.00"})
+               widths={1: 15, 2: 66, 3: 13, 4: 15, 5: 24, 6: 16}, formats={3: "0", 4: "0.00"})
 
     if outcomes:
         _table(wb.create_sheet("Expected impact"),
@@ -420,7 +531,8 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
                [[_outcome_label(o), o.get("unit", ""), _num(o.get("p10")), _num(o.get("p50")), _num(o.get("p90")),
                  _num(o.get("spread")), o.get("uncertainty", ""), o.get("evidence_level"),
                  "yes" if o.get("verified") else "no", o.get("source", "")] for o in outcomes],
-               widths={1: 26, 2: 30, 10: 80}, formats={3: "#,##0", 4: "#,##0", 5: "#,##0", 6: "0.0", 8: "0"})
+               widths={1: 19, 2: 20, 3: 15, 4: 15, 5: 15, 6: 11, 7: 15, 8: 14, 9: 12, 10: 36},
+               formats={3: "#,##0.0", 4: "#,##0.0", 5: "#,##0.0", 6: "0.0", 8: "0"})
         shares = {(_outcome_label(o), d.get("factor")): d.get("share") for o in outcomes
                   for d in (o.get("all_drivers") or o.get("drivers") or [])}
         _table(wb.create_sheet("Impact factors"),
@@ -428,7 +540,8 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
                [[_outcome_label(o), f.get("name", ""), _num(f.get("median")), _num(f.get("sigma")), f.get("why", ""),
                  _num(shares.get((_outcome_label(o), f.get("name"))))]
                 for o in outcomes for f in o.get("factors") or []],
-               widths={1: 26, 2: 26, 5: 50}, formats={3: "#,##0.##", 4: "0.00", 6: "0%"})
+               widths={1: 23, 2: 24, 3: 14, 4: 16, 5: 52, 6: 19},
+               formats={3: "#,##0.##", 4: "0.00", 6: "0.0%"})
     if plan:
         _table(wb.create_sheet("Evidence plan"), ["Step", "Evidence to collect", "Why it matters"],
                [[i, item.get("action", ""), item.get("why", "")] for i, item in enumerate(plan, 1)],
@@ -441,9 +554,11 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
                [[n.get("impact", ""), n.get("stakeholder", ""), n.get("severity"), n.get("likelihood"),
                  n.get("score"), n.get("band", ""), "yes" if n.get("controlled") else "no",
                  " | ".join(n.get("evidence") or []), n.get("pai") or n.get("dnsh") or ""] for n in negatives],
-               widths={1: 60, 2: 28, 8: 80}, formats={3: "0", 4: "0", 5: "0"})
+               widths={1: 30, 2: 19, 3: 12, 4: 13, 5: 10, 6: 14, 7: 13, 8: 32, 9: 21},
+               formats={3: "0", 4: "0", 5: "0"})
 
-    _table(wb.create_sheet("All figures"), CSV_HEADER, csv_rows(data), widths={3: 40, 4: 60},
+    _table(wb.create_sheet("All figures"), CSV_HEADER, csv_rows(data),
+           widths={1: 19, 2: 28, 3: 34, 4: 40, 5: 15, 6: 10, 7: 20},
            formats={5: "#,##0.##", 6: "0"})
     prov = _ai(data)
     # One table per sheet: a second table would move the frozen header and filter onto itself.
@@ -453,9 +568,15 @@ def build_workbook(data: dict):  # type: ignore[no-untyped-def]
         _table(wb.create_sheet("AI figures"), ["Figure", "Stage", "Method", "Estimated", "Model", "Note"],
                [[r.figure, r.stage, r.method, "yes" if r.estimated else "no", r.model, r.note]
                 for r in prov.records],
-               widths={1: 34, 6: 40})
+               widths={1: 34, 2: 16, 3: 18, 4: 15, 5: 18, 6: 42})
     _table(wb.create_sheet("Methodology"), ["Topic", "How it is calculated"],
-           [list(row) for row in methodology_rows()] + [["AI use", prov.disclosure]], widths={1: 18, 2: 100})
+           [list(row) for row in methodology_rows()] + [
+               ["AI use", prov.disclosure],
+               ["Interpretation", "P10, P50 and P90 are modelled percentiles, not measured outcomes. "
+                "Summary P50 and All figures round to tenths; see Expected impact for unrounded cells. "
+                "A verification signal records what the source says. Check the underlying evidence "
+                "before relying on any claim."],
+           ], widths={1: 27, 2: 102})
     return wb
 
 

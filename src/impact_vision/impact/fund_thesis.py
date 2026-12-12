@@ -10,8 +10,9 @@ Loading order (first match wins):
     3. `data/fund_thesis.yaml` in the working directory
     4. `data/fund_thesis.example.yaml` (shipped) — for documentation
 
-If nothing is loaded, an equal-weight default is returned and `is_default`
-will be True so the dashboard can warn the analyst.
+If no mandate was configured or found, an equal-weight default is returned
+with `is_default` set. A configured mandate must be readable and valid;
+never silently substitute the example for a broken file.
 """
 from __future__ import annotations
 
@@ -43,9 +44,15 @@ class ICGate(BaseModel):
 
 
 class AdverseThresholds(BaseModel):
-    scope1_intensity_max_tco2e_per_eur_m: float | None = None
-    worker_fatality_max_per_year: int | None = None
-    npl_ratio_max_pct: float | None = None
+    scope1_intensity_max_tco2e_per_eur_m: float | None = Field(
+        default=None, description="Reserved for manual review. Not automatically evaluated.",
+    )
+    worker_fatality_max_per_year: int | None = Field(
+        default=None, ge=0, strict=True, description="Inclusive maximum for a reported annual OI6525 count.",
+    )
+    npl_ratio_max_pct: float | None = Field(
+        default=None, description="Reserved for manual review. Not automatically evaluated.",
+    )
 
 
 class ReportingCadence(BaseModel):
@@ -99,6 +106,7 @@ class FundThesis(BaseModel):
 
 
 EXAMPLE_THESIS_FILE = "fund_thesis.example.yaml"
+_THESIS_SECTIONS = ("fund", "sdg_weights", "five_d_weights", "ic_gate", "adverse_thresholds", "reporting_cadence")
 EXAMPLE_THESIS_NOTE = (
     "These weights and thresholds come from the bundled example thesis, not from your fund. "
     "Pass --thesis <file> or create data/fund_thesis.yaml to assess against your own thesis."
@@ -106,13 +114,10 @@ EXAMPLE_THESIS_NOTE = (
 
 
 def _candidates(explicit: str | None) -> list[Path]:
-    out: list[Path] = []
-    if explicit:
-        out.append(Path(explicit))
-    env = os.environ.get("IMPACT_VISION_FUND_THESIS")
-    if env:
-        out.append(Path(env))
-    out.append(Path("data/fund_thesis.yaml"))
+    configured = explicit or os.environ.get("IMPACT_VISION_FUND_THESIS")
+    if configured:
+        return [Path(configured).expanduser()]
+    out = [Path("data/fund_thesis.yaml")]
     pkg_root = Path(__file__).parent.parent.parent.parent
     out.extend([
         pkg_root / "data" / "fund_thesis.yaml",
@@ -127,13 +132,21 @@ def load_fund_thesis(path: str | None = None) -> FundThesis:
     Returns a default (equal-weight) thesis with `is_default=True` if nothing
     is found.
     """
+    required = bool(path or os.environ.get("IMPACT_VISION_FUND_THESIS"))
     for candidate in _candidates(path):
         if not candidate.exists():
+            if required:
+                raise FileNotFoundError(f"Fund mandate not found: {candidate}")
             continue
         try:
-            raw = yaml.safe_load(candidate.read_text(encoding="utf-8")) or {}
-        except Exception:
-            continue
+            raw = yaml.safe_load(candidate.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, yaml.YAMLError) as exc:
+            raise ValueError(f"Cannot read fund mandate as YAML: {candidate}") from exc
+        if not isinstance(raw, dict) or not any(key in raw for key in _THESIS_SECTIONS):
+            raise ValueError(f"Fund mandate must be a nonempty YAML mapping: {candidate}")
+        for key in _THESIS_SECTIONS:
+            if raw.get(key) is not None and not isinstance(raw[key], dict):
+                raise ValueError(f"Fund mandate section {key!r} must be a YAML mapping: {candidate}")
         fund = raw.get("fund") or {}
         thesis = FundThesis(
             **fund,

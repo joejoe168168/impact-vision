@@ -51,6 +51,40 @@ def test_csv_has_numeric_columns(bundle):
     assert any(r["Section"] == "Greenwashing" and r["Numeric"] for r in rows)
 
 
+def test_spreadsheet_text_stays_inert_and_numbers_stay_numeric(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    formula = "=SUM(1,2)"
+    texts = [formula, "  +Community", "\t-Group", "\u200b\ufeff@Label", "\n＝筆記", "'Already literal"]
+    data = {
+        "company": {"name": "\x01" + formula},
+        "impact_claims": [{"text": text} for text in texts],
+        "gap_analysis": {"reported": [
+            {"id": "OI4112", "name": "+Community", "value": -12.5},
+            {"id": "PI4060", "name": "Count", "value": 0},
+        ]},
+    }
+    rows = list(csv.DictReader(io.StringIO(exports.to_csv(data))))
+    assert rows[0]["Value"] == "' " + formula
+    assert [r["Value"] for r in rows if r["Section"] == "Claim"] == [
+        *["'" + text for text in texts[:-1]], texts[-1],
+    ]
+    figures = {r["Metric"]: r for r in rows if r["Section"] == "Gap"}
+    assert figures["OI4112"]["Details"] == "'+Community"
+    assert figures["OI4112"]["Numeric"] == figures["OI4112"]["Value"] == "-12.5"
+    assert float(figures["PI4060"]["Numeric"]) == 0 and figures["PI4060"]["Value"] == "0"
+    # Only CSV adds apostrophes; raw data and XLSX keep literal strings.
+    assert data["company"]["name"] == "\x01" + formula
+    wb = openpyxl.load_workbook(exports.write_xlsx(data, tmp_path / "literal.xlsx"))
+    assert wb["Summary"]["A1"].value.endswith(" " + formula)
+    assert wb["Summary"]["B4"].value == " " + formula
+    assert [row[1].value for row in wb["Claims"].iter_rows(min_row=2)] == texts
+    assert not any(c.data_type == "f" for sheet in wb for row in sheet for c in row)
+    gap = wb["Gap Analysis"]
+    assert gap["C2"].value == "+Community" and gap["C2"].data_type == "s"
+    assert gap["D2"].value == -12.5 and gap["D2"].data_type == "n"
+    assert gap["D3"].value == 0 and gap["D3"].data_type == "n"
+
+
 def test_xlsx_is_formatted_and_numeric(bundle, tmp_path):
     openpyxl = pytest.importorskip("openpyxl")
     path = exports.write_xlsx(bundle.report_data, tmp_path / "r.xlsx")
@@ -108,7 +142,7 @@ def test_exports_carry_the_expected_impact_headline(bundle, tmp_path):
     wb = openpyxl.load_workbook(exports.write_xlsx(data, tmp_path / "r.xlsx"))
     assert {"Expected impact", "Impact factors", "Evidence plan", "Negative impacts"} <= set(wb.sheetnames)
     impact = wb["Expected impact"]
-    assert impact["D2"].value == pytest.approx(head["p50"]) and impact["D2"].number_format == "#,##0"
+    assert impact["D2"].value == pytest.approx(head["p50"]) and impact["D2"].number_format == "#,##0.0"
     assert impact["C2"].value < impact["D2"].value < impact["E2"].value
     summary = {r[0].value: r[1] for r in wb["Summary"].iter_rows(min_row=4)}
     assert summary["Expected impact (P50)"].value == pytest.approx(head["p50"], abs=0.1)

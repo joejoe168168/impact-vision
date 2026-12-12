@@ -1,5 +1,6 @@
 # Framework pack updates: GRI, SBTi, EU Taxonomy (R6 / R7).
-# Every row was read at the source on as_of. "verified: secondary" means the issuing
+# The file date is the baseline; later checks are dated on individual rows.
+# "verified: secondary" means the issuing
 # body's own page did not state the fact and a secondary source was used;
 # "verified: unverified" rows are watchlist items, not to be relied on.
 schema_version: 1
@@ -18,19 +19,25 @@ gri:
       published: "2025-06"
       effective_date: "2027-01-01"
       supersedes: ["305-1", "305-2", "305-3", "305-4", "305-5", "201-2"]
-      verified: secondary
+      verified: primary
+      last_verified: "2026-12-12"
       note: >-
-        Effective date and superseded disclosures from BDO; whether the trigger is reports
-        published or reporting periods starting on or after the date is not confirmed.
-      source_url: https://www.bdo.ch/en-gb/insights/gri-updates-2025-2027-transparency-and-impact-in-sustainability
+        Use the publication date of the report or other material, not the start of its
+        reporting period. GRI 102 applies to publications from 2027-01-01 (p. 2).
+      source_url: https://www.globalreporting.org/pdf.ashx?id=29514
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-for-climate-change-and-energy/
     - id: GRI 103
       title: "Energy 2025"
       published: "2025-06"
       effective_date: "2027-01-01"
       supersedes: ["GRI 302"]
-      verified: secondary
-      note: Effective date from BDO, as for GRI 102.
-      source_url: https://www.bdo.ch/en-gb/insights/gri-updates-2025-2027-transparency-and-impact-in-sustainability
+      verified: primary
+      last_verified: "2026-12-12"
+      note: >-
+        Use the publication date of the report or other material, not the start of its
+        reporting period. GRI 103 applies to publications from 2027-01-01.
+      source_url: https://www.globalreporting.org/publications/documents/english/gri-103-energy-2025/
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-for-climate-change-and-energy/
   sector_standards:
     source_url: https://www.globalreporting.org/standards/sector-program/
     verified: primary
@@ -84,18 +91,26 @@ eu_taxonomy:
       title: "Omnibus simplification of the Taxonomy Disclosures, Climate and Environmental Delegated Acts"
       oj_date: "2026-01-08"
       in_force: "2026-01-28"
-      applies_to: "2025 reporting periods, with an option to defer to the 2026 reporting period"
-      verified: secondary
-      note: EUR-Lex could not be opened; all values rest on KPMG's summary of the act.
-      source_url: https://kpmg.com/xx/en/our-insights/ifrg/2025/EU-taxonomy-amendments.html
+      applies_to: >-
+        Applies from 2026-01-01. For a financial year beginning in 2025, undertakings
+        may instead use the three delegated regulations as they stood on 2025-12-31.
+      verified: primary
+      last_verified: "2026-12-12"
+      note: >-
+        Article 4 distinguishes application from entry into force. Article 1(1) amends
+        Article 2 of (EU) 2021/2178 for non-financial undertakings.
+      source_url: https://eur-lex.europa.eu/eli/reg_del/2026/73/oj
       legal_text_url: https://eur-lex.europa.eu/eli/reg_del/2026/73/oj/eng
   simplification:
-    materiality_threshold_pct: 10.0   # activities together below this share of turnover / CapEx / OpEx
+    materiality_threshold_pct: 10.0   # strict, cumulative test for each KPI separately
     materiality_rule: >-
-      Non-financial companies may report activities that together make up less than 10% of
-      turnover, CapEx or OpEx as non-material, without an alignment assessment.
+      For each KPI separately, non-financial undertakings may omit eligibility and
+      alignment checks for activities whose combined amount is below 10% of that KPI's
+      denominator (turnover, CapEx or material OpEx). Report omitted amounts separately
+      as non-material. Exactly 10% does not qualify.
     opex_rule: >-
-      The OpEx template may be omitted when OpEx is not material to the business model;
-      total OpEx and the reason must be disclosed.
-    templates: "Non-financial templates fall from 78 to 28 data points; gas and nuclear templates are folded in."
-    dnsh: "Appendix C (pollution prevention; use and presence of chemicals) is simplified."
+      If OpEx is immaterial to the business model, a non-financial undertaking may omit
+      the OpEx eligibility and alignment assessment for all activities. It must disclose
+      the total OpEx KPI denominator and explain why OpEx is immaterial.
+    templates: "Non-financial undertakings report material fossil gas and nuclear activities using the same categories as other sectors."
+    dnsh: "The act revises the pollution prevention criteria for the use and presence of chemicals."

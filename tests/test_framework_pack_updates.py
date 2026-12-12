@@ -11,6 +11,23 @@ def test_every_row_has_a_source():
     assert rows and all(r["source_url"].startswith("https://") and r["verified"] for r in rows)
 
 
+def test_primary_sources_and_publication_trigger_agree_with_registry():
+    from impact_vision.impact.standards_registry import default_standards_registry
+
+    reg = default_standards_registry()
+    data = pu.load_updates()
+    for row in data["gri"]["topic_standards"]:
+        if row["id"] in {"GRI 102", "GRI 103"}:
+            assert row["verified"] == "primary" and "publication date" in row["note"]
+            assert row["source_url"] == reg.get(row["id"]).source_url
+            assert row["source_url"].startswith("https://www.globalreporting.org/")
+    act = data["eu_taxonomy"]["delegated_acts"][0]
+    assert act["verified"] == "primary" and "2026-01-01" in act["applies_to"]
+    assert "beginning in 2025" in act["applies_to"]
+    assert act["source_url"] == reg.get("EU Taxonomy").source_url
+    assert act["source_url"].startswith("https://eur-lex.europa.eu/")
+
+
 def test_gri_101_replaces_304_from_2026():
     assert pu.gri_successor("GRI 304", date(2025, 12, 31)) is None
     assert pu.gri_successor("GRI 304", date(2026, 1, 1))["id"] == "GRI 101"
@@ -53,7 +70,8 @@ def test_taxonomy_assessment_cites_the_simplification_act_and_flags_non_material
             kwargs[name] = "Solar PV generation"
     result = assess_taxonomy_alignment("Acme", [EconomicActivity(**kwargs)])
     assert any("2026/73" in r for r in result.references)
-    assert any("non-material" in f for f in result.findings)
+    flag = next(f for f in result.findings if "non-material" in f)
+    assert "separately for each KPI" in flag and "not an exemption" in flag
 
 
 # --------------------------------------------------------------------------- wiring (R6 / R7, second pass)
@@ -137,6 +155,7 @@ def test_framework_tool_exposes_eu_taxonomy_and_sbti():
     assert {"eu_taxonomy", "sbti"} <= {key for key, _, _ in FRAMEWORK_CATALOG}
     listing = _tool("eu_taxonomy", "list")
     assert not listing.is_error and "2026/73" in listing.output and "10%" in listing.output
+    assert "below 10%" in listing.output and "total OpEx KPI denominator" in listing.output
     activity = {"name": "Solar PV", "eligible": True, "substantial_contribution": True, "dnsh_pass": True,
                 "minimum_safeguards": True, "revenue_share_pct": 60, "capex_share_pct": 70, "opex_share_pct": 50}
     res = _tool("eu_taxonomy", "assess", description="SunCo", structured_inputs={"activities": [activity]})

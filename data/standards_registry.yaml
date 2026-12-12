@@ -350,7 +350,7 @@ standards:
   version: '2025'
   status: published
   effective_date: '2027-01-01'
-  source_url: https://www.bdo.ch/en-gb/insights/gri-updates-2025-2027-transparency-and-impact-in-sustainability
+  source_url: https://www.globalreporting.org/pdf.ashx?id=29514
   aliases:
   - GRI 102
   - GRI Climate Change 2025
@@ -358,25 +358,25 @@ standards:
   - climate
   - GHG emissions
   - transition plans
-  notes: Published 2025-06; replaces disclosures 305-1 to 305-5 and 201-2 from 2027-01-01. Effective date from
-    a secondary source (BDO); whether the trigger is reports published or periods starting on or after that
-    date is not confirmed.
-  as_of: '2026-11-10'
-  last_verified: '2026-11-10'
+  notes: Published 2025-06. Replaces disclosures 305-1 to 305-5 and 201-2 for reports and other
+    materials published from 2027-01-01. Use the publication date, not the period start (p. 2).
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: GRI_103
   name: 'GRI 103: Energy 2025'
   version: '2025'
   status: published
   effective_date: '2027-01-01'
-  source_url: https://www.bdo.ch/en-gb/insights/gri-updates-2025-2027-transparency-and-impact-in-sustainability
+  source_url: https://www.globalreporting.org/publications/documents/english/gri-103-energy-2025/
   aliases:
   - GRI 103
   - GRI Energy 2025
   scope:
   - energy
-  notes: Published 2025-06; replaces GRI 302 Energy 2016 from 2027-01-01 (secondary source, as for GRI 102).
-  as_of: '2026-11-10'
-  last_verified: '2026-11-10'
+  notes: Published 2025-06. Replaces GRI 302 Energy 2016 for reports and other materials
+    published from 2027-01-01. Use the publication date, not the period start.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: SBTI_CNZS
   name: SBTi Corporate Net-Zero Standard
   version: V1.3.1
@@ -411,7 +411,7 @@ standards:
   name: EU Taxonomy Regulation (EU) 2020/852 with the Disclosures, Climate and Environmental Delegated Acts
   version: (EU) 2026/73
   effective_date: '2026-01-28'
-  source_url: https://kpmg.com/xx/en/our-insights/ifrg/2025/EU-taxonomy-amendments.html
+  source_url: https://eur-lex.europa.eu/eli/reg_del/2026/73/oj
   requirements_url: https://eur-lex.europa.eu/eli/reg_del/2026/73/oj/eng
   aliases:
   - EU Taxonomy
@@ -421,11 +421,12 @@ standards:
   - taxonomy alignment
   - turnover CapEx OpEx KPIs
   - DNSH
-  notes: Omnibus simplification act, in force 2026-01-28, for 2025 reporting periods with an option to defer to
-    2026. Activities together below 10% of turnover, CapEx or OpEx may be reported as non-material. Values rest
-    on KPMG's summary (EUR-Lex could not be opened). frameworks/eu_taxonomy.py; framework_assess eu_taxonomy.
-  as_of: '2026-11-10'
-  last_verified: '2026-11-10'
+  notes: Article 4 sets application from 2026-01-01 and entry into force on 2026-01-28.
+    For financial years starting in 2025, the rules as of 2025-12-31 remain an option.
+    Article 1(1) provides a separate cumulative below-10% test for each non-financial
+    undertaking KPI. See the distinct OpEx conditions in data/frameworks/updates.yaml.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: SFDR
   name: Sustainable Finance Disclosure Regulation Principal Adverse Impact Indicators
   version: 2022-RTS
@@ -579,8 +580,8 @@ standards:
 - standard_id: IMPACT_FRONTIERS_IPRN
   name: Impact Frontiers — Impact Performance Reporting Norms
   version: '1.0'
-  effective_date: '2024-04-16'
-  source_url: https://impactfrontiers.org/norms/impact-performance-reporting-norms/
+  source_url: https://impactfrontiers.org/work/impact-performance-reporting
+  requirements_url: https://impactreporting.org/what-to-report/
   aliases:
   - IPRN
   - Impact Performance Reporting Norms
@@ -589,9 +590,10 @@ standards:
   - private-market LP impact reporting
   - expected vs actual performance
   - investor contribution
-  notes: Five-pillar voluntary norms for GP-to-LP impact performance reports in private markets.
-  as_of: '2026-12-05'
-  last_verified: '2026-12-05'
+  notes: Voluntary V1 published 2024-04-12. Six content sections including optional independent review.
+    The five local screening groups are not a conformance test. The 2027 consultation draft is not applied.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: HKFRS_S2
   name: HKFRS S2 Climate-related Disclosures
   version: '2024'
@@ -815,8 +817,9 @@ standards:
   last_verified: '2026-12-05'
 - standard_id: GIIN_COMPASS
   name: 'GIIN COMPASS: The Methodology for Comparing and Assessing Impact'
-  version: '2024-2026'
-  source_url: https://thegiin.org/publication/post/compass-the-methodology-for-comparing-and-assessing-impact/
+  version: '2021-05'
+  source_url: https://thegiin.org/publication/research/compass-the-methodology-for-comparing-and-assessing-impact/
+  requirements_url: https://s3.amazonaws.com/giin-web-assets/giin/assets/publication/research/compass-methodology-for-service-providers.pdf#page=21
   aliases:
   - GIIN COMPASS
   - Scale Pace Efficiency
@@ -824,10 +827,10 @@ standards:
   - impact performance comparison
   - scale pace efficiency
   - capital efficiency
-  notes: Standardizes quantitative cross-portfolio impact performance comparison across Scale, Pace, and Efficiency
-    without collapsing incompatible outcome units into a composite score. Implemented in frameworks/giin_compass.py.
-  as_of: '2026-12-05'
-  last_verified: '2026-12-05'
+  notes: Published 2021-05-19. The local indicator screen uses period changes and attributed change per USD 1 million,
+    not the official normalized-outcome methodology or cumulative efficiency per USD 100,000.
+  as_of: '2026-12-12'
+  last_verified: '2026-12-12'
 - standard_id: UNFCCC_PACM
   name: Paris Agreement Crediting Mechanism (Article 6.4ERs) & ICVCM Core Carbon Principles
   version: '2026-12'

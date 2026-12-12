@@ -69,10 +69,13 @@ a:hover{text-decoration:underline}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* ---------- shell ---------- */
-.app{display:grid;grid-template-columns:264px 1fr;height:100vh;overflow:hidden}
-.app.rail-hidden{grid-template-columns:0 1fr}
-.app.panel-open{grid-template-columns:264px 1fr 320px}
-.app.rail-hidden.panel-open{grid-template-columns:0 1fr 320px}
+.app{display:grid;grid-template-columns:264px minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+/* A hidden rail leaves the grid entirely. The first track now belongs to the chat. */
+.app.rail-hidden{grid-template-columns:minmax(0,1fr)}
+.app.panel-open{grid-template-columns:264px minmax(0,1fr) 320px}
+.app.rail-hidden.panel-open{grid-template-columns:minmax(0,1fr) 320px}
+.drawer-close,#drawerShade{display:none}
+button:disabled{opacity:.55;cursor:not-allowed}
 
 /* ---------- left rail ---------- */
 .rail{background:var(--rail);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
@@ -109,7 +112,7 @@ a:hover{text-decoration:underline}
 .rail-foot button:hover{background:var(--bg-elev);color:var(--text)}
 
 /* ---------- main ---------- */
-.main{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--bg)}
+.main{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--bg);container-type:inline-size}
 .topbar{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;
   border-bottom:1px solid var(--border-soft);background:var(--bg)}
 .icon-btn{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:var(--text-dim);flex:none}
@@ -120,6 +123,13 @@ a:hover{text-decoration:underline}
   background:var(--bg-sunken);color:var(--text-dim);border:1px solid var(--border-soft);white-space:nowrap}
 .pill.live{color:var(--accent);border-color:var(--accent)}
 .pill b{font-weight:600;color:var(--text)}
+#modelPill{min-width:0;overflow:hidden}
+#modelPill b{overflow:hidden;text-overflow:ellipsis}
+@container (max-width:540px){
+  #modelPill,#modePill{display:none}
+  .topbar{gap:6px;padding:0 8px}
+  .icon-btn{width:40px;height:40px}
+}
 .dot{width:6px;height:6px;border-radius:99px;background:var(--text-faint)}
 .dot.ok{background:var(--accent)}
 .dot.bad{background:var(--danger)}
@@ -254,7 +264,7 @@ a:hover{text-decoration:underline}
 .app.panel-open .panel{display:flex}
 .panel-head{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;
   border-bottom:1px solid var(--border);font-size:13.5px;font-weight:600}
-.panel-tabs{display:flex;gap:2px;padding:8px 10px 0}
+.panel-tabs{display:flex;flex-wrap:wrap;gap:2px;padding:8px 10px 0}
 .panel-tabs button{padding:5px 11px;border-radius:7px;font-size:12.5px;color:var(--text-dim)}
 .panel-tabs button.on{background:var(--bg-elev);color:var(--text);font-weight:500}
 .panel-body{flex:1;overflow-y:auto;padding:10px}
@@ -300,17 +310,17 @@ a:hover{text-decoration:underline}
 .rep{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer}
 .rep:hover{background:var(--bg-elev)}
 .rep .gate{margin:0;font-size:10.5px;padding:0 7px}
-.viewer{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;flex-direction:column}
+.viewer{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;flex-direction:column;overflow:auto}
 .viewer.show{display:flex}
 .viewer [hidden]{display:none!important}
 .viewer-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg-elev)}
-.viewer-bar h3{margin:0 auto 0 0;font-size:15px;font-weight:600}
+.viewer-bar h3{margin:0 auto 0 0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .viewer-bar label{font-size:12.5px;color:var(--text-dim);display:flex;gap:6px;align-items:center}
 .viewer-bar select{padding:5px 8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);font-size:13px}
 .sharebox{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--accent-soft);font-size:13px}
 .sharebox.show{display:flex}
 .sharebox input{flex:1;min-width:220px;padding:6px 9px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-elev);font-family:var(--mono);font-size:12px}
-.viewer iframe{flex:1;border:0;width:100%;background:var(--bg)}
+.viewer iframe{flex:1;min-height:200px;border:0;width:100%;background:var(--bg)}
 @media (max-width:700px){.rstats{grid-template-columns:repeat(2,1fr)}}
 
 /* ---------- modals ---------- */
@@ -372,12 +382,17 @@ a:hover{text-decoration:underline}
   pointer-events:none;box-shadow:var(--shadow)}
 .toast.show{opacity:1;transform:translateX(-50%)}
 
+@container (max-width:540px){
+  .composer-wrap,.thread,.welcome{padding-inline:12px}
+}
 @media(max-width:900px){
-  .app,.app.panel-open{grid-template-columns:1fr}
-  .rail{position:fixed;inset:0 auto 0 0;width:264px;z-index:60;box-shadow:var(--shadow)}
+  .app,.app.panel-open,.app.rail-hidden,.app.rail-hidden.panel-open{grid-template-columns:minmax(0,1fr)}
+  .rail{position:fixed;inset:0 auto 0 0;width:min(264px,100%);z-index:60;box-shadow:var(--shadow)}
   .app.rail-hidden .rail{display:none}
   .app:not(.rail-hidden) .rail{display:flex}
-  .panel{position:fixed;inset:0 0 0 auto;width:300px;z-index:60}
+  .panel{position:fixed;inset:0 0 0 auto;width:min(320px,100%);z-index:60}
+  .drawer-close{display:block;margin-left:auto;min-height:40px;padding:6px 10px;color:var(--accent)}
+  #drawerShade:not([hidden]){display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35)}
   .thread,.composer{max-width:100%}
 }
 """
@@ -394,7 +409,7 @@ const S = {
   ws: null, sessionId: null, sessions: [], commands: [], provider: null,
   busy: false, streamEl: null, streamBuf: '', pendingTools: [],
   attachments: [], artifacts: [], tasks: [], reports: [], filter: '', tab: 'artifacts',
-  analyzeNext: false, viewing: null,
+  analyzeNext: false, viewing: null, viewerTrigger: null, previewVersion: 0, share: null,
   slashIdx: 0, slashItems: [], reconnectDelay: 500, bootstrap: null, modalQueue: [],
 };
 
@@ -935,12 +950,12 @@ function renderSessions() {
 }
 
 function openSession(id) {
+  if (compact.matches) setDrawers(false, false);
   if (id === S.sessionId) return;
   thread().innerHTML = '';
   S.streamEl = null; S.streamBuf = ''; S.pendingTools = []; S.artifacts = []; S.tasks = [];
   connect(id);
   renderSessions();
-  if (window.innerWidth <= 900) $('#app').classList.add('rail-hidden');
 }
 
 async function newChat() {
@@ -1056,8 +1071,10 @@ const DECK_EXT = /\.(pdf|md|markdown|txt|docx|pptx|csv|xlsx)$/i;
 const GATE_TONE = (g) => /PASS|READY/.test(g) ? 'ok' : /FAIL/.test(g) ? 'bad' : 'warn';
 const FILE_LABEL = [['_impact_report.html', 'Report HTML'], ['_ic_onepager.html', 'IC one-pager'],
   ['_ic_memo.html', 'IC memo'], ['_ic_memo.docx', 'IC memo .docx'],
+  ['_technical_report.html', 'Technical report (internal)'],
   ['_dd_report.html', 'DD report'], ['_dd_questionnaire.docx', 'DD questions .docx'], ['_data.xlsx', 'Data .xlsx'],
-  ['_data.csv', 'Data .csv'], ['_summary.json', 'Summary .json']];
+  ['_data.csv', 'Data .csv'], ['_evidence_requests.csv', 'Evidence requests · internal CSV'],
+  ['_summary.json', 'Summary .json']];
 
 function pickDeck() { S.analyzeNext = true; $('#fileInput').click(); }
 
@@ -1209,55 +1226,64 @@ function viewerUrl() {
 }
 
 function openEngagements() {
-  S.viewing = {engagements: true};
-  $('#viewerTitle').textContent = 'Engagements';
-  $$('.report-only').forEach((el) => { el.hidden = true; });
-  $('#shareBox').classList.remove('show');
-  $('#viewer').classList.add('show');
-  renderViewer();
-  $('#vClose').focus();
+  openViewer({engagements: true, company: 'Engagements'});
 }
 
 function openLpReport() {
-  S.viewing = {lp: true};
-  $('#viewerTitle').textContent = 'LP impact report';
-  $$('.report-only').forEach((el) => { el.hidden = true; });
-  $('#shareBox').classList.remove('show');
-  $('#viewer').classList.add('show');
-  renderViewer();
-  $('#vClose').focus();
+  openViewer({lp: true, company: 'LP impact report'});
 }
 
 function openPortfolio() {
-  S.viewing = {portfolio: true};
-  $('#viewerTitle').textContent = 'Portfolio home';
-  $$('.report-only').forEach((el) => { el.hidden = true; });
-  $('#shareBox').classList.remove('show');
-  $('#viewer').classList.add('show');
-  renderViewer();
-  $('#vClose').focus();
+  openViewer({portfolio: true, company: 'Portfolio home'});
 }
 
 async function renderViewer() {
-  const rep = S.viewing; if (!rep) return;
+  if (!S.viewing) return;
+  const version = ++S.previewVersion;
   const frame = $('#viewerFrame');
+  const actions = $$('#vPrint,#vSign,#vOpen,#vDownload');
+  actions.forEach((el) => { el.disabled = true; });
+  frame.srcdoc = '<p style="font:15px system-ui;margin:2rem">Loading report…</p>';
   try {
-    frame.srcdoc = await (await authed(viewerUrl())).text();
-  } catch (e) { frame.srcdoc = '<p style="font:15px system-ui;margin:2rem">Could not load the report: ' + esc(e.message) + '</p>'; }
+    const html = await (await authed(viewerUrl())).text();
+    if (version !== S.previewVersion) return;
+    // A fresh frame prevents an old document's late load from enabling Print or Sign off.
+    const next = frame.cloneNode(false);
+    next.onload = () => {
+      if (version === S.previewVersion) actions.forEach((el) => { el.disabled = false; });
+    };
+    next.srcdoc = html;
+    frame.replaceWith(next);
+  } catch (e) {
+    if (version === S.previewVersion) {
+      frame.srcdoc = '<p style="font:15px system-ui;margin:2rem">Could not load the report: ' + esc(e.message) + '</p>';
+    }
+  }
 }
 
 function openViewer(rep, share) {
+  if (!S.viewing) S.viewerTrigger = document.activeElement;
   S.viewing = rep;
-  $$('.report-only').forEach((el) => { el.hidden = false; });
+  $('#app').inert = true;
+  $$('.report-only').forEach((el) => { el.hidden = !rep.id; });
   $('#viewerTitle').textContent = (rep.summary && rep.summary.company) || rep.company;
-  $('#shareBox').classList.remove('show');
+  clearShare();
   $('#viewer').classList.add('show');
   renderViewer();
   if (share) createShare();
   $('#vClose').focus();
 }
 
-function closeViewer() { $('#viewer').classList.remove('show'); S.viewing = null; $('#viewerFrame').srcdoc = ''; }
+function closeViewer() {
+  ++S.previewVersion;
+  clearShare();
+  $('#viewer').classList.remove('show');
+  S.viewing = null;
+  $('#viewerFrame').srcdoc = '';
+  $('#app').inert = false;
+  if (S.viewerTrigger) S.viewerTrigger.focus();
+  S.viewerTrigger = null;
+}
 
 async function openViewerTab() {
   try {
@@ -1267,11 +1293,10 @@ async function openViewerTab() {
 }
 
 async function createShare() {
-  const rep = S.viewing; if (!rep) return;
+  if (!S.viewing || !S.viewing.id) return;
   let audience = $('#vAudience').value;
   if (audience === 'full' || audience === 'ic') audience = 'lp';   /* never share internal views by default */
   $('#shareAudience').value = audience;
-  $('#shareBox').classList.add('show');
   await refreshShare();
 }
 
@@ -1341,23 +1366,51 @@ async function submitSignOff() {
   } catch (e) { toast('Sign-off failed: ' + e.message); }
 }
 
-async function refreshShare() {
-  const rep = S.viewing; if (!rep) return;
-  try {
-    const out = await api('/reports/' + rep.id + '/share', {method: 'POST', body: JSON.stringify({
-      audience: $('#shareAudience').value, lang: $('#vLang').value, days: Number($('#shareDays').value),
-      reuse: true})});   /* one live link per edition + language + validity, not a new one per click */
-    $('#shareUrl').value = location.origin + out.path;
-    $('#shareExp').textContent = (out.reused ? 'Existing link · ' : '') + 'Read-only · expires ' +
-      new Date(out.expires_at * 1000).toLocaleDateString();
-    await loadActiveShares(rep.id);
-  } catch (e) { toast('Share failed: ' + e.message); }
+function clearShare() {
+  S.share = null;
+  $('#shareBox').classList.remove('show');
+  $('#shareUrl').value = '';
+  $('#shareCopy').disabled = true;
+  $('#shareExp').textContent = '';
+  $('#shareList').replaceChildren();
 }
 
-async function loadActiveShares(reportId) {
+// Coalesce identical in-flight requests. Only the latest selection may update the controls.
+const pendingShares = new Map();
+async function refreshShare() {
+  const rep = S.viewing; if (!rep || !rep.id) return;
+  clearShare();
+  $('#shareBox').classList.add('show');
+  $('#shareExp').textContent = 'Preparing link…';
+  const request = {reportId: rep.id};
+  S.share = request;
+  const body = JSON.stringify({audience: $('#shareAudience').value, lang: $('#vLang').value,
+                               days: Number($('#shareDays').value), reuse: true});
+  const key = rep.id + ':' + body;
+  try {
+    if (!pendingShares.has(key)) {
+      pendingShares.set(key, api('/reports/' + rep.id + '/share', {method: 'POST', body})
+        .finally(() => pendingShares.delete(key)));
+    }
+    const out = await pendingShares.get(key);
+    if (request !== S.share) return;
+    request.jti = out.jti;
+    $('#shareUrl').value = location.origin + out.path;
+    $('#shareCopy').disabled = false;
+    $('#shareExp').textContent = (out.reused ? 'Existing link · ' : '') + 'Read-only · expires ' +
+      new Date(out.expires_at * 1000).toLocaleDateString();
+    await loadActiveShares(request);
+  } catch (e) {
+    if (request === S.share) $('#shareExp').textContent = 'Share failed: ' + e.message;
+  }
+}
+
+async function loadActiveShares(request) {
+  const reportId = request.reportId;
   const box = $('#shareList'); if (!box) return;
   try {
     const res = await api('/reports/' + reportId + '/shares');
+    if (request !== S.share) return;
     const live = (res.shares || []).filter((s) => s.status === 'live');
     if (!live.length) { box.innerHTML = ''; return; }
     box.innerHTML = live.map((s) =>
@@ -1368,14 +1421,29 @@ async function loadActiveShares(reportId) {
     ).join(' ');
     box.querySelectorAll('[data-revoke]').forEach((btn) => {
       btn.onclick = async () => {
+        if (request !== S.share) return;
+        btn.disabled = true;
+        const current = btn.dataset.revoke === request.jti;
+        if (current) {
+          $('#shareCopy').disabled = true;
+          $('#shareUrl').value = '';
+          $('#shareExp').textContent = 'Revoking link…';
+        }
         try {
           await api('/reports/' + reportId + '/shares/' + encodeURIComponent(btn.dataset.revoke), {method: 'DELETE'});
+          if (request !== S.share) return;
+          if (current) $('#shareExp').textContent = 'Link revoked';
           toast('Share link revoked');
-          loadActiveShares(reportId);
-        } catch (e) { toast('Revoke failed: ' + e.message); }
+          loadActiveShares(request);
+        } catch (e) {
+          if (request !== S.share) return;
+          btn.disabled = false;
+          if (current) $('#shareExp').textContent = 'Could not confirm revocation';
+          toast('Revoke failed: ' + e.message);
+        }
       };
     });
-  } catch (e) { box.innerHTML = ''; }
+  } catch (e) { if (request === S.share) box.textContent = 'Could not load active links'; }
 }
 
 /* ---------------------------------------------------------------------
@@ -1845,9 +1913,30 @@ function applyTheme() {
 /* ---------------------------------------------------------------------
    Boot
    ------------------------------------------------------------------- */
+const compact = matchMedia('(max-width: 900px)');
+function setDrawers(rail, panel) {
+  const app = $('#app');
+  app.classList.toggle('rail-hidden', !rail);
+  app.classList.toggle('panel-open', panel);
+  $('#toggleRail').setAttribute('aria-expanded', String(rail));
+  $('#togglePanel').setAttribute('aria-expanded', String(panel));
+  $('#togglePanel').classList.toggle('on', panel);
+  const overlay = compact.matches && (rail || panel);
+  $('#drawerShade').hidden = !overlay;
+  $('.main').inert = overlay;
+  if (overlay) $(rail ? '#closeRail' : '#closePanel').focus();
+}
+
+function closeDrawer() {
+  const toggle = $('#app').classList.contains('panel-open') ? '#togglePanel' : '#toggleRail';
+  setDrawers(false, false);
+  $(toggle).focus();
+}
+
 async function boot() {
   applyTheme();
-  if (window.innerWidth <= 900) $('#app').classList.add('rail-hidden');
+  setDrawers(!compact.matches, false);
+  compact.addEventListener('change', () => setDrawers(!compact.matches, false));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
   const ta = $('#input');
@@ -1868,11 +1957,12 @@ async function boot() {
 
   $('#send').onclick = send;
   $('#newChat').onclick = newChat;
-  $('#toggleRail').onclick = () => $('#app').classList.toggle('rail-hidden');
+  const classes = $('#app').classList;
+  $('#closeRail').onclick = $('#closePanel').onclick = $('#drawerShade').onclick = closeDrawer;
+  $('#toggleRail').onclick = () => setDrawers(classes.contains('rail-hidden'), !compact.matches && classes.contains('panel-open'));
   $('#togglePanel').onclick = () => {
-    $('#app').classList.toggle('panel-open');
-    $('#togglePanel').classList.toggle('on', $('#app').classList.contains('panel-open'));
-    loadArtifacts();
+    setDrawers(!compact.matches && !classes.contains('rail-hidden'), !classes.contains('panel-open'));
+    if (classes.contains('panel-open')) loadArtifacts();
   };
   $('#openSettings').onclick = openSettings;
   $('#settingsClose').onclick = () => $('#settingsOverlay').classList.remove('show');
@@ -1884,7 +1974,7 @@ async function boot() {
     if (S.analyzeNext) analyzeFiles(e.target.files); else uploadFiles(e.target.files);
     S.analyzeNext = false; e.target.value = '';
   };
-  $('#vAudience').onchange = renderViewer;
+  $('#vAudience').onchange = () => { clearShare(); renderViewer(); };
   $('#vLang').onchange = () => { renderViewer(); if ($('#shareBox').classList.contains('show')) refreshShare(); };
   $('#vTheme').onchange = renderViewer;
   $('#vClose').onclick = closeViewer; $('#vOpen').onclick = openViewerTab;
@@ -1895,6 +1985,7 @@ async function boot() {
   $('#soSubmit').onclick = submitSignOff;
   $('#shareAudience').onchange = refreshShare; $('#shareDays').onchange = refreshShare;
   $('#shareCopy').onclick = async () => {
+    if (!S.share || !$('#shareUrl').value || $('#shareCopy').disabled) return;
     try { await navigator.clipboard.writeText($('#shareUrl').value); toast('Link copied'); }
     catch (e) { $('#shareUrl').select(); toast('Press Ctrl+C to copy'); }
   };
@@ -1920,13 +2011,18 @@ async function boot() {
   box.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files) uploadFiles(e.dataTransfer.files); });
 
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#railSearch').focus(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !S.viewing && !$('.overlay.show')) {
+      e.preventDefault();
+      setDrawers(true, !compact.matches && classes.contains('panel-open'));
+      $('#railSearch').focus();
+    }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newChat(); }
     if (e.key === 'Escape') {
       if ($('#signOffOverlay').classList.contains('show')) { $('#signOffOverlay').classList.remove('show'); return; }
       if ($('#viewer').classList.contains('show')) { closeViewer(); return; }
       if ($('#companyOverlay').classList.contains('show')) { $('#companyOverlay').classList.remove('show'); return; }
       if ($('#settingsOverlay').classList.contains('show')) $('#settingsOverlay').classList.remove('show');
+      else if (!$('#drawerShade').hidden && !$('.overlay.show')) closeDrawer();
       else if (S.busy) S.ws && S.ws.send(JSON.stringify({type: 'cancel'}));
     }
   });
@@ -1976,12 +2072,13 @@ _HTML = r"""<!DOCTYPE html>
 <div class="app" id="app">
 
   <!-- ============ left rail ============ -->
-  <aside class="rail">
+  <aside class="rail" id="chatRail" aria-label="Conversations">
     <div class="rail-head">
       <div class="brand">
         <span class="brand-mark">IV</span>
         <span class="brand-name">Impact Vision</span>
         <span class="brand-ver" id="version"></span>
+        <button type="button" class="drawer-close" id="closeRail" aria-label="Close sidebar">Close</button>
       </div>
       <button class="btn-new" id="newChat" title="New chat (Ctrl/⌘+Shift+O)">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
@@ -2008,14 +2105,14 @@ _HTML = r"""<!DOCTYPE html>
   <!-- ============ main column ============ -->
   <div class="main">
     <div class="topbar">
-      <button class="icon-btn" id="toggleRail" title="Toggle sidebar">
+      <button class="icon-btn" id="toggleRail" title="Toggle sidebar" aria-controls="chatRail">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg>
       </button>
       <span class="chat-title" id="chatTitle">New chat</span>
       <span class="pill" id="modelPill"><b>—</b></span>
       <span class="pill" id="modePill">Default</span>
       <span class="pill"><span class="dot" id="connDot"></span><span id="connLabel">connecting…</span></span>
-      <button class="icon-btn" id="togglePanel" title="Artifacts &amp; tasks">
+      <button class="icon-btn" id="togglePanel" title="Workspace: reports, companies, artifacts &amp; tasks" aria-controls="workspacePanel">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M10 3v10"/></svg>
       </button>
     </div>
@@ -2043,8 +2140,8 @@ _HTML = r"""<!DOCTYPE html>
   </div>
 
   <!-- ============ right panel ============ -->
-  <aside class="panel">
-    <div class="panel-head">Workspace</div>
+  <aside class="panel" id="workspacePanel" aria-label="Workspace">
+    <div class="panel-head">Workspace<button type="button" class="drawer-close" id="closePanel" aria-label="Close workspace">Close</button></div>
     <div class="panel-tabs">
       <button data-tab="reports">Reports</button>
       <button data-tab="companies">Companies</button>
@@ -2054,6 +2151,8 @@ _HTML = r"""<!DOCTYPE html>
     <div class="panel-body" id="panelBody"></div>
   </aside>
 </div>
+
+<div id="drawerShade" hidden></div>
 
 <!-- ============ permission / question modal ============ -->
 <div class="overlay" id="promptOverlay">
@@ -2127,8 +2226,8 @@ _HTML = r"""<!DOCTYPE html>
     <label>Valid for <select id="shareDays"><option value="7">7 days</option><option value="14" selected>14 days</option>
       <option value="30">30 days</option><option value="90">90 days</option></select></label>
     <input id="shareUrl" readonly aria-label="Share link">
-    <button class="btn" id="shareCopy" type="button">Copy link</button>
-    <span id="shareExp" style="color:var(--text-dim)"></span>
+    <button class="btn" id="shareCopy" type="button" disabled>Copy link</button>
+    <span id="shareExp" role="status" style="color:var(--text-dim)"></span>
     <div id="shareList" style="width:100%;display:flex;flex-wrap:wrap;gap:6px"></div>
   </div>
   <iframe id="viewerFrame" title="Report preview" sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox"></iframe>

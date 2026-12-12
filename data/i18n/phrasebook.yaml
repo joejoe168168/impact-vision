@@ -90,6 +90,12 @@ patterns:
 - en: ^no quantified outcome$
   zh-HK: 沒有量化成果
   zh-CN: 没有量化成果
+- en: '^provisional estimate: no measured change linked to the headline cohort$'
+  zh-HK: 暫作估算：未能確認實測改變來自主要受益群體
+  zh-CN: 暂作估算：未能确认实测改变来自主要受益群体
+- en: '^provisional estimate: confirm the household measure applies to the people reached$'
+  zh-HK: 暫作估算：請確認家庭指標適用於所覆蓋的人群
+  zh-CN: 暂作估算：请确认家庭指标适用于所覆盖的人群
 - en: ^evidence quality (?P<l>\w+) \((?P<s>\d+)/100\)$
   zh-HK: 證據質素{l:eq}（{s}/100）
   zh-CN: 证据质量{l:eq}（{s}/100）
@@ -141,6 +147,12 @@ patterns:
 - en: ^Say what the (?P<p>[\d,]+)% change is a percentage of; the calculation counts it as 100%\.$
   zh-HK: 說明 {p}% 的改變以甚麼為基數；計算中按 100% 處理。
   zh-CN: 说明 {p}% 的改变以什么为基数；计算中按 100% 处理。
+- en: ^Check the source of the (?P<p>[\d,]+)% change; it was not used in the estimate\.$
+  zh-HK: 請核對 {p}% 改變的來源；估算未採用此數字。
+  zh-CN: 请核对 {p}% 改变的来源；估算未采用此数字。
+- en: ^Not counted as reach\. Confirm the number of distinct recipients served\.$
+  zh-HK: 未計入覆蓋數字。請核實實際接受服務的對象數目，並剔除重複記錄。
+  zh-CN: 未计入覆盖数字。请核实实际接受服务的对象数目，并剔除重复记录。
 - en: ^A figure that cannot be right makes every number built on it unreliable\.$
   zh-HK: 不可能正確的數字，會令所有以此為基礎的數字變得不可靠。
   zh-CN: 不可能正确的数字，会令所有以此为基础的数字变得不可靠。
@@ -157,8 +169,11 @@ patterns:
   zh-HK: 證據質素{l:eq}（{s}/100）。
   zh-CN: 证据质量{l:eq}（{s}/100）。
 - en: ^Compare with a group that did not get the product .*$
-  zh-HK: 與沒有使用產品的群組比較（對照組或可信的基線），最好由獨立機構進行。
-  zh-CN: 与没有使用产品的群组比较（对照组或可信的基线），最好由独立机构进行。
+  zh-HK: 與沒有使用產品的對照組比較，或以可信的方法估算沒有使用產品時的結果，最好由獨立機構進行。
+  zh-CN: 与没有使用产品的对照组比较，或以可信的方法估算没有使用产品时的结果，最好由独立机构进行。
+- en: ^Verification of a figure does not establish what would have happened anyway\.$
+  zh-HK: 核實數字並不能證明沒有介入時會發生甚麼。
+  zh-CN: 核实数字并不能证明没有介入时会发生什么。
 - en: ^Moves evidence from level (?P<a>\d) to 3, nets out deadweight and narrows the range \(now ×(?P<x>[\d.]+) from P10 to P90\)\.$
   zh-HK: 把證據由第 {a} 級提升至第 3 級，扣除本來會發生的部分並收窄範圍（目前 P90 為 P10 的 {x} 倍）。
   zh-CN: 把证据由第 {a} 级提升至第 3 级，扣除本来会发生的部分并收窄范围（目前 P90 为 P10 的 {x} 倍）。
@@ -368,9 +383,21 @@ exact:
   staff:
     zh-HK: 員工
     zh-CN: 员工
+  Stakeholder outcome:
+    zh-HK: 持份者成果
+    zh-CN: 利益相关方成果
   depth-weighted person-years:
     zh-HK: 按深度加權的人年
     zh-CN: 按深度加权的人年
+  depth-weighted household-years:
+    zh-HK: 按深度加權的住戶年
+    zh-CN: 按深度加权的住户年
+  depth-weighted business-years:
+    zh-HK: 按深度加權的企業年
+    zh-CN: 按深度加权的企业年
+  depth-weighted stakeholder-years:
+    zh-HK: 按深度加權的持份者年
+    zh-CN: 按深度加权的利益相关方年
   tCO2e:
     zh-HK: 噸二氧化碳當量
     zh-CN: 吨二氧化碳当量
@@ -557,6 +584,15 @@ exact:
   Manure, run-off or pesticides pollute soil and water:
     zh-HK: 糞肥、徑流或農藥污染土壤及水
     zh-CN: 粪肥、径流或农药污染土壤及水
+  Field run-off or pesticides pollute soil and water:
+    zh-HK: 農田徑流或農藥污染土壤及水
+    zh-CN: 农田径流或农药污染土壤及水
+  Temperature failures can spoil food or make it unsafe:
+    zh-HK: 溫控失效可能導致食物變壞或不宜食用
+    zh-CN: 温控失效可能导致食物变坏或不宜食用
+  Refrigerant leaks can increase greenhouse gas emissions:
+    zh-HK: 製冷劑洩漏可能增加溫室氣體排放
+    zh-CN: 制冷剂泄漏可能增加温室气体排放
   Antibiotic overuse drives antimicrobial resistance:
     zh-HK: 過度使用抗生素加劇抗菌素耐藥性
     zh-CN: 过度使用抗生素加剧抗菌素耐药性

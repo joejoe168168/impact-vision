@@ -131,24 +131,33 @@ def assess_cmd(
     name: str = typer.Option("", "--name", help="Company name (inferred if omitted)"),
     sector: str = typer.Option("", "--sector", "-s", help="Sector, e.g. agriculture, 'Financial Services'"),
     geography: str = typer.Option("", "--geography", "-g", help="Country or region"),
-    stage: str = typer.Option("", "--stage", help="Pipeline/investment stage (e.g. screening, ic_review, invested)"),
-    period: str = typer.Option("", "--period", help="Reporting period when saving (e.g. 2026)"),
-    save: bool = typer.Option(False, "--save", help="Save the assessment onto the company record"),
-    audience: str = typer.Option(
-        "full", "--audience", "-a", help="Report audience: full, ic, lp, regulator, public"
+    stage: str = typer.Option(
+        "", "--stage", help="With --save: pipeline stage (e.g. ic_review, invested). "
+        "Otherwise: company funding stage (e.g. seed, series-a)."
     ),
-    out_dir: Path = typer.Option(Path("impact-vision-output"), "--out-dir", "-o", help="Output folder"),
-    as_json: bool = typer.Option(False, "--json", help="Print the summary as JSON"),
+    period: str = typer.Option("", "--period", help="Reporting period when saving (e.g. 2026)"),
+    save: bool = typer.Option(False, "--save", help="File the assessment; a forecast is never a reported actual."),
+    audience: str = typer.Option(
+        "full", "--audience", "-a", help="full or ic: internal bundle. lp, regulator or public: report only."
+    ),
+    out_dir: Path = typer.Option(
+        Path("impact-vision-output"), "--out-dir", "-o", help="Use a fresh folder for sharing; old files remain."
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Print the private operator summary as JSON"),
     open_report: bool = typer.Option(False, "--open", help="Open the impact report in a browser"),
-    pdf: bool = typer.Option(False, "--pdf", help="Also write PDFs of the impact report and IC memo (\\[pdf] extra)"),
+    pdf: bool = typer.Option(False, "--pdf", help="Also print each generated HTML report to PDF (\\[pdf] extra)"),
     lang: str = typer.Option("en", "--lang", help="Report language: en, zh-HK (Traditional), zh-CN (Simplified)"),
     thesis: Optional[Path] = typer.Option(
         None, "--thesis", help="Your fund thesis YAML (see data/fund_thesis.example.yaml); default: data/fund_thesis.yaml"),
 ) -> None:
     """Assess one or more pitch decks / memos / KPI files and write the deliverables.
 
-    Runs fully offline — no API key needed.
+    Runs fully offline — no API key needed. Console output is for the operator,
+    even for a public report.
     """
+    from typing import get_args
+
+    from impact_vision.impact.models import PIPELINE_STAGES, Company
     from impact_vision.impact.pipeline import (
         AUDIENCES,
         assess_file,
@@ -161,19 +170,24 @@ def assess_cmd(
     if audience not in AUDIENCES:
         print(f"--audience must be one of: {', '.join(AUDIENCES)}", file=sys.stderr)
         raise typer.Exit(2)
+    if stage:
+        stages = PIPELINE_STAGES if save else tuple(filter(None, get_args(Company.model_fields["stage"].annotation)))
+        stage = stage.strip().lower().replace(" ", "_" if save else "-")
+        if stage not in stages:
+            print(f"--stage must be one of: {', '.join(stages)}", file=sys.stderr)
+            raise typer.Exit(2)
+    company_stage = "" if save else stage
     try:
         if len(files) == 1:
-            bundle = assess_file(files[0], name=name, sector=sector, geography=geography, stage=stage,
+            bundle = assess_file(files[0], name=name, sector=sector, geography=geography, stage=company_stage,
                                  audience=audience, thesis_path=thesis)
         else:
-            bundle = assess_files(files, name=name, sector=sector, geography=geography, stage=stage,
+            bundle = assess_files(files, name=name, sector=sector, geography=geography, stage=company_stage,
                                   audience=audience, thesis_path=thesis)
-    except (FileNotFoundError, ValueError, ImportError) as exc:
+        assessment_id = save_bundle(bundle, period=period, stage=stage) if save else ""
+    except (FileNotFoundError, ValueError, ImportError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise typer.Exit(1) from exc
-    assessment_id = ""
-    if save:
-        assessment_id = save_bundle(bundle, period=period, stage=stage)
     from impact_vision.impact.report_templates.pdf import PdfUnavailable
 
     try:
@@ -197,6 +211,30 @@ def assess_cmd(
         import webbrowser
 
         webbrowser.open(written[0].resolve().as_uri())
+
+
+@app.command("verify-bundle")
+def verify_bundle_cmd(
+    manifest: Path = typer.Argument(..., help="Path to the internal *_manifest.json file"),
+    as_json: bool = typer.Option(False, "--json", help="Print the verification result as JSON"),
+) -> None:
+    """Check listed files offline against an unsigned manifest. Does not authenticate the author."""
+    from impact_vision.impact.bundle_manifest import BundleError, verify_bundle
+
+    notice = "Unsigned checksums only. This does not authenticate the author or certify the report."
+    try:
+        count = verify_bundle(manifest)
+    except (BundleError, OSError) as exc:
+        error = str(exc) if isinstance(exc, BundleError) else "Could not read the bundle."
+        if as_json:
+            print(json.dumps({"ok": False, "error": error, "notice": notice}))
+        else:
+            print(f"Verification failed: {error}\n{notice}", file=sys.stderr)
+        raise typer.Exit(1) from exc
+    if as_json:
+        print(json.dumps({"ok": True, "checked_files": count, "notice": notice}))
+    else:
+        print(f"All {count} listed files match their sizes and SHA-256 checksums.\n{notice}")
 
 
 @app.command("compare")
@@ -275,12 +313,14 @@ def diff_cmd(
 
     p50 = diff["expected_impact_p50"]
     evq = diff["evidence_quality"]
+    old_level = f"{p50['from']} {p50['from_unit'] or '(unit unknown)'}" if p50["from"] is not None else "n/a"
+    new_level = f"{p50['to']} {p50['to_unit'] or '(unit unknown)'}" if p50["to"] is not None else "n/a"
     p50_delta_str = f"{p50['delta']:+.2f}" if isinstance(p50.get("delta"), (int, float)) else "n/a"
     evq_delta_str = f"{evq['delta']:+.2f}" if isinstance(evq.get("delta"), (int, float)) else "n/a"
     print(f"Assessment Longitudinal Diff ({older} -> {newer})")
     print("=" * 60)
     print(f"  Gate Verdict:         {diff['gate']['from']} -> {diff['gate']['to']}")
-    print(f"  Expected Impact P50:  {p50['from']} -> {p50['to']} {p50.get('unit', '')} (delta {p50_delta_str})".rstrip())
+    print(f"  Expected Impact P50:  {old_level} -> {new_level} (delta {p50_delta_str})")
     print(f"  Evidence Quality:     {evq['from']} -> {evq['to']} (delta {evq_delta_str})")
     print(f"  Claims (added/lost):  +{len(diff['claims_added'])} / -{len(diff['claims_removed'])}")
     print(f"  Metrics changed:      {len(diff['metrics_changed'])}")

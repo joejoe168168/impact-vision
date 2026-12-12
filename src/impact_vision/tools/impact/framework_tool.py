@@ -131,7 +131,7 @@ FRAMEWORK_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("hk_pack", "Hong Kong Unified Sustainability Pack", "HKEX C2 + HKFRS S1/S2 + HKMA Taxonomy + HKSSA 5000"),
     ("iso_53001", "ISO/UNDP 53001:2026 & UNDP SDG Impact Standards", "certifiable SDG MSS Clauses 4-10 + 4 UNDP pillars"),
     ("b_corp_v2", "B Lab Standards V2 (New B Corp Certification)", "Foundation + 7 mandatory non-compensatory Impact Topics"),
-    ("impact_frontiers", "Impact Frontiers Performance Reporting Norms (IPRN)", "5 pillars for PE/VC LP impact reporting"),
+    ("impact_frontiers", "Impact Frontiers Impact Performance Reporting Norms (IPRN)", "V1 reference and five local disclosure groups; not conformance"),
     ("uk_sdr_impact", "UK FCA SDR Sustainability Impact Label & BlueMark Fund ID", "70% threshold, ToC, naming rule, 4-pillar rating"),
     ("issa_5000", "IAASB ISSA 5000 / HKSSA 5000 Assurance Readiness", "effective 2026-12-15; limited & reasonable assurance"),
     ("asean_taxonomy", "ASEAN Taxonomy v3 & Singapore-Asia Taxonomy (SAT)", "Green / Amber / Red + MAS TRACTION Transition Credits"),
@@ -139,7 +139,7 @@ FRAMEWORK_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("issb_nature", "ISSB Practice Statement 1 Nature-Related Disclosures (ED)", "Oct 2026 BEES Exposure Draft + TNFD LEAP"),
     ("pcaf", "PCAF Global GHG Standard (Part A Dec 2025)", "Scope 3 Cat 15 financed emissions & 10 asset classes"),
     ("icma_impact", "ICMA Harmonised Impact Reporting & GSS+ / SLBP", "Use-of-Proceeds, Green Enabling & Sustainability-Linked Debt"),
-    ("giin_compass", "GIIN COMPASS Impact Comparison Methodology", "Scale, Pace & Efficiency across standardized IRIS+ indicators"),
+    ("giin_compass", "GIIN COMPASS reference", "Local scale, pace and efficiency proxies, not official calculations"),
     ("two_x", "2X Criteria gender-lens investing standard", "2X Global 2024"),
     ("tisfd", "TISFD Inequality & Social-related Financial Disclosures", "beta, 4 pillars"),
     ("sbtn", "Science Based Targets Network nature readiness", "beta, five steps"),
@@ -181,14 +181,14 @@ class FrameworkTool(BaseTool):
         "- **hk_pack**: Unified Hong Kong assessment (HKEX Appendix C2 + HKFRS S1 + HKFRS S2 + HKMA Taxonomy)\n"
         "- **iso_53001**: ISO/UNDP 53001:2026 certifiable SDG Management System (Clauses 4-10 + 4 UNDP pillars)\n"
         "- **b_corp_v2**: B Lab Standards V2 screen (Foundation Requirements + 7 mandatory Impact Topics)\n"
-        "- **impact_frontiers**: Impact Frontiers Impact Performance Reporting Norms (IPRN, 5 PE/VC pillars)\n"
+        "- **impact_frontiers**: IPRN V1 reference; five local disclosure groups, not official section scores\n"
         "- **uk_sdr_impact**: UK FCA SDR 'Sustainability Impact' label + BlueMark Fund ID 4-pillar rating\n"
         "- **issa_5000**: IAASB ISSA 5000 / HKSSA 5000 sustainability assurance readiness (effective 2026-12-15)\n"
         "- **asean_taxonomy**: ASEAN Taxonomy v3 & MAS Singapore-Asia Taxonomy (Green/Amber/Red) + TRACTION Transition Credits\n"
         "- **tnfd** / **issb_nature**: TNFD v1.0 LEAP + ISSB Oct 2026 Nature Exposure Draft (14 disclosures, FPIC, GBF Target 15)\n"
         "- **pcaf**: PCAF Global GHG Financed Emissions (Part A Dec 2025; 10 asset classes + data quality score)\n"
         "- **icma_impact**: ICMA Harmonised Framework for Impact Reporting, Green Enabling Projects & SLBP/SLLP\n"
-        "- **giin_compass**: GIIN COMPASS cross-portfolio impact performance comparison (Scale, Pace & Efficiency)\n"
+        "- **giin_compass**: GIIN COMPASS reference and local proxies, not official calculations\n"
         "- **VSME**: EFRAG Voluntary SME Standard coverage (Basic B1-B11 + Comprehensive C1-C9); "
         "post-Omnibus-I default reporting set for investee SMEs out of CSRD scope "
         "(use category='basic' or 'comprehensive')\n"
@@ -1600,12 +1600,20 @@ class FrameworkTool(BaseTool):
         from impact_vision.impact.frameworks.impact_frontiers_norms import (
             assess_iprn_alignment,
             list_iprn_requirements,
+            reference_outline,
             to_text,
         )
 
         if args.action == "list":
             meta = list_iprn_requirements()
-            lines = [f"{meta['standard']}\n"]
+            lines = [
+                f"{meta['standard']} (V1, {meta['published_date']})",
+                reference_outline(meta),
+                meta["scope_note"],
+                f"Source: {meta['source_url']}",
+                f"V1 sections: {meta['sections_url']}",
+                "\nLocal checklist:",
+            ]
             for p in meta["pillars"]:
                 lines.append(f"  {p['title']}")
                 for r in p["requirements"]:
@@ -1882,7 +1890,14 @@ class FrameworkTool(BaseTool):
 
         if args.action == "list":
             meta = list_giin_compass_dimensions()
-            lines = [f"{meta['standard']} ({meta['version']})\n", "Analytical Dimensions & Guardrails:"]
+            lines = [
+                f"{meta['standard']} ({meta['published_date']})",
+                meta["scope_note"],
+                meta["reference_note"],
+                f"Source: {meta['source_url']}",
+                f"Provider guide: {meta['guide_url']}",
+                "\nLocal checklist:",
+            ]
             for d in meta["dimensions"]:
                 lines.append(f"  - {d['title']}: {d['summary']}")
             return ToolResult(output="\n".join(lines), metadata=meta)
@@ -2063,7 +2078,8 @@ class FrameworkTool(BaseTool):
             description=args.description, document_text=args.document_text, reported_metrics=args.reported_metrics
         )
         lines.append(
-            f"Impact Frontiers IPRN: {iprn['coverage_pct']}% coverage ({iprn['addressed_requirements']}/{iprn['total_requirements']} norms)"
+            f"Impact Frontiers IPRN: {iprn['coverage_pct']}% local checklist coverage "
+            f"({iprn['addressed_requirements']}/{iprn['total_requirements']} checks, not conformance or assurance)"
         )
         issa = assess_issa5000_readiness(description=args.description, document_text=args.document_text)
         lines.append(
@@ -2108,7 +2124,8 @@ class FrameworkTool(BaseTool):
             reported_metrics=args.reported_metrics,
         )
         lines.append(
-            f"GIIN COMPASS (Scale/Pace/Efficiency): {compass['readiness_pct']}% readiness ({compass['addressed_dimensions']}/{compass['total_dimensions']} dimensions)"
+            f"GIIN COMPASS: {compass['readiness_pct']}% local checklist coverage "
+            f"({compass['addressed_dimensions']}/{compass['total_dimensions']} checks, not official calculations)"
         )
         finz = assess_sbti_finz(
             description=args.description,

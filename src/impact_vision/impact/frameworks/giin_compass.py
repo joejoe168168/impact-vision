@@ -1,12 +1,8 @@
-"""GIIN COMPASS — Methodology for Comparing and Assessing Impact (Scale, Pace, Efficiency).
+"""Local screening proxies alongside the GIIN COMPASS reference.
 
-Implements:
-1. Deterministic indicator-level COMPASS math (`compute_compass_indicator`) across:
-   - **Scale**: net absolute change (`actual - baseline`) and % change in natural units
-   - **Pace**: annualized change vs. required annual rate to reach the target/SDG horizon
-   - **Efficiency**: attributable net impact per USD 1M of capital deployed
-2. Deal/fund COMPASS readiness & multi-indicator assessment (`assess_giin_compass`),
-   enforcing GIIN's core guardrail against summing incompatible units.
+The legacy API measures period change, linear progress and attributed change
+per USD 1 million. It does not implement the guide's outcome normalization,
+year-over-year pace or cumulative efficiency per USD 100,000 invested.
 """
 
 from __future__ import annotations
@@ -20,7 +16,7 @@ from impact_vision.impact.knowledge import load_knowledge
 
 
 class CompassIndicatorInput(BaseModel):
-    """Quantitative inputs for one standardized indicator under GIIN COMPASS."""
+    """Inputs for one local proxy. A supplied share is an assumption, not causal evidence."""
 
     metric_id: str
     metric_name: str = ""
@@ -51,7 +47,7 @@ class CompassIndicatorResult(BaseModel):
 
 
 def compute_compass_indicator(item: CompassIndicatorInput) -> CompassIndicatorResult:
-    """Compute GIIN COMPASS Scale, Pace, and Efficiency for one indicator."""
+    """Compute local proxies, not official GIIN COMPASS indicators."""
     raw_delta = item.actual_value - item.baseline_value
     favorable = raw_delta if item.direction == "higher_is_better" else -raw_delta
     pct_vs_base = (
@@ -99,12 +95,23 @@ def compute_compass_indicator(item: CompassIndicatorInput) -> CompassIndicatorRe
     )
 
 
+def _reference(spec: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "assessment_basis": "local_proxy",
+        "version": spec["version"],
+        "published_date": spec["published_date"],
+        "source_url": spec["source_url"],
+        "guide_url": spec["guide_url"],
+        "scope_note": spec["scope_note"],
+        "reference_note": spec["reference_note"],
+    }
+
+
 def list_giin_compass_dimensions() -> dict[str, Any]:
     spec = dict(load_knowledge("frameworks/giin_compass.yaml"))
     return {
         "standard": spec.get("source", "GIIN COMPASS"),
-        "version": spec.get("version", "2024-2026"),
-        "source_url": spec.get("source_url", ""),
+        **_reference(spec),
         "dimensions": list(spec.get("dimensions") or []),
     }
 
@@ -116,7 +123,7 @@ def assess_giin_compass(
     reported_metrics: dict[str, Any] | None = None,
     structured_inputs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Assess GIIN COMPASS readiness and compute Scale/Pace/Efficiency for supplied indicators."""
+    """Count checklist cues and calculate local change proxies for supplied indicators."""
     spec = dict(load_knowledge("frameworks/giin_compass.yaml"))
     raw = dict(structured_inputs or {})
     metrics = reported_metrics or {}
@@ -165,8 +172,7 @@ def assess_giin_compass(
 
     return {
         "standard": "GIIN COMPASS (Scale · Pace · Efficiency)",
-        "version": str(spec.get("version", "2024-2026")),
-        "source_url": str(spec.get("source_url", "")),
+        **_reference(spec),
         "readiness_pct": readiness_pct,
         "addressed_dimensions": addressed,
         "total_dimensions": total,
@@ -179,16 +185,21 @@ def assess_giin_compass(
 
 
 def to_text(result: dict[str, Any]) -> str:
+    # Older serialized results have the same numeric fields but no warning.
+    meta = {**_reference(dict(load_knowledge("frameworks/giin_compass.yaml"))), **result}
     lines = [
-        f"{result['standard']} — READINESS & ANALYTICAL COMPARISON",
+        f"{result['standard']} — LOCAL PROXIES",
         "=" * 64,
-        f"Readiness: {result['readiness_pct']:.1f}% ({result['addressed_dimensions']}/{result['total_dimensions']} dimensions)",
+        f"Local checklist coverage: {result['readiness_pct']:.1f}% "
+        f"({result['addressed_dimensions']}/{result['total_dimensions']} checks)",
+        meta["scope_note"],
+        meta["reference_note"],
         "",
     ]
     for d in result["dimensions"]:
-        lines.append(f"  [{'OK' if d['addressed'] else 'GAP'}] {d['title']}")
+        lines.append(f"  [{'HIT' if d['addressed'] else 'GAP'}] {d['title']}")
     if result["indicators"]:
-        lines.append("\nQuantitative Indicator Comparison (Scale · Pace · Efficiency):")
+        lines.append("\nLocal indicator proxies (Scale · Pace · Efficiency):")
         for ind in result["indicators"]:
             pace_str = (
                 f"{ind['pace_ratio']:.2f}x target pace ({ind['pace_status']})"
@@ -209,9 +220,10 @@ def to_text(result: dict[str, Any]) -> str:
                 "  * Guardrail: Multiple natural units detected — indicators are compared side-by-side and never summed into one composite score."
             )
     if result["gaps"]:
-        lines.append("\nNext Steps to Complete GIIN COMPASS:")
+        lines.append("\nLocal checklist gaps:")
         for g in result["gaps"]:
-            lines.append(f"  - Establish {g}")
+            lines.append(f"  - {g}")
+    lines.extend([f"\nSource: {meta['source_url']}", f"Provider guide: {meta['guide_url']}"])
     return "\n".join(lines)
 
 

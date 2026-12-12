@@ -1,9 +1,14 @@
 # Impact Vision
 
-**Open-source impact due diligence for VC and impact funds.** Drop in a pitch
-deck or investment memo and get an investment-committee-ready verdict, an
-evidence ledger, SDG and 5-Dimension scoring, a greenwashing review and
-print-ready reports in English, 繁體中文 or 简体中文. Runs offline; an LLM is optional.
+**Open-source impact due diligence for VC and impact funds.** Screen a pitch
+deck or investment memo, trace claims to evidence, and see what an investment
+committee still needs to ask. Generate reports in English, 繁體中文 or 简体中文.
+Deck screening runs locally on the machine hosting Impact Vision, without an API key.
+
+**Read the result as decision support.** “Ready for IC” means ready for
+committee review, not approval to invest. Modelled ranges depend on assumptions.
+A framework screen or reviewer sign-off does not establish compliance,
+certification, independent assurance or a causal effect.
 
 Built on [OpenHarness](https://github.com/HKUDS/OpenHarness), with GIIN's IRIS+
 catalogue, the UN SDGs, the 5 Dimensions of Impact and 30+ ESG, impact and
@@ -19,11 +24,11 @@ methodology: [docs/methodology/calibration-protocol.md](docs/methodology/calibra
 git clone https://github.com/joejoe168168/impact-vision.git && cd impact-vision
 pip install -e .
 impact-vision demo                     # three fictional sample decks → reports in your browser
-impact-vision assess your_deck.pdf --open --pdf
+impact-vision assess your_deck.pdf --open
 ```
 
-No API key or setup is needed. Browse ready-made output in [`demo/`](demo/)
-(open [`demo/index.html`](demo/index.html)).
+No deck handy? Browse the fictional examples in [`demo/index.html`](demo/index.html).
+To export PDFs, install the [PDF extra and Chromium](#1-install) first.
 
 ## Screenshots
 
@@ -68,10 +73,12 @@ No API key or setup is needed. Browse ready-made output in [`demo/`](demo/)
 
 ## What it does
 
-**Give it a pitch deck or memo** (PDF, Word, PowerPoint, Excel/CSV, text or Markdown), from the CLI, the
-browser chat or the `assess_deal` agent tool. Impact Vision will:
+**Start with a pitch deck or memo** (PDF, DOCX, PPTX, text or Markdown).
+Use the CLI, the browser's **Analyze a pitch deck** action or the
+`assess_deal` agent tool. In the CLI, add CSV or XLSX metrics alongside a
+document, for example `impact-vision assess deck.pdf kpis.xlsx`.
 
-1. **Extract every impact claim** and grade its evidence on the NESTA scale,
+1. **Extract impact claims** and grade the evidence signals on a NESTA-inspired scale,
    spotting third-party verification, audits and controlled evaluations.
 2. **Map the numbers to IRIS+ metrics** (787 in the catalogue), e.g.
    "920 tonnes CO2e avoided" → OI2764.
@@ -84,21 +91,25 @@ browser chat or the `assess_deal` agent tool. Impact Vision will:
 6. **Give a verdict**: *Ready for IC*, *Evidence plan required* (with what to
    collect first) or *Fails thesis* — only for something found, never for
    missing data.
-7. **Write the deliverables** (English, or 繁體中文 / 简体中文 with `--lang zh-HK|zh-CN`):
-   - decision-first impact report (HTML/PDF), in IC, LP, public and regulator
-     editions;
-   - IC memo (HTML/PDF/Word) and an IC one-pager (`*_ic_onepager.html`, one A4 page);
-   - DD questionnaire (HTML/Word);
-   - JSON summary and XLSX / CSV / iXBRL exports.
+7. **Choose the report for the reader.** The default `full` and `ic` runs
+   produce five internal HTML reports: the decision report, IC memo, IC
+   one-pager, due diligence (DD) report and technical report. Add `--pdf` to
+   print each one. The internal bundle also includes a figures CSV,
+   an evidence request register and a JSON summary, plus an Excel workbook
+   and editable Word memo and questionnaire when their dependencies are installed.
 
-   Every output states how AI and automation were used and carries the
-   scoring methodology version, so two reports are comparable at a glance.
+   The `lp`, `regulator` and `public` runs write only the selected decision
+   report and its optional PDF. See [which report to send](docs/reporting-guide.md)
+   for examples, language support and the limits of each edition.
+
+   Check the methodology version and configuration hash before comparing
+   reports. A change in the model can move the estimate even if the
+   underlying company data has not changed.
 
 > **Using Impact Vision in a fund?** The
 > [fund-manager guide](docs/fund-manager-guide.md) starts with the no-code
 > path, then the Python SDK. New to the jargon (5D, NESTA, OPIM, SFDR…)? See
-> the [plain-language glossary](docs/glossary.md); every report also ends with
-> definitions of the terms it uses.
+> the [plain-language glossary](docs/glossary.md).
 
 <details>
 <summary><b>New to impact investing?</b> Key concepts</summary>
@@ -124,13 +135,14 @@ interactive terminal agent.
 ```bash
 git clone https://github.com/joejoe168168/impact-vision.git && cd impact-vision
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"                                # dev = every extra + test tools
+pip install -e .                                       # core assessment and HTML reports
 ```
 
 The core install (`pip install -e .`) runs `demo`, `assess`, the reports and
 the agent. Extras add the other surfaces: `[web]` (browser chat + REST API),
-`[dashboard]` (Streamlit), `[office]` (Word/PowerPoint), `[pdf]` (PDF export;
-then run `playwright install chromium`), `[tui]` and `[all]`. If
+`[dashboard]` (Streamlit), `[office]` (Word/PowerPoint), `[tui]` and `[all]`.
+For PDF output use `pip install -e ".[pdf]"` followed by
+`playwright install chromium`. Neither `[all]` nor `[dev]` installs the PDF extra. If
 `impact-vision` isn't found, see
 [install troubleshooting](docs/install-troubleshooting.md) or use
 `python -m impact_vision`.
@@ -147,7 +159,22 @@ impact-vision framework xref OI4112                    # metric across framework
 impact-vision dd analyze memo.txt --sector energy      # DD coverage for a document
 ```
 
-### 3. Connect a model for the AI agent
+To keep an assessment on the company record, use
+`impact-vision assess deck.pdf --save --stage ic_review --period 2026`.
+With `--save`, the stage is a pipeline step. Without it, `--stage` describes
+funding maturity, such as `seed`. Filing a new forecast for an invested
+company does not count as an actual result. Use annual monitoring for that.
+
+For a real fund mandate, pass `--thesis fund.yaml` and include a KPI sheet
+with the relevant annual evidence. See
+[which worker-safety limits the screen can check](docs/reporting-guide.md#fund-policy-checks).
+
+### 3. Connect a model for the AI agent (optional)
+
+The CLI `assess` command and browser **Analyze a pitch deck** use local
+claim extraction even if an API key is configured. Conversational chat
+can send content to its selected provider. For Python integrations, see
+the [data flow and extraction settings](docs/architecture.md#data-flow).
 
 ```bash
 impact-vision setup                                    # provider wizard; keys stay local
@@ -270,7 +297,7 @@ and `input_plan` asks only for unresolved fields.
 > Export the assessment as XLSX for our LP report
 ```
 
-Reports open with the **decision**: a verdict card (Ready for IC / Evidence
+The full and IC decision reports open with a verdict (Ready for IC / Evidence
 plan required / Fails thesis) with its reasons, four headline tiles and *what
 would change our mind*. Then come:
 - **Expected impact**: P10–P50–P90 per outcome and what drives the range;
@@ -280,12 +307,27 @@ would change our mind*. Then come:
 - the **greenwashing review**, risks and a de-duplicated **action plan**;
 - methodology and a glossary.
 
-**Audience editions** (`ic`, `lp`, `regulator`, `public`) leave out
-internal content. Every chart has a table twin, and reports follow the
-reader's dark mode. They work offline (no CDN), meet WCAG AA contrast,
-support white-labelling, and come in English, 繁體中文 and 简体中文. PDFs are
-A4 with page numbers (`--pdf`, `[pdf]` extra).
-`style="classic"` keeps the pre-v7 interactive report for one release.
+**Choose the audience before sharing.** LP and regulator editions can include
+detailed evidence. The public edition shows a company label and aggregate
+scores, not raw claims. Check whether the company may be named. Use a new
+folder for each audience: earlier files in a reused folder remain private
+and are not removed. Console output and saved company records are internal.
+
+```bash
+impact-vision assess deck.pdf --audience public --lang zh-HK -o public-copy/
+```
+
+The [reporting guide](docs/reporting-guide.md) explains how to check the
+evidence behind a number, select a file and review it before sending.
+
+**Checking an internal handoff?** For offline `full` or `ic` bundles, run
+`impact-vision verify-bundle path/to/company_manifest.json` with the actual
+manifest filename. It compares listed files with unsigned SHA-256 checksums,
+not an author's signature. Edit a copy of `*_evidence_requests.csv` outside
+the output folder so a new run does not overwrite your notes.
+
+The decision report works offline and supports dark mode. For A4 PDFs
+with page numbers, install the PDF extra and use `--pdf`.
 
 ### Improving Scores Through Q&A
 
@@ -463,136 +505,17 @@ impact-vision cron     start | stop | status | list | toggle | history | logs   
 
 ## Architecture
 
-```
-impact-vision/
-├── src/impact_vision/
-│   ├── impact/                        # Impact measurement engine
-│   │   │
-│   │   │   # --- Core engine ---
-│   │   ├── models.py                  # Pydantic: Metric, Company, Assessment, SDG, ImpactClaim
-│   │   ├── catalog.py                 # IRIS+ 5.3c Excel ETL (263-column parser)
-│   │   ├── database.py                # In-memory MetricStore (search/filter/stats)
-│   │   ├── sdg_taxonomy.py            # 17 SDG Goals + 169 Targets reference
-│   │   ├── five_dimensions.py         # What/Who/HowMuch/Contribution/Risk scoring
-│   │   ├── sdg_mapper.py              # Per-goal SDG alignment scorer (0-100)
-│   │   ├── gap_analysis.py            # Core Metric Set coverage analysis
-│   │   ├── dd_checklist.py            # DD question engine + NESTA evidence scoring
-│   │   ├── benchmarks.py              # Sector benchmarks for 18 sectors
-│   │   ├── greenwashing.py            # Greenwashing detection (standard + EU ECGT + UK FCA + NLP)
-│   │   ├── risk_opportunity.py        # Risk/opportunity (likelihood × severity)
-│   │   ├── storage.py                 # SQLite persistence for assessments
-│   │   ├── pipeline.py                # Document → full assessment → reports (assess / demo)
-│   │   ├── claim_metric_mapper.py     # Pitch quantities → IRIS+ metric IDs
-│   │   ├── glossary.py · _paths.py    # Plain-language glossary; bundled-data resolver
-│   │   │
-│   │   │   # --- Fund workflow (v0.8+) ---
-│   │   ├── fund_thesis.py · deal_gate.py   # Fund thesis, IC gate, pass/warn/fail scorecard
-│   │   ├── ic_memo.py                 # IC memo rendering (MD/HTML/DOCX/PPTX)
-│   │   ├── portfolio_rollup.py · lp_calendar.py · lp_portal.py · signed_feed.py
-│   │   ├── tenancy.py · plugins.py · marketplace.py   # RBAC, plug-ins, thesis marketplace
-│   │   │
-│   │   │   # --- Scientific rigor + primary data (v0.14.0) ---
-│   │   ├── extractors/                # Pluggable claim extractors (regex/LLM)
-│   │   ├── toc_graph.py               # Theory-of-Change graph + Mermaid renderer
-│   │   ├── counterfactual.py          # GIIN COMPASS additionality templates
-│   │   ├── bayes.py · meta_analysis.py · spillover.py · sroi.py · causal.py
-│   │   ├── geospatial.py · surveys.py · worker_voice.py · ecosystem_services.py
-│   │   ├── registries.py              # Verra/Gold Standard/Puro/BioCredits
-│   │   ├── returns.py                 # MOI + impact-adjusted IRR
-│   │   ├── external_benchmarks.py     # GIIN Compass peer quartiles
-│   │   ├── blended_finance.py         # IL-Loans, SOC/DIB, impact carry
-│   │   ├── assurance.py · csrd_wizard.py · issb_reporting.py · soc2_checklist.py
-│   │   ├── audit_trail.py             # Hash-chained lifecycle events
-│   │   ├── i18n.py · fx.py · regulatory_packs.py · branding.py
-│   │   │   # --- v2 institutional backbone (v0.13+) ---
-│   │   ├── metric_records.py          # Canonical MetricRecord contract
-│   │   ├── investee_collection.py     # Questionnaire schema + submission lifecycle
-│   │   ├── climate_accounting.py      # Entity carbon calculator: Scope 1/2/3, intensity, trends
-│   │   ├── lca.py                      # LCA/LCSA, lifecycle costs, social hotspots, LCM plans
-│   │   ├── evidence_graph.py          # Claim↔metric↔target↔evidence lineage
-│   │   ├── standards_registry.py      # Versioned standards metadata
-│   │   ├── expected_impact.py · company_record.py  # methodology 2.0 · pipeline → exit
-│   │   │
-│   │   │   # --- v3 Trust Infrastructure (v0.15.0) ---
-│   │   ├── emission_factors.py · stakeholder_voice.py  # Versioned factors; Lean Data + consent
-│   │   ├── evidence_workflow.py       # AI extraction review queue
-│   │   ├── verification_workspace.py  # Assurer workspace + findings
-│   │   ├── lp_narrative.py · greenwashing_reviewer.py  # LP Q&A (approved data); per-claim review
-│   │   ├── portfolio_nlq.py           # NL portfolio queries + ApprovedDataPolicy
-│   │   ├── exit_impact.py             # OPIM Principle 8 exit-impact scoring + learning context
-│   │   │
-│   │   │   # --- v7 trust, currency & platform (0.17.0) ---
-│   │   ├── knowledge.py               # Sourced YAML knowledge + 180-day freshness gate
-│   │   ├── methodology.py             # Versioned scoring weights; version + hash on every output
-│   │   ├── ai_provenance.py           # AI / automation disclosure on every output (AI Act Art 50)
-│   │   ├── state_store.py             # Persistent consultant state (SQLite / Postgres)
-│   │   ├── benchmark_provider.py      # One provider over data/benchmarks.yaml
-│   │   ├── portfolio_home.py · engagement_home.py  # Fund and engagement web pages
-│   │   │
-│   │   │   # --- v4 Engagement Suite (latest) ---
-│   │   ├── engagements/
-│   │   │   ├── workspace.py           # EngagementWorkspace + artifact audit hook
-│   │   │   ├── proposal.py            # Proposal builder + e-signature
-│   │   │   ├── toc_builder.py         # Wraps toc_graph + metric_recommender
-│   │   │   ├── data_room.py           # Completeness scorecard + coaching cards
-│   │   │   ├── value_creation.py      # Scenario + business case + risk scoring
-│   │   │   ├── reporting_studio.py    # Draft → review → published state machine
-│   │   │   ├── training.py            # Modules + diagnostic + readiness badge
-│   │   │   ├── website.py             # Public diagnostic + lead capture
-│   │   │   ├── copilot.py             # Governed AI: review queue + safe answer
-│   │   │   ├── regulatory.py          # Jurisdiction profiles + SFDR classification
-│   │   │   └── verification_bundle.py # 3-pillar signed assurance bundle (HMAC)
-│   │   │
-│   │   ├── report_templates/          # Jinja2-based HTML report templates
-│   │   ├── frameworks/                # 34 ESG/impact/sustainability framework modules
-│   │   │   ├── iso_53001.py · b_corp_v2.py · impact_frontiers_norms.py · giin_compass.py · uk_sdr_impact.py · asean_taxonomy.py · icma_impact.py
-│   │   │   ├── issb_ifrs_s1.py · issb_ifrs_s2.py · esrs.py · vsme.py · hk_taxonomy.py · hkex_esg.py · hkfrs_s1.py · hkfrs_s2.py · hk_pack.py
-│   │   │   ├── sasb.py · gri.py · tcfd.py · sfdr_pai.py · sfdr_recast.py · edci.py · unpri.py · ifc_opim.py · pcaf.py · sbti.py · …
-│   │   │   └── cross_reference.py     # 61 cross-framework metric mappings
-│   │   ├── mcp_server.py              # MCP server (FastMCP)
-│   │   └── sdk.py                     # High-level ImpactVision SDK facade
-│   │
-│   ├── tools/impact/                  # 48 LLM-callable impact agent tools (see "Tools" below)
-│   │   ├── assess_deal_tool.py        #   One-call deal screen → assessment_id
-│   │   └── merge.py · merged_tools.py #   Typed tool merges + deprecated aliases
-│   ├── api_gateway/router.py          # FastAPI REST API
-│   ├── web/                           # Browser surfaces (single-file, no build step)
-│   │   ├── chat_ui.py                 #   ChatGPT-style chat UI served at /
-│   │   ├── chat_api.py                #   WebSocket + sessions / provider / uploads
-│   │   ├── chat_session.py            #   One agent runtime per conversation
-│   │   ├── reports_api.py             #   Reports, share links, portfolio home, engagements
-│   │   ├── console.py                 #   Tool-form console served at /console
-│   │   └── app.py                     #   Mounts everything onto the REST gateway
-│   ├── dashboard/app.py               # Streamlit 6-tab dashboard
-│   ├── skills/bundled/content/        # Agent knowledge (markdown)
-│   ├── prompts/system_prompt.py       # Impact Vision persona + instructions
-│   └── cli.py                         # CLI (7 subcommand groups + demo / assess / dashboard / serve-*)
-├── data/
-│   ├── raw/                           # IRIS+ Excel file (not committed)
-│   ├── processed/                     # JSON catalog cache (auto-generated)
-│   ├── dd_checklist.yaml              # 122 DD questions / 34 categories
-│   ├── regulatory/                    # Watch-list, jurisdictions, packs, SFDR 2.0 facts (sourced)
-│   ├── methodology/v1.yaml            # Every scoring weight and threshold (versioned)
-│   ├── standards_registry.yaml · benchmarks.yaml · concordance.yaml · hk_taxonomy.yaml
-│   ├── esrs_simplified_2026.yaml      # Revised ESRS (Reg 2026/1563) screening rows
-│   ├── scoring_config.yaml            # Sector baselines + keyword boosts
-│   ├── sdg_keywords.yaml              # SDG keyword mappings for 20+ sectors
-│   ├── core_metric_set_per_sdg.yaml · core_metric_sets_by_sector.yaml  # Curated core sets
-│   ├── claim_metric_map.yaml          # Rules mapping pitch quantities to IRIS+ IDs
-│   ├── glossary.yaml                  # Plain-language glossary (source of docs/glossary.md)
-│   ├── sample_decks/                  # Fictional sample pitch decks for `impact-vision demo`
-│   ├── fund_thesis.*.yaml             # Default + 4 regional thesis packs
-│   └── i18n/                          # 6 languages (en/es/fr/pt/zh/ar)
-├── docs/
-│   ├── fund-manager-guide.md          # Web-first task recipes for funds and consultants
-│   ├── reference/tools.md             # Generated list of all impact agent tools
-│   ├── methodology/calibration-protocol.md  # Expert calibration & methodology governance
-│   ├── glossary.md · dd-checklist.md · climate-and-lca.md
-│   └── cursor-integration.md          # Cursor/VS Code MCP setup
-├── examples/                          # Sample company, portfolio, MCP configs
-├── tests/                             # Test suite (impact + v2 + v3 + v4)
-└── .github/workflows/ci.yml           # Import smoke, tests, ruff, knowledge + extraction gates
-```
+Start with [the architecture guide](docs/architecture.md) for the assessment
+workflow, scoring dependencies, storage layout and permission boundaries.
+
+| If you're changing… | Start here |
+|---|---|
+| How a deck becomes a report | [Document pipeline](src/impact_vision/impact/pipeline.py) and [Python SDK](src/impact_vision/impact/sdk.py) |
+| Evidence, estimates and the IC gate | [Expected impact](src/impact_vision/impact/expected_impact.py) and [versioned parameters](data/methodology/) |
+| Monitoring and LP comparisons | [Company record](src/impact_vision/impact/company_record.py) and [annual monitoring](src/impact_vision/impact/annual_monitoring.py) |
+| Browser, REST API and terminal | [Web application](src/impact_vision/web/), [gateway](src/impact_vision/api_gateway/) and [terminal client](frontend/terminal/) |
+| Frameworks and agent integrations | [Framework modules](src/impact_vision/impact/frameworks/), [tool reference](docs/reference/tools.md) and [connectors](docs/connectors.md) |
+| Report content and audience rules | [Reporting guide](docs/reporting-guide.md), [decision report](src/impact_vision/impact/report_templates/decision_report.py) and [exports](src/impact_vision/impact/exports.py) |
 
 ## DD Checklist
 
@@ -605,10 +528,10 @@ tables: [docs/dd-checklist.md](docs/dd-checklist.md).
 
 ## Frameworks & Standards
 
-All frameworks below are exposed via the `framework_assess` tool, the
-MCP server, the REST API, and the Python SDK. Every framework ships with
-cross-references to IRIS+ metric IDs via the shared
-`cross_reference` module (61 concept mappings).
+This table describes the project's screening coverage. Confirm the applicable
+jurisdiction, reporting period and current requirements against the original
+standard before relying on a result. See the [tool reference](docs/reference/tools.md)
+for available checks and the `cross_reference` module (61 concept mappings).
 
 | Category | Framework | Coverage |
 |----------|-----------|----------|
@@ -618,7 +541,7 @@ cross-references to IRIS+ metric IDs via the shared
 | | Sector Benchmarks | 18 sectors (GIIN survey data) with aggregated 5D scores and coverage |
 | | Cross-Reference Mapping | 61 concepts mapped across IRIS+/GRI/EDCI/SFDR PAI/SASB/TCFD/ESRS/ISSB/PCAF/SBTi/TNFD/CDP/EU Taxonomy |
 | **ESG disclosure** | SASB | 17 industries, 77+ material topics |
-| | GRI | 34 standards (Universal + Topic), 120+ disclosures; successors applied by date: GRI 101 Biodiversity 2024 (from 2026), GRI 102 Climate Change / 103 Energy 2025 (from 2027) (v0.20) |
+| | GRI | 34 standards (Universal + Topic), 120+ disclosures; GRI 101 Biodiversity 2024 (from 2026); [GRI 102](https://www.globalreporting.org/pdf.ashx?id=29514) and [GRI 103](https://www.globalreporting.org/publications/documents/english/gri-103-energy-2025/) apply to reports and other materials published from 1 January 2027 |
 | | TCFD / IFRS S2 | 4 pillars, 11 disclosures, scenario analysis, Scope 1/2/3 |
 | | EDCI | 2026 PE/VC KPI fields, including non-core cybersecurity testing |
 | | UNPRI | 6 Principles, 27 actions |
@@ -633,7 +556,7 @@ cross-references to IRIS+ metric IDs via the shared
 | | SFDR 2.0 preview | Sustainable / Transition / ESG Basics preview (Commission, Council, Parliament or 2026-11-19 provisional agreement; 70% threshold, >=20% Taxonomy CapEx floor for fossil transition holdings, naming gate & professional AIF opt-out; proposed law, ~2029) |
 | | EU Omnibus I scope | CSRD/CSDDD in-scope decision tree (employee + turnover thresholds, FY2025-26 pause, VSME fallback) |
 | | CSDDD / HRDD | UNGP + OECD 6-step value-chain human-rights due diligence (salience ranking, grievance score, remediation tracker, readiness band) |
-| | EU Taxonomy | 6 environmental objectives, DNSH + Minimum Safeguards; (EU) 2026/73 simplification (10 % materiality threshold); `framework_assess` `eu_taxonomy` (v0.20) |
+| | EU Taxonomy | 6 environmental objectives, DNSH + Minimum Safeguards; [(EU) 2026/73](https://eur-lex.europa.eu/eli/reg_del/2026/73/oj), optional below-10% test per KPI for non-financial undertakings with separate OpEx conditions; `framework_assess` `eu_taxonomy` |
 | | UK FCA SDR & Anti-Greenwashing | Fair/clear/not-misleading check + PS23/16 *Sustainability Impact* label (≥70% qualifying assets, ToC, investor contribution, `ESG 4.3.2R` `"impact"` naming guard) & BlueMark Fund ID 4-pillar rating (v0.21) |
 | | EU green claims (ECGT 2024/825) | Likely ECGT/UCPD breaches (generic claims, offset-based neutrality, unplanned future claims) in `greenwashing_detect`; shelved-GCD tests as best practice |
 | | HKEX ESG Code · Hong Kong Taxonomy | Appendix C2 gap check of a report: Part B, Part C A1–A3 / B1–B8 KPIs (met, explained or silent), Part D climate by issuer type, en / zh-HK. HKMA Taxonomy: eligibility candidates from text + alignment % (Phase 1 / 2A; 2B flagged as consultation) |
@@ -649,7 +572,7 @@ cross-references to IRIS+ metric IDs via the shared
 | | NGFS scenarios | Physical/transition portfolio exposure across 7 NGFS pathways + illustrative value-at-risk |
 | **Impact management** | ISO/UNDP 53001:2026 · UNDP SDG Impact | Certifiable SDG Management System Standard (Clauses 4–10 PDCA + Strategy, Management Approach, Transparency & Governance pillars) (v0.21) |
 | | B Lab Standards V2 (Version 7) | Foundation Requirements + non-compensatory pass/fail minimums across all 7 Mandatory Impact Topics, scaled by size tier (v0.21) |
-| | Impact Frontiers IPRN · GIIN COMPASS | 5-pillar IPRN for PE/VC LP reports + **GIIN COMPASS** (*Scale · Pace · Efficiency*) cross-portfolio impact comparison (`giin_compass`) (v0.21) |
+| | Impact Frontiers IPRN · GIIN COMPASS | [IPRN V1](https://impactreporting.org/what-to-report/) has six content sections including optional independent review. Our five local groups measure cue coverage, not conformance. [GIIN COMPASS](https://thegiin.org/publication/research/compass-the-methodology-for-comparing-and-assessing-impact/) is a reference: `giin_compass` returns local period change, linear pace and attributed change per USD 1 million, not the [official calculations](https://s3.amazonaws.com/giin-web-assets/giin/assets/publication/research/compass-methodology-for-service-providers.pdf#page=21). |
 | | ICMA Harmonised Impact · SLBP | GSS+ Use-of-Proceeds 4 pillars, Green Enabling safeguards, Harmonised Impact Reporting (pro-rata & ex-ante/ex-post) & SLBP/SLLP 5-component check + Convergence 4Cs Catalytic Capital Stack designer (v0.21) |
 | | IFC OPIM | 9-principle verification readiness + Principle 8 exit-impact |
 | | SROI | Deadweight / attribution / displacement / drop-off adjustments |
@@ -720,13 +643,14 @@ impact-vision serve-web --open        # http://127.0.0.1:8787
 | `/api/v1/*` | REST gateway |
 
 **No API key needed to start:** click **Analyze a pitch deck** (or drop a
-PDF/Word/Markdown file on the welcome screen). You get the IC verdict card in
-about a second, then **View report** opens the decision report full-screen
+PDF/Word/Markdown file on the welcome screen). Choose **View report** to
+open the decision report full-screen
 with audience (full / IC / LP / regulator / public), language (English /
 繁體中文 / 简体中文) and theme switches, plus downloads (IC memo, Word, Excel,
-CSV). **Share…** creates a signed read-only link (LP or public edition by
-default, 7–90 days); deleting the report revokes it. Set
-`IMPACT_VISION_SHARE_HMAC_KEY` to keep links valid across machines.
+CSV). **Share…** creates a signed read-only link. Anyone with the link can
+open its edition until expiry or withdrawal. Revoke one link in the viewer
+or delete the report to invalidate all its links. If you host the app for
+others, review [team deployment](docs/team-deployment.md) first.
 
 The chat UI runs the same agent as the CLI (tools, skills, permissions) with
 streaming replies, tool cards, uploads, a **Companies** tab (stage, expected
@@ -741,8 +665,13 @@ DeepSeek, Ollama or any compatible endpoint). No build step, no CDN.
 # Install with dev dependencies
 pip install -e ".[dev]"
 
-# Run all tests
+# Run the test suite
 python -m pytest tests/ -v
+
+# Include the local Chromium checks used in the report-qa CI job
+pip install -e ".[dev,pdf]" axe-playwright-python
+python -m playwright install chromium
+python -m pytest tests/visual tests/test_web_chat_browser.py -q
 
 # Focused subsets
 python -m pytest tests/test_impact.py -v                    # engine + frameworks

@@ -21,9 +21,9 @@ from __future__ import annotations
 
 from impact_vision.impact.text_sections import scoring_text
 
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from impact_vision.impact.catalog import load_catalog_json
 from impact_vision.impact.database import MetricStore, get_metric_store
@@ -61,6 +61,9 @@ from impact_vision.impact.portfolio_rollup import (
 )
 from impact_vision.impact.regulatory_calendar import build_regulatory_calendar
 from impact_vision.impact.sdg_mapper import map_sdg_alignment
+
+if TYPE_CHECKING:
+    from impact_vision.impact.metric_import import ImportResult
 
 
 class ImpactVision:
@@ -109,7 +112,7 @@ class ImpactVision:
         fd = assess_five_dimensions(company, self._store)
         return Assessment(
             company=company,
-            assessed_at=date.today().isoformat(),
+            timestamp=datetime.now(timezone.utc).isoformat(),
             sdg_alignments=sdgs,
             five_dimensions=fd,
         )
@@ -194,6 +197,7 @@ class ImpactVision:
         greenwashing_score: float | None = None,
         exclusion_pass: bool | None = None,
         exclusion_detail: str = "",
+        metric_import: ImportResult | None = None,
     ) -> DealScorecard:
         thesis = thesis or self.load_thesis(thesis_path)
         text = assessment.company.assessment_text or assessment.company.description or ""
@@ -216,6 +220,7 @@ class ImpactVision:
             greenwashing_score=greenwashing_score,
             exclusion_pass=exclusion_pass,
             exclusion_detail=exclusion_detail,
+            metric_import=metric_import,
         )
 
     def render_ic_memo(

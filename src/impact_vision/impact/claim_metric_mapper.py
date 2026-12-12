@@ -18,7 +18,8 @@ from functools import lru_cache
 import yaml
 
 from impact_vision.impact._paths import data_path
-from impact_vision.impact.extractors.regex_extractor import _FORWARD_RE, _NUMBER_UNIT
+from impact_vision.impact.expected_impact import _GOAL_BEFORE, _PEOPLE, _TARGET_WORDS, _non_reach
+from impact_vision.impact.extractors.regex_extractor import _FORWARD_RE, _quantity_matches
 
 # Clause boundaries inside a sentence (the decimal point in "1.8" is not one).
 _CLAUSE_SPLIT = re.compile(
@@ -98,7 +99,7 @@ def map_claim_metrics(sentence: str, *, forward_looking: bool = False) -> list[M
     lowered = sentence.lower()
     found: dict[str, MetricMapping] = {}
 
-    matches = list(_NUMBER_UNIT.finditer(sentence))
+    matches = _quantity_matches(sentence)
     unit_counts: dict[str, int] = {}
     for m in matches:
         u = _norm_unit(m.group("unit"), sentence[m.end():])
@@ -110,6 +111,10 @@ def map_claim_metrics(sentence: str, *, forward_looking: bool = False) -> list[M
         except ValueError:
             continue
         unit = _norm_unit(m.group("unit"), sentence[m.end():])
+        if unit in _PEOPLE or unit + "s" in _PEOPLE or unit == "family":
+            if (_TARGET_WORDS.search(sentence) or _GOAL_BEFORE.search(sentence[:m.start()])
+                    or _non_reach(sentence, m.start(), m.end("value"), m.start("unit"), m.end())):
+                continue  # plans and adverse counts are not clients served
         # The unit is part of the evidence ("tCO2e" says CO2 even when the
         # sentence doesn't), so it's always in the context.
         contexts = [f"{_clause(lowered, m.start(), m.end())} {unit}"]

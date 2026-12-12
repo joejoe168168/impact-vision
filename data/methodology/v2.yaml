@@ -14,9 +14,16 @@
 #
 # Every number below is a documented assumption, labelled "illustrative" until
 # the expert calibration study (roadmap W2.6) replaces it.
-version: "2.2.0"
-effective: "2026-11-10"
-as_of: "2026-11-10"
+version: "2.3.0"
+effective: "2026-12-12"
+as_of: "2026-12-12"
+# 2.3.0 (2026-12-12): match depth to headline reach before simulation. Intent
+# is not reach; unlinked depth is a provisional assumption and cannot clear
+# the IC gate. Keep the document-level evidence rubric. Assurance is not a
+# counterfactual; deadweight netting also requires an asserted comparison
+# on the change claim itself. Textual matches are not independent validation.
+# https://impactfrontiers.org/norms/five-dimensions-of-impact/enterprise-contribution/
+# https://media.nesta.org.uk/documents/standards_of_evidence.pdf#page=3
 # 2.2.0 (2026-11-10, release 0.20.0): the IC gate can say "ready" (C8). Core-metric
 #   completeness left `gate.ready` (it is disclosure, not evidence) and is a note on
 #   a ready verdict plus a reporting item; two evidence conditions replaced it:
@@ -54,12 +61,11 @@ evidence_levels:
   5: {label: "Replicated at scale", sigma: 0.12, p_success: 0.93}
 # Evidence level each signal found in a claim implies; a claim takes the
 # highest. A quantified claim with no signal is taken as level
-# `quantified_min_level`. (Roadmap C11 part 2: verification is assurance, not
-# causality, and a bare count shows no change. Not changed in 2.2.0: the values
-# here are the ones 2.1.0 has always used; a later methodology version revisits them.)
+# `quantified_min_level` for extraction compatibility. A count by itself
+# cannot qualify a people outcome as having measured depth.
 signal_levels:
   controlled_evaluation: 3
-  third_party_verified: 3
+  third_party_verified: 3   # legacy assurance signal for scoring, not a comparison group
   audited: 2
   certified: 2
   baseline_comparison: 2
@@ -67,8 +73,8 @@ quantified_min_level: 2
 # Third-party verification of a figure tightens it one notch.
 verified_sigma_factor: 0.7
 
-# Change that would have happened anyway. A comparison or control group nets
-# it out already (level ≥ 3); otherwise this prior applies (mean, sigma).
+# Change that would have happened anyway. The model assumes netting only
+# with a comparison signal on the change claim AND the minimum level.
 deadweight:
   netted_from_level: 3
   default: {mean: 0.30, sigma: 0.5}
@@ -97,8 +103,9 @@ duration_years:
 # and the evidence plan says so.
 depth_unknown: {mean: 0.10, sigma: 1.0}
 
-# Evidence quality (0–100) = 20 × the reach-weighted NESTA level of the
-# outcomes, +10 when any figure is third-party verified, capped at 100.
+# Document evidence quality (0–100) = 20 × mean reported evidence level
+# (reach, linked depth and tonnes when available), plus 10 for any
+# verification signal in the document; not verification of the headline.
 evidence_quality:
   per_level: 20
   verified_bonus: 10

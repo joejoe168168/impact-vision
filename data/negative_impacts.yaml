@@ -6,6 +6,9 @@
 #   materiality = severity × likelihood (1–9); ≥ 6 is material.
 # A control the company discloses in its own words lowers likelihood by one
 # step (never below 1). The list prompts diligence; it is not a finding.
+# Rows without when_any are sector-wide. Other rows need at least one
+# asserted activity cue. These are illustrative screening choices, not
+# prescribed sector weights, verification of controls or findings of harm.
 # `pai` points to the SFDR PAI indicator where one applies; `dnsh` to the EU
 # Taxonomy environmental objective at stake.
 as_of: "2026-10-09"
@@ -20,12 +23,59 @@ sectors:
     - {id: labour_supply, impact: "Forced or child labour in the polysilicon / mineral supply chain", stakeholder: "supply-chain workers", severity: 3, likelihood: 2, pai: "PAI 10 (UNGC/OECD violations)", controls: ["supply chain due diligence", "supplier audit", "traceab", "uflpa", "conflict minerals", "responsible sourcing"]}
   agriculture:
     - {id: water, impact: "Water abstraction stresses local sources", stakeholder: "communities, ecosystems", severity: 2, likelihood: 2, pai: "PAI 6 / 8 (water)", dnsh: water, controls: ["water withdrawal", "water use per", "drip", "rainwater", "recycled water"]}
-    - {id: pollution, impact: "Manure, run-off or pesticides pollute soil and water", stakeholder: "communities, ecosystems", severity: 3, likelihood: 2, dnsh: pollution, controls: ["run-off", "lagoon", "biogas", "manure management", "integrated pest", "buffer strip", "wastewater treat"]}
-    - {id: amr, impact: "Antibiotic overuse drives antimicrobial resistance", stakeholder: "public health", severity: 3, likelihood: 2, controls: ["antibiotic", "veterinary protocol", "stewardship"]}
+    - id: pollution
+      when_any: &livestock
+        [livestock, pig farm, pig farms, pigs, piggery, piggeries, swine, hogs, poultry, chickens,
+         broilers, cattle, dairy farm, dairy farms, sheep, goats, animal husbandry,
+         畜牧, 家畜, 養豬, 养猪, 豬場, 猪场, 家禽, 奶牛]
+      impact: "Manure and effluent pollute soil and water"
+      stakeholder: "communities, ecosystems"
+      severity: 3
+      likelihood: 2
+      dnsh: pollution
+      controls: &manure_controls [covered lagoon, covered-lagoon, biogas plant, manure management, effluent treatment, wastewater treatment]
+    - id: amr
+      when_any: *livestock
+      impact: "Antibiotic overuse drives antimicrobial resistance"
+      stakeholder: public health
+      severity: 3
+      likelihood: 2
+      controls: &amr_controls [antibiotic stewardship, antibiotic-stewardship, antimicrobial stewardship, veterinary protocol, reduced antibiotic use, restricted antibiotic use]
+    - id: crop_pollution
+      when_any:
+        [crop production, crop cultivation, crop farming, grow crops, grow vegetables, grow fruit,
+         cultivate crops, cropland, orchard, orchards, pesticide, pesticides,
+         農作物種植, 农作物种植, 果園, 果园, 農藥, 农药]
+      impact: "Field run-off or pesticides pollute soil and water"
+      stakeholder: "communities, ecosystems"
+      severity: 3
+      likelihood: 2
+      dnsh: pollution
+      controls: [integrated pest management, buffer strip, runoff control, run-off control, retention pond]
+    - id: food_safety
+      when_any: &cold_storage
+        [cold storage, cold store, cold stores, cold room, cold rooms, cold chain facility,
+         cold chain facilities, cold chain operator, refrigerated storage, refrigerated warehouse,
+         refrigerated warehouses, refrigerated transport, temperature controlled storage,
+         冷庫, 冷库, 冷藏, 冷鏈倉儲, 冷链仓储]
+      impact: "Temperature failures can spoil food or make it unsafe"
+      stakeholder: public health
+      severity: 3
+      likelihood: 2
+      controls: [temperature monitoring, temperature logs, continuous temperature recording, temperature alarms, HACCP plan, 溫度監測, 温度监测]
+    - id: refrigerants
+      when_any: *cold_storage
+      impact: "Refrigerant leaks can increase greenhouse gas emissions"
+      stakeholder: climate
+      severity: 2
+      likelihood: 2
+      dnsh: climate_mitigation
+      controls: [refrigerant recovery, leak detection, leak testing, refrigerant leak checks, leak inspections]
+    - {id: workers, impact: "Occupational injuries", stakeholder: workers, severity: 2, likelihood: 2, controls: [safety training, protective equipment, safety inspections]}
     - {id: deforestation, impact: "Land conversion or deforestation in the supply base", stakeholder: "ecosystems", severity: 3, likelihood: 1, pai: "PAI 7 (biodiversity-sensitive areas)", dnsh: biodiversity, controls: ["deforestation-free", "no deforestation", "eudr", "land-use policy"]}
   livestock:
-    - {id: pollution, impact: "Manure and effluent pollute soil and water", stakeholder: "communities, ecosystems", severity: 3, likelihood: 3, dnsh: pollution, controls: ["lagoon", "biogas", "manure management", "effluent", "wastewater treat"]}
-    - {id: amr, impact: "Antibiotic overuse drives antimicrobial resistance", stakeholder: "public health", severity: 3, likelihood: 2, controls: ["antibiotic", "veterinary protocol", "stewardship"]}
+    - {id: pollution, impact: "Manure and effluent pollute soil and water", stakeholder: "communities, ecosystems", severity: 3, likelihood: 3, dnsh: pollution, controls: *manure_controls}
+    - {id: amr, impact: "Antibiotic overuse drives antimicrobial resistance", stakeholder: "public health", severity: 3, likelihood: 2, controls: *amr_controls}
     - {id: welfare, impact: "Poor animal welfare", stakeholder: "animals", severity: 2, likelihood: 2, controls: ["welfare", "enrichment", "stocking density", "group-housing"]}
   fintech:
     - {id: overindebt, impact: "Clients become over-indebted", stakeholder: "borrowers", severity: 3, likelihood: 2, controls: ["over-indebtedness", "repayment capacity", "loan cap", "affordab", "credit bureau", "client protection"]}

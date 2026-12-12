@@ -151,5 +151,5 @@ jobs:
         run: |
           pip install -e ".[dev,pdf]" axe-playwright-python
           python -m playwright install --with-deps chromium
-      - name: axe-core + responsive checks (390 / 1024 / 1440 px, light & dark)
-        run: pytest tests/visual -q --tb=short
+      - name: Report accessibility and layout, chat navigation and sharing in Chromium
+        run: pytest tests/visual tests/test_web_chat_browser.py -q --tb=short

@@ -239,104 +239,90 @@ def render_dd_questionnaire_html(
     """Render the questionnaire helper as a self-contained HTML page."""
     today = run_at or date.today().isoformat()
 
-    cov_kind, cov_bar = _coverage_band(result.coverage_pct)
-    ev_kind, _ = _evidence_band(result.avg_evidence_level)
-    hp_count = len(result.high_priority_gaps)
+    from impact_vision.impact.report_templates.review_design import review_head, review_label
 
-    # --- Hero ------------------------------------------------------------
+    def label(key: str) -> str:
+        return review_label(key, lang)
+
+    # Reference the same questions in the opening brief and the complete request.
+    questions_sorted = sorted(result.unanswered, key=_question_sort_key)
+    first_by_category: dict[str, tuple[int, DDQuestion]] = {}
+    for idx, question in enumerate(questions_sorted, 1):
+        first_by_category.setdefault(question.category, (idx, question))
+    hp_count = _priority_counts(questions_sorted)["high"]
+    has_scope = result.total_questions > 0
     hero = render_hero(
         eyebrow="Impact DD — Questionnaire Helper",
         title=escape(company_name),
-        subtitle=(
-            "Risk-first follow-up questionnaire generated from the Impact "
-            f"Vision DD checklist, anchored to <b>{escape(document_label)}</b>. "
-            "Send the <i>Information Request</i> section below to the "
-            "founder / sponsor as the next DD step."
-        ),
-        meta=[
-            ("Date",       today),
-            ("Questions",  str(result.total_questions)),
-            ("To ask",     str(len(result.unanswered))),
-            ("Reviewer",   reviewer or "—"),
-        ],
+        subtitle=f'<b>{label("scope")}</b> · {escape(document_label)}',
+        meta=[("Date", today), ("Questions", str(result.total_questions)), ("Reviewer", reviewer or "—")],
     )
-
-    # --- KPIs ------------------------------------------------------------
+    direction = label("request") if questions_sorted else label("review" if has_scope else "no_checklist")
+    strip = (
+        f'<section class="review-strip {"warn" if questions_sorted else "neutral"}">'
+        f'<p class="decision">{direction}</p>'
+        f'<p>{label("missing") if questions_sorted else label("none") if has_scope else ""}</p>'
+        f'<p class="scope-note">{label("scope_note")}</p></section>'
+    )
+    avg = f"{result.avg_evidence_level:.1f}/5" if result.addressed else "—"
+    coverage = f"{result.coverage_pct:.0f}%" if has_scope else "—"
     kpis = [
-        {
-            "label": "Checklist coverage",
-            "value": f"{result.coverage_pct:.0f}%",
-            "sub": f"{len(result.addressed)} of {result.total_questions} addressed",
-            "kind": cov_kind,
-            "badge": cov_kind.upper(), "badge_kind": cov_kind,
-        },
-        {
-            "label": "High-priority gaps",
-            "value": str(hp_count),
-            "sub": "questions flagged priority=high",
-            "kind": "fail" if hp_count >= 5 else "warn" if hp_count >= 1 else "pass",
-            "badge": "ASK FIRST" if hp_count else "CLEAR",
-            "badge_kind": "fail" if hp_count else "pass",
-        },
-        {
-            "label": "Avg evidence level",
-            "value": f"{result.avg_evidence_level:.1f}"
-                     f"<span style='font-size:0.55em;color:var(--text-muted)'>/5</span>",
-            "sub": "NESTA Standards of Evidence",
-            "kind": ev_kind,
-        },
-        {
-            "label": "Questions to send",
-            "value": str(len(result.unanswered)),
-            "sub": "full information request below",
-            "kind": "neutral",
-        },
+        {"label": "Checklist coverage", "value": coverage,
+         "sub": f"{len(result.addressed)} of {result.total_questions} addressed"},
+        {"label": "High-priority gaps", "value": str(hp_count),
+         "sub": "ASK FIRST" if hp_count else "no high-priority gaps"},
+        {"label": "Questions to send", "value": str(len(questions_sorted)),
+         "sub": '<a href="#questionnaire">Information request</a>'},
+        {"label": "Avg evidence level", "value": avg, "sub": "NESTA Standards of Evidence"},
     ]
 
-    # --- Section: Key risk areas ---------------------------------------
+    # A gap is not a negative finding. Rank open areas rather than invent a risk grade.
     cat_rows = _category_rollup(result.addressed, result.unanswered)
-    # Top 5 risky categories (≥1 high gap OR coverage < 40%)
-    risk_rows = [r for r in cat_rows if r[4] > 0 or r[3] < 40.0][:5]
-    if not risk_rows:
-        risk_rows = cat_rows[:3]
-
-    risk_cards: list[str] = []
+    risk_rows = [r for r in cat_rows if r[0] in first_by_category][:5]
+    area_rows = []
+    work_items = []
     for cat, addr_n, total, pct_cat, hi in risk_rows:
-        cov_colour = "green" if pct_cat >= 70 else "orange" if pct_cat >= 40 else "red"
-        severity = "fail" if (hi >= 2 or pct_cat < 40) else "warn" if (hi >= 1 or pct_cat < 70) else "pass"
-        sev_label = {"fail": "HIGH RISK", "warn": "MEDIUM", "pass": "LOW"}[severity]
-        risk_cards.append(
-            f'<div class="risk-card {severity}">'
-            f'<div class="risk-head">'
-            f'<div class="risk-cat">{escape(_category_label(cat))}</div>'
-            f'<div class="risk-sev pill {severity}">{sev_label}</div>'
-            f'</div>'
-            f'<div class="risk-stats">'
-            f'<span><b>{addr_n}/{total}</b> addressed</span> · '
-            f'<span>{pct_cat:.0f}% coverage</span> · '
-            + (f'<span style="color:var(--danger)"><b>{hi}</b> high-priority gap{"s" if hi != 1 else ""}</span>' if hi else '<span>no high-priority gaps</span>')
-            + '</div>'
-            f'<div class="bar-track" style="height:8px"><div class="bar-fill {cov_colour}" style="width:{int(max(0, min(100, pct_cat)))}%"></div></div>'
-            f'</div>'
+        area_rows.append(
+            f'<tr><td class="area-name"><b>{escape(_category_label(cat))}</b></td>'
+            f'<td>{addr_n}/{total}</td><td>{total - addr_n}</td>'
+            f'<td><span class="pill {"warn" if hi else "na"}">{hi}</span></td>'
+            f'<td>{pct_cat:.0f}%<div class="bar-track" aria-hidden="true">'
+            f'<div class="bar-fill coverage" style="width:{pct_cat:.1f}%"></div></div></td></tr>'
         )
-    risk_html = (
-        '<section class="card" id="risks">'
-        '<h2 class="section-title">Key risk areas</h2>'
-        '<p class="section-lede">Categories ranked by severity '
-        '(count of high-priority gaps, then coverage percentage). '
-        'These are the areas to interrogate first in the DD call.</p>'
-        '<div class="risk-grid">' + "".join(risk_cards) + '</div>'
-        '</section>'
-    )
-
-    # --- Section: Information Request (priority questionnaire) ---------
-    # Sort unanswered by (priority, DD sequence, category, id)
-    questions_sorted: list[DDQuestion] = sorted(result.unanswered, key=_question_sort_key)
+        idx, question = first_by_category[cat]
+        asks = _evidence_asks_for(question)
+        evidence = asks[0] if asks else label("response")
+        work_items.append(
+            '<li><div>'
+            f'<div class="topic"><span>{escape(_category_label(cat))}</span>'
+            f'<code>{escape(question.id)}</code></div>'
+            f'<a href="#request-{idx}">{escape(question.question)}</a>'
+            f'<span class="muted"><b>Attach / ask for:</b> <span>{escape(evidence)}</span></span>'
+            '</div></li>'
+        )
+    risk_html = '<section class="card" id="risks"><h2 class="section-title">Key risk areas</h2>'
+    if area_rows:
+        risk_html += (
+            '<p class="section-lede">Worst-covered categories with high-priority gaps float to the top.</p>'
+            '<table class="data"><thead><tr><th>Category</th><th>Addressed / Total</th>'
+            f'<th>{label("open")}</th><th>High-priority gaps</th><th>Coverage</th></tr></thead>'
+            f'<tbody>{"".join(area_rows)}</tbody></table>'
+        )
+    else:
+        risk_html += f'<p>{label("none" if has_scope else "no_checklist")}</p>'
+    risk_html += '</section>'
+    follow_up = (
+        '<section class="card" id="follow-up">'
+        f'<h2 class="section-title">{label("follow_up")}</h2>'
+        f'<p class="section-lede">{label("first")}</p>'
+        f'<ol class="worklist">{"".join(work_items[:3])}</ol></section>'
+    ) if work_items else ""
 
     # Group by priority band for the callout
     by_priority: dict[str, list[DDQuestion]] = defaultdict(list)
     for q in questions_sorted:
-        by_priority[(q.priority or "medium").lower()].append(q)
+        priority = (q.priority or "medium").lower()
+        by_priority[priority if priority in {"high", "medium", "low"} else "medium"].append(q)
 
     q_sections: list[str] = []
     q_idx = 0
@@ -344,8 +330,8 @@ def render_dd_questionnaire_html(
         qs = by_priority.get(band, [])
         if not qs:
             continue
-        band_class = {"high": "fail", "medium": "warn", "low": "na"}[band]
-        band_label = {"high": "Priority 1 — Ask first", "medium": "Priority 2 — Ask in follow-up", "low": "Priority 3 — Nice to have"}[band]
+        band_class = {"high": "warn", "medium": "na", "low": "na"}[band]
+        band_label = {"high": "Priority 1 — Ask first", "medium": "Priority 2 — Ask in follow-up", "low": label("priority3")}[band]
         q_sections.append(
             f'<h3 class="q-band"><span class="pill {band_class}">'
             f'{len(qs)}</span> {band_label}</h3>'
@@ -366,22 +352,20 @@ def render_dd_questionnaire_html(
                     f'<div class="q-followup"><b>Probe further:</b> {escape(q.follow_up)}</div>'
                     if q.follow_up else ''
                 )
-                asks = _evidence_asks_for(q)
-                evidence_html = ''
-                if asks:
-                    evidence_html = (
-                        '<div class="q-evidence"><b>Attach / ask for:</b><ul>'
-                        + "".join(f'<li>{escape(a)}</li>' for a in asks)
-                        + '</ul></div>'
-                    )
+                asks = _evidence_asks_for(q) or [label("response")]
+                evidence_html = (
+                    '<div class="q-evidence"><b>Attach / ask for:</b><ul>'
+                    + "".join(f'<li>{escape(a)}</li>' for a in asks)
+                    + '</ul></div>'
+                )
                 q_sections.append(
-                    f'<div class="q-card">'
+                    f'<div class="q-card" id="request-{q_idx}">'
                     f'<div class="q-head">'
                     f'<span class="q-num">{q_idx}.</span>'
                     f'<span class="q-id">{escape(q.id or "")}</span>'
                     + (f'<span class="q-dim">{escape(q.dimension.replace("_", " ").capitalize())}</span>'
                        if q.dimension else "")
-                    + '</div>'
+                    + f'<span class="pill warn">{label("open")}</span></div>'
                     f'<div class="q-text">{escape(q.question)}</div>'
                     f'{follow}'
                     f'{evidence_html}'
@@ -392,9 +376,7 @@ def render_dd_questionnaire_html(
 
     if not questions_sorted:
         q_sections = [
-            '<div class="callout ok">Every checklist question is already '
-            'addressed by the supplied document — no information request '
-            'needed at this stage.</div>'
+            f'<div class="callout">{label("none" if has_scope else "no_checklist")}</div>'
         ]
 
     info_request_html = (
@@ -406,10 +388,8 @@ def render_dd_questionnaire_html(
         'Each question lists the supporting documents to request alongside '
         'the answer.</p>'
         + "".join(q_sections)
-        + '<p class="questionnaire-footer">Tip: use <code>'
-        'ImpactVision().render_dd_questionnaire_docx(...)</code> '
-        'to export an editable Word (.docx) version of this section.</p>'
-        '</section>'
+        + (f'<p class="questionnaire-footer">{label("reply_note")}</p>' if questions_sorted else "")
+        + '</section>'
     )
 
     # --- Section: Evidence / document gaps -----------------------------
@@ -439,6 +419,7 @@ def render_dd_questionnaire_html(
             'the founder should provide. Each row aggregates all questions that '
             'need the same class of evidence, so you can request them in a '
             'single email.</p>'
+            f'<p class="scope-note">{label("tracking")}</p>'
             '<table class="data"><thead><tr>'
             '<th>Document / evidence</th>'
             '<th># questions</th>'
@@ -450,13 +431,13 @@ def render_dd_questionnaire_html(
         evidence_html = (
             '<section class="card" id="evidence-gaps">'
             '<h2 class="section-title">Evidence &amp; document gaps</h2>'
-            '<div class="callout ok">No additional supporting documents required '
-            '— all unanswered questions can be answered directly by the founder.</div>'
+            f'<div class="callout">{label("response" if questions_sorted else "none" if has_scope else "no_checklist")}</div>'
             '</section>'
         )
 
     # --- Section: Overview / coverage snapshot -------------------------
     pct = max(0, min(100, int(result.coverage_pct)))
+    coverage_detail = f"{result.coverage_pct:.1f}%" if has_scope else "—"
     overview = (
         '<section class="card" id="overview">'
         '<h2 class="section-title">Coverage snapshot</h2>'
@@ -464,11 +445,11 @@ def render_dd_questionnaire_html(
         'answers the checklist. Full category breakdown is further below.</p>'
         '<h3>Overall coverage</h3>'
         '<div class="bar-track" style="height:14px">'
-        f'<div class="bar-fill {cov_bar}" style="width:{pct}%"></div></div>'
+        f'<div class="bar-fill coverage" style="width:{pct}%"></div></div>'
         f'<p style="margin-top:6px;font-size:0.88em;color:var(--text-secondary)">'
-        f'<b>{result.coverage_pct:.1f}%</b> of {result.total_questions} '
+        f'<b>{coverage_detail}</b> of {result.total_questions} '
         f'checklist questions addressed · avg evidence level '
-        f'<b>{result.avg_evidence_level:.1f}/5</b>.</p>'
+        f'<b>{avg}</b>.</p>'
         '</section>'
     )
 
@@ -476,9 +457,9 @@ def render_dd_questionnaire_html(
     cat_body = ""
     for cat, addr_n, total, pct_cat, hi in cat_rows:
         p = max(0, min(100, int(pct_cat)))
-        cov_colour = "green" if pct_cat >= 70 else "orange" if pct_cat >= 40 else "red"
+        cov_colour = "coverage"
         hi_cell = (
-            f'<span class="pill fail">{hi}</span>' if hi
+            f'<span class="pill warn">{hi}</span>' if hi
             else '<span style="color:var(--text-secondary)">—</span>'
         )
         cat_body += (
@@ -506,7 +487,9 @@ def render_dd_questionnaire_html(
         by_level[m.evidence_level].append(m)
 
     addressed_inner: list[str] = []
-    if not result.addressed:
+    if not has_scope:
+        addressed_inner.append(f'<div class="callout">{label("no_checklist")}</div>')
+    elif not result.addressed:
         addressed_inner.append(
             '<div class="callout warn">No checklist questions appear to be '
             'addressed in the supplied document.</div>'
@@ -536,7 +519,7 @@ def render_dd_questionnaire_html(
             )
     addressed_html = (
         '<section class="card" id="addressed">'
-        '<details>'
+        '<details open>'
         '<summary><h2 class="section-title" style="display:inline-block;margin:0">'
         'Questions already addressed (appendix)</h2></summary>'
         '<p class="section-lede">Audit-trail of what the auto-matcher picked '
@@ -549,8 +532,8 @@ def render_dd_questionnaire_html(
 
     # --- Section: Evidence legend --------------------------------------
     legend_rows = "".join(
-        f'<tr><td><b>{lvl}</b></td><td>{escape(label)}</td></tr>'
-        for lvl, label in EVIDENCE_LEVELS.items()
+        f'<tr><td><b>{lvl}</b></td><td>{escape(description)}</td></tr>'
+        for lvl, description in EVIDENCE_LEVELS.items()
     )
     legend_html = (
         '<section class="card" id="legend">'
@@ -561,71 +544,27 @@ def render_dd_questionnaire_html(
         + legend_rows + '</tbody></table></section>'
     )
 
-    toc = render_toc([
-        ("risks",          "1. Key risk areas"),
-        ("questionnaire",  "2. Information request"),
-        ("evidence-gaps",  "3. Evidence & document gaps"),
-        ("overview",       "4. Coverage snapshot"),
-        ("categories",     "5. By category"),
-        ("addressed",      "6. Addressed (appendix)"),
-        ("legend",         "7. Evidence levels"),
-    ])
-
-    extra_css = """
-    <style>
-      .risk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 10px; }
-      .risk-card { padding: 14px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); border-left-width: 4px; }
-      .risk-card.fail { border-left-color: var(--danger); }
-      .risk-card.warn { border-left-color: var(--warning); }
-      .risk-card.pass { border-left-color: var(--success); }
-      .risk-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-      .risk-cat { font-weight: 700; color: var(--text); }
-      .risk-sev { font-size: 0.72em; font-weight: 700; letter-spacing: 0.04em; }
-      .risk-stats { font-size: 0.85em; color: var(--text-secondary); margin: 6px 0 8px; line-height: 1.45; }
-
-      .q-band { margin-top: 18px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-      .q-cat { margin: 10px 0; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
-      .q-cat > summary { padding: 10px 14px; cursor: pointer; font-weight: 600; color: var(--text); display: flex; justify-content: space-between; align-items: center; list-style: none; }
-      .q-cat > summary::-webkit-details-marker { display: none; }
-      .q-cat > summary::before { content: "▸"; margin-right: 8px; color: var(--text-secondary); transition: transform 0.15s; }
-      .q-cat[open] > summary::before { transform: rotate(90deg); display: inline-block; }
-      .q-cat-label { flex: 1; }
-      .q-cat-count { font-size: 0.75em; background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 10px; font-weight: 700; }
-
-      .q-card { margin: 10px 14px 14px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
-      .q-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 0.78em; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
-      .q-num { font-weight: 800; color: var(--primary); }
-      .q-id { background: var(--bg); padding: 1px 6px; border-radius: 4px; font-family: monospace; }
-      .q-dim { margin-left: auto; background: var(--primary-light); color: var(--primary); padding: 1px 7px; border-radius: 10px; font-weight: 600; }
-      .q-text { font-weight: 600; color: var(--text); line-height: 1.5; }
-      .q-followup { margin-top: 6px; padding: 6px 10px; background: var(--bg); border-left: 3px solid var(--warning); border-radius: 0 4px 4px 0; font-size: 0.88em; color: var(--text-secondary); }
-      .q-evidence { margin-top: 8px; font-size: 0.85em; color: var(--text); }
-      .q-evidence ul { margin: 4px 0 0 18px; padding: 0; }
-      .q-evidence li { margin: 2px 0; color: var(--text-secondary); }
-      .q-answer { margin-top: 10px; font-size: 0.85em; color: var(--text-secondary); }
-      .q-answer-slot { margin-top: 4px; min-height: 44px; border: 1px dashed var(--border); border-radius: 6px; padding: 8px; background: #fafbfc; }
-
-      .questionnaire-footer { margin-top: 14px; font-size: 0.85em; color: var(--text-muted); font-style: italic; }
-      .questionnaire-footer code { background: var(--bg); padding: 1px 6px; border-radius: 4px; font-size: 0.92em; }
-
-      @media print {
-        .q-cat > summary::before { display: none; }
-        details { display: block !important; }
-        summary { pointer-events: none; }
-        .q-card { break-inside: avoid; }
-        .risk-card { break-inside: avoid; }
-      }
-    </style>
-    """
+    sections = [
+        ("risks",          "Key risk areas"),
+        *([("follow-up", label("follow_up"))] if follow_up else []),
+        ("questionnaire",  "Information request"),
+        ("evidence-gaps",  "Evidence &amp; document gaps"),
+        ("overview",       "Coverage snapshot"),
+        ("categories",     "By category"),
+        ("addressed",      "Addressed (appendix)"),
+        ("legend",         "Evidence levels"),
+    ]
+    toc = render_toc([(anchor, f"{i}. {title}") for i, (anchor, title) in enumerate(sections, 1)])
 
     body = (
-        extra_css +
-        '<div class="page">'
+        '<div class="page dd-paper">'
         f'{toc}'
         '<div class="memo-main">'
         f'{hero}'
+        f'{strip}'
         f'{render_kpi_strip(kpis)}'
         f'{risk_html}'
+        f'{follow_up}'
         f'{info_request_html}'
         f'{evidence_html}'
         f'{overview}'
@@ -641,6 +580,7 @@ def render_dd_questionnaire_html(
         lang=lang,
         title=f"DD Questionnaire Helper — {company_name}",
         body_html=body,
+        extra_head=review_head(),
     )
 
 
@@ -689,35 +629,31 @@ def render_dd_questionnaire_docx(
     p.parent.mkdir(parents=True, exist_ok=True)
 
     doc = Document()
-    from impact_vision.impact.ic_memo import docx_house_style
+    from impact_vision.impact.ic_memo import _DOCX_BRAND, _DOCX_MUTED, docx_house_style
 
-    docx_house_style(doc, f"Impact Vision · DD questionnaire · {company_name}")
+    docx_house_style(doc, "Due diligence questionnaire")
 
     # --- Cover block ----------------------------------------------------
-    doc.add_heading("Impact DD — Questionnaire Helper", level=0)
-    doc.add_paragraph(f"Company: {company_name}")
-    doc.add_paragraph(f"Source document: {document_label}")
-    doc.add_paragraph(f"Prepared: {today}   ·   Reviewer: {reviewer or '—'}")
+    doc.add_heading("Impact DD Questionnaire Helper", level=0)
+    for label, value in (("Company", company_name), ("Source document", document_label),
+                         ("Prepared", today), ("Assigned reviewer", reviewer or "Not assigned")):
+        info = doc.add_paragraph()
+        info.paragraph_format.space_after = Pt(2)
+        info.add_run(f"{label}: ").bold = True
+        info.add_run(value)
 
     # --- Executive summary ---------------------------------------------
     doc.add_heading("Executive summary", level=1)
     summary = doc.add_paragraph()
+    summary.add_run(f"{len(result.unanswered)} open questions").bold = True
+    summary.add_run(f", including {len(result.high_priority_gaps)} high priority. ")
     summary.add_run(
         f"Checklist coverage: {result.coverage_pct:.1f}% "
-        f"({len(result.addressed)} of {result.total_questions} addressed). "
+        f"({len(result.addressed)} of {result.total_questions} matched). "
     )
-    summary.add_run(
-        f"High-priority gaps to raise first: {len(result.high_priority_gaps)}. "
-    )
-    summary.add_run(
-        f"Average NESTA evidence level of addressed questions: "
-        f"{result.avg_evidence_level:.1f}/5. "
-    )
-    summary.add_run(
-        "The following questionnaire is ordered by severity, then by the "
-        "natural DD sequence. Fill the 'Founder response' boxes as answers "
-        "come back, and tick off the supporting documents as you receive them."
-    )
+    if result.addressed:
+        summary.add_run(f"Average NESTA evidence level for matches: {result.avg_evidence_level:.1f}/5. ")
+    summary.add_run("A text match is a lead to check, not a verified answer.")
 
     # --- Key risk areas -------------------------------------------------
     cat_rows = _category_rollup(result.addressed, result.unanswered)
@@ -728,15 +664,15 @@ def render_dd_questionnaire_docx(
         run = para.add_run(_category_label(cat))
         run.bold = True
         para.add_run(
-            f" — {addr_n}/{total} addressed · {pct_cat:.0f}% coverage"
-            + (f" · {hi} high-priority gap" + ("s" if hi != 1 else "") if hi else "")
+            f": {addr_n}/{total} matched ({pct_cat:.0f}% coverage)"
+            + (f", {hi} high-priority gap" + ("s" if hi != 1 else "") if hi else "")
         )
 
     # --- Information request -------------------------------------------
-    doc.add_heading("Information request (questionnaire to send)", level=1)
+    doc.add_heading("Information request", level=1)
     doc.add_paragraph(
-        "Sorted by priority and DD sequence. Each block has space for "
-        "the founder's response and a checklist of supporting documents."
+        "Start with the highest priority. For each response, give the source, reporting period "
+        "and page or worksheet. Flag estimates and explain any gaps."
     )
 
     questions_sorted = sorted(result.unanswered, key=_question_sort_key)
@@ -754,7 +690,8 @@ def render_dd_questionnaire_docx(
             "medium": "Priority 2 — Ask in follow-up",
             "low":    "Priority 3 — Nice to have",
         }[band]
-        doc.add_heading(band_label + f" ({len(qs)} questions)", level=2)
+        count_label = "question" if len(qs) == 1 else "questions"
+        doc.add_heading(band_label + f" ({len(qs)} {count_label})", level=2)
 
         by_cat: dict[str, list[DDQuestion]] = defaultdict(list)
         for q in qs:
@@ -765,17 +702,20 @@ def render_dd_questionnaire_docx(
                 q_idx += 1
                 # Question header
                 qp = doc.add_paragraph()
+                qp.paragraph_format.keep_with_next = True
+                qp.paragraph_format.space_before = Pt(5)
                 num_run = qp.add_run(f"{q_idx}. ")
                 num_run.bold = True
-                num_run.font.color.rgb = RGBColor(0x0D, 0x47, 0xA1)
+                num_run.font.color.rgb = RGBColor.from_string(_DOCX_BRAND)
                 id_run = qp.add_run(f"[{q.id}] ")
                 id_run.font.size = Pt(9)
-                id_run.font.color.rgb = RGBColor(0x6B, 0x72, 0x80)
+                id_run.font.color.rgb = RGBColor.from_string(_DOCX_MUTED)
                 main_run = qp.add_run(q.question)
                 main_run.bold = True
 
                 if q.follow_up:
                     fp = doc.add_paragraph()
+                    fp.paragraph_format.keep_with_next = True
                     fr = fp.add_run("Probe further: ")
                     fr.italic = True
                     fr.bold = True
@@ -783,21 +723,24 @@ def render_dd_questionnaire_docx(
 
                 asks = _evidence_asks_for(q)
                 if asks:
-                    doc.add_paragraph("Attach / ask for:", style="Intense Quote")
+                    prompt = doc.add_paragraph("Supporting documents", style="Intense Quote")
+                    prompt.paragraph_format.keep_with_next = True
                     for ask in asks:
-                        doc.add_paragraph(ask, style="List Bullet")
+                        item = doc.add_paragraph(ask, style="List Bullet")
+                        item.paragraph_format.keep_with_next = True
 
                 resp = doc.add_paragraph()
+                resp.paragraph_format.keep_with_next = True
                 rr = resp.add_run("Founder response:")
                 rr.bold = True
+                rr.font.color.rgb = RGBColor.from_string(_DOCX_BRAND)
                 resp_box = doc.add_paragraph(" ")
                 resp_box.paragraph_format.left_indent = Pt(18)
                 resp_box.paragraph_format.space_after = Pt(12)
 
     if not questions_sorted:
         doc.add_paragraph(
-            "No outstanding questions — every checklist item is already "
-            "addressed by the supplied document."
+            "No unmatched questions. Review the source evidence for each match."
         )
 
     # --- Evidence / document gaps --------------------------------------
@@ -813,7 +756,7 @@ def render_dd_questionnaire_docx(
             r.bold = True
             bullet.add_run(f"  ({count} related question" + ("s" if count != 1 else "") + ")")
     else:
-        doc.add_paragraph("No additional supporting documents required.")
+        doc.add_paragraph("No further documents suggested by the checklist.")
 
     # --- AI / automation disclosure (EU AI Act Art 50) ------------------
     from impact_vision.impact.ai_provenance import GENERIC_DISCLOSURE
@@ -825,9 +768,9 @@ def render_dd_questionnaire_docx(
     )
 
     # --- Sign-off block ------------------------------------------------
-    doc.add_heading("Sign-off", level=1)
-    doc.add_paragraph(f"Prepared by: {reviewer or '_____________________'}")
-    doc.add_paragraph("Reviewed by: _____________________")
+    doc.add_heading("Review record", level=1)
+    doc.add_paragraph("Complete after checking the supporting documents.").paragraph_format.keep_with_next = True
+    doc.add_paragraph("Reviewed by: _____________________").paragraph_format.keep_with_next = True
     doc.add_paragraph("Date reviewed: _____________________")
 
     doc.save(str(p))
