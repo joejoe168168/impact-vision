@@ -989,7 +989,7 @@ def render_ic_memo_html(
     ]
     if dd_coverage_pct is not None:
         pct = max(0, min(100, int(dd_coverage_pct)))
-        band = "green" if dd_coverage_pct >= 70 else "orange" if dd_coverage_pct >= 40 else "red"
+        band = "green" if dd_coverage_pct >= 70 else "orange"  # a gap in the documents, not a finding
         extras_html.append(
             f"<h3>Due-diligence checklist coverage</h3>"
             f'<div class="bar-track" style="height:14px">'

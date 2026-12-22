@@ -296,7 +296,7 @@ def analyze_document_coverage(
     questions = [q for q in questions if q.ask != "fund"]
 
     text_lower = document_text.lower()
-    sentences = _rough_sentences(document_text)
+    sentences = _rough_sentences(document_text, min_length=4)  # short bullets and headings count too
 
     addressed: list[DDQuestionMatch] = []
     unanswered: list[DDQuestion] = []
@@ -350,7 +350,7 @@ def analyze_document_coverage(
         # Quote the passage that says most about the question first.
         best = sorted(terms_in, key=lambda i: (-len(terms_in[i] & {k.lower().strip() for k in specific}),
                                                -len(terms_in[i]), i))
-        quotes = [sentences[i][:200] for i in best if len(sentences[i]) > 30]
+        quotes = [sentences[i][:200] for i in best]
         ev_level = _assess_evidence_level(snippets)
         hit = DDQuestionMatch(
             question=q,
@@ -552,8 +552,7 @@ def _assess_evidence_level(snippets: list[str], full_text: str | None = None) ->
     return 1
 
 
-def _rough_sentences(text: str) -> list[str]:
-    """Split text into rough sentence-like chunks."""
-    import re
-    parts = re.split(r'[.!?\n]+', text)
-    return [p.strip() for p in parts if len(p.strip()) > 20]
+def _rough_sentences(text: str, min_length: int = 21) -> list[str]:
+    """Split text into rough sentence-like chunks; a decimal point ("1.8 GWh") does not end one."""
+    parts = re.split(r"[.!?]+(?=\s|$)|[。！？]|\n+", text)
+    return [p.strip() for p in parts if len(p.strip()) >= min_length]
