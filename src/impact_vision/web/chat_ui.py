@@ -37,9 +37,9 @@ _CSS = r"""
 :root{
   --bg:#faf9f5; --bg-elev:#ffffff; --bg-sunken:#f2f0e9;
   --rail:#f5f3ec; --border:#e5e1d6; --border-soft:#eeebe2;
-  --text:#1f1e1b; --text-dim:#6b6862; --text-faint:#96928a;
+  --text:#1f1e1b; --text-dim:#6b6862; --text-faint:#6f6b63;
   --accent:#2f6f4f; --accent-soft:#e6f0e9; --accent-text:#ffffff;
-  --danger:#b23c2e; --danger-soft:#fbeae7; --warn:#a56a15;
+  --danger:#b23c2e; --danger-soft:#fbeae7; --warn:#8f5a10; --info:#1f5fbf;
   --code-bg:#f4f2ea; --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);
   --radius:12px; --radius-sm:8px;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
@@ -48,9 +48,9 @@ _CSS = r"""
 html[data-theme="dark"]{
   --bg:#1b1a17; --bg-elev:#232220; --bg-sunken:#161514;
   --rail:#1f1e1b; --border:#35332e; --border-soft:#2b2a26;
-  --text:#eceae4; --text-dim:#a5a199; --text-faint:#78746c;
+  --text:#eceae4; --text-dim:#a5a199; --text-faint:#918d84;
   --accent:#6bbf90; --accent-soft:#1f3129; --accent-text:#0f1a14;
-  --danger:#e0836f; --danger-soft:#3a231e; --warn:#d0a24a;
+  --danger:#e0836f; --danger-soft:#3a231e; --warn:#d0a24a; --info:#8ab4f0;
   --code-bg:#1a1917; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
@@ -61,6 +61,7 @@ body{
 }
 button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 input,textarea,select{font:inherit;color:inherit}
+::placeholder{color:var(--text-faint);opacity:1} /* Firefox fades placeholders by default */
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 ::-webkit-scrollbar{width:10px;height:10px}
@@ -155,11 +156,15 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .msg-system{font-size:12.5px;color:var(--text-dim);background:var(--bg-sunken);border:1px solid var(--border-soft);
   border-radius:var(--radius-sm);padding:8px 12px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono)}
 .msg-system.err{color:var(--danger);background:var(--danger-soft);border-color:var(--danger)}
-.setup-card{border:1px solid var(--border-soft);background:var(--bg-sunken);border-radius:var(--radius-sm);
-  padding:14px 16px;font-size:14px;color:var(--text);border-left:4px solid var(--accent)}
-.setup-card p{margin:6px 0 0;color:var(--text-dim)}
-.setup-card code{font-family:var(--mono);font-size:12.5px;background:var(--bg);padding:1px 5px;border-radius:4px}
 .dot.warn{background:#fab219}
+.model-notice{border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:var(--radius-sm);
+  background:var(--bg-elev);padding:10px 14px;margin-bottom:10px;font-size:13px;line-height:1.5;color:var(--text-dim);
+  display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.model-notice[hidden]{display:none}
+.model-notice p{margin:0;flex:1 1 320px}
+.model-notice strong{color:var(--text)}
+.model-notice .co-row{flex:none}
+.model-notice .btn{padding:6px 12px;font-size:13px}
 
 /* ---------- markdown ---------- */
 .md>*:first-child{margin-top:0}
@@ -225,6 +230,9 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .card:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow)}
 .card b{display:block;font-size:13.5px;margin-bottom:3px;font-weight:600}
 .card span{font-size:12.5px;color:var(--text-dim);line-height:1.5}
+.card em{display:none;font-style:normal;font-size:11.5px;font-weight:600;margin-top:6px;color:var(--text-dim)}
+.no-model .card em{display:block}
+.no-model .card.offline em{color:var(--accent)}
 
 /* ---------- composer ---------- */
 .composer-wrap{flex:none;padding:0 24px 18px;background:linear-gradient(to top,var(--bg) 62%,transparent)}
@@ -240,7 +248,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .input-box.drag{border-color:var(--accent);background:var(--accent-soft)}
 .input-box textarea{width:100%;border:none;outline:none;resize:none;background:none;padding:13px 15px 4px;
   font-size:14.5px;line-height:1.55;max-height:260px;min-height:26px;display:block}
-.input-box textarea::placeholder{color:var(--text-faint)}
 .input-row{display:flex;align-items:center;gap:6px;padding:5px 8px 8px 10px}
 .input-row .grow{flex:1}
 .send{width:31px;height:31px;border-radius:8px;background:var(--accent);color:var(--accent-text);
@@ -316,6 +323,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .card.primary{border-color:var(--accent);background:var(--accent-soft)}
 .rep{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer}
 .rep:hover{background:var(--bg-elev)}
+.rep .fname{font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.rep .fmeta{font-size:12px;line-height:1.4;color:var(--text-dim)}
 .rep .gate{margin:0;font-size:10.5px;padding:0 7px}
 .viewer{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;flex-direction:column;overflow:auto}
 .viewer.show{display:flex}
@@ -359,6 +368,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .co-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .co-row select,.co-row input,.co-add textarea,.co-add select,.co-add input{font:inherit;font-size:13px;padding:6px 8px;
   border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text)}
+.co-scroll{overflow-x:auto;padding-bottom:4px;scrollbar-color:var(--text-faint) var(--bg-sunken)}
 .co-table{width:100%;border-collapse:collapse;font-size:13px}
 .co-table th,.co-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-soft);vertical-align:top}
 .co-table th{color:var(--text-dim);font-weight:500;font-size:12px}
@@ -366,11 +376,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .co-ev{list-style:none;margin:0;padding:0;font-size:13px}
 .co-ev li{padding:7px 0;border-bottom:1px solid var(--border-soft)}
 .co-ev .k{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--bg-sunken);margin-right:6px}
-.co-ev .k.approval{color:#1a7f37}.co-ev .k.decline{color:#b42318}
+.co-ev .k.approval{color:var(--accent)}.co-ev .k.decline{color:var(--danger)}
 .co-ev small{color:var(--text-dim)}
 .co-add{display:grid;gap:8px;margin-top:8px}
 .co-add textarea{min-height:64px;resize:vertical}
-.co-status.within{color:#1a7f37}.co-status.below{color:#b42318}.co-status.above{color:#1f6feb}
+.co-status.within{color:var(--accent)}.co-status.below{color:var(--danger)}.co-status.above{color:var(--info)}
 .modal-head{padding:16px 20px 12px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;gap:10px}
 .modal-head h3{margin:0;font-size:16px;font-weight:600;flex:1}
 .modal-body{padding:18px 20px;overflow-y:auto}
@@ -408,6 +418,12 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
 @container (max-width:540px){
   .composer-wrap,.thread,.welcome{padding-inline:12px}
+  .thread{padding-top:12px}
+  .welcome{padding-block:16px}
+  .welcome .brand-mark{display:none}
+  .welcome h2{margin-top:0}
+  .no-model .hint{display:none}
+  .model-notice{padding:8px 12px;line-height:1.4}
 }
 @media(max-width:900px){
   .app,.app.panel-open,.app.rail-hidden,.app.rail-hidden.panel-open{grid-template-columns:minmax(0,1fr)}
@@ -433,7 +449,7 @@ const S = {
   ws: null, sessionId: null, sessions: [], commands: [], provider: null,
   busy: false, streamEl: null, streamBuf: '', pendingTools: [],
   attachments: [], artifacts: [], tasks: [], reports: [], filter: '', tab: 'artifacts',
-  analyzeNext: false, viewing: null, viewerTrigger: null, viewKind: 'report', previewVersion: 0,
+  analyzeNext: false, viewing: null, viewerTrigger: null, viewKind: 'report', previewVersion: 0, modelReady: null, started: false, draft: '',
   previewReady: null, viewerBlob: null, share: null,
   slashIdx: 0, slashItems: [], reconnectDelay: 500, bootstrap: null, modalQueue: [],
 };
@@ -614,28 +630,34 @@ function addUser(text) {
   scrollDown(true);
 }
 
-function addSetupCard(text) {
-  const el = document.createElement('div');
-  el.className = 'msg';
-  const card = document.createElement('div');
-  card.className = 'setup-card';
-  card.innerHTML =
-    '<strong>Connect a model to start chatting</strong>' +
-    '<p></p>' +
-    '<p class="setup-alt">No key yet? Deck analysis works offline: <a href="#" class="setup-analyze">analyze a pitch deck</a>, ' +
-    '<a href="#" class="setup-settings">open Settings</a>, or run <code>impact-vision assess deck.pdf</code>.</p>';
-  card.querySelector('.setup-analyze').onclick = (e) => { e.preventDefault(); pickDeck(); };
-  card.querySelector('.setup-settings').onclick = (e) => { e.preventDefault(); openSettings(); };
-  card.querySelector('p').textContent = text;
-  el.appendChild(card);
-  thread().appendChild(el);
-  const dot = $('#connDot'); if (dot) dot.className = 'dot warn';
-  const label = $('#connLabel'); if (label) label.textContent = 'no model configured';
-  scrollDown();
+/* The model state is known before the first message: from the provider list on
+   load, then from the runtime ("ready", or the missing-credentials error). */
+const CHAT_PLACEHOLDER = 'Ask about impact measurement, IRIS+ metrics, SDG alignment, or a portfolio company…  ( / for commands )';
+function providerReady(provider) {
+  const active = ((provider && provider.profiles) || []).find((p) => p.active);
+  return active ? !!(active.configured || active.local) : null;
+}
+function setModelReady(ready) {
+  S.modelReady = ready;
+  const missing = ready === false;
+  $('#app').classList.toggle('no-model', missing);
+  $('#modelNotice').hidden = !missing;
+  $('#input').placeholder = missing ? 'Connect a model to chat. Decks can be analyzed without one.' : CHAT_PLACEHOLDER;
+  if (S.ws && S.ws.readyState === 1) setConn(true);
+}
+async function checkModel() {
+  try { S.provider = (await api('/bootstrap')).provider; } catch (e) { return S.modelReady; }
+  setModelReady(providerReady(S.provider));
+  return S.modelReady;
 }
 
 function addSystem(text, isError) {
-  if (isError && /^No API credentials/.test(text || '')) { addSetupCard(text); return; }
+  if (isError && /^No API credentials/.test(text || '')) {
+    setModelReady(false);
+    if (S.draft && !$('#input').value) { $('#input').value = S.draft; autosize(); }
+    S.draft = '';
+    return;
+  }
   const el = document.createElement('div');
   el.className = 'msg';
   const inner = document.createElement('div');
@@ -749,6 +771,7 @@ function renderTranscript(rows) {
 
 const STARTERS = [
   ['Analyze a pitch deck', 'Drop a PDF, Word, PowerPoint or text file — or several about one company, plus an Excel/CSV of KPIs. Works offline — you get the IC verdict, the decision report and the data in about a second.', pickDeck],
+  ['Open the portfolio', 'Company records, expected vs actual impact, annual-results links, exit assessments and the LP report.', openPortfolioPanel],
   ['Score a company on the 5 Dimensions', 'Run an IMP 5-Dimension impact assessment for a company I describe.'],
   ['Map a company to the SDGs', 'Map this company to UN SDG goals and targets, with IRIS+ metrics for each.'],
   ['Screen a report for greenwashing', 'Check this sustainability report for vague or unverifiable impact claims.'],
@@ -768,10 +791,11 @@ function renderWelcome() {
   const cards = $('.cards', el);
   STARTERS.forEach(([title, prompt, action]) => {
     const c = document.createElement('div');
-    c.className = 'card' + (action ? ' primary' : '');
+    c.className = 'card' + (action ? ' offline' : '') + (action === pickDeck ? ' primary' : '');
     c.setAttribute('role', 'button'); c.tabIndex = 0;
     c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.onclick(); } };
-    c.innerHTML = '<b></b><span></span>';
+    c.innerHTML = '<b></b><span></span><em></em>';
+    $('em', c).textContent = action ? 'Works without a model' : 'Needs a model';
     $('b', c).textContent = title;
     $('span', c).textContent = prompt;
     c.onclick = action || (() => { $('#input').value = prompt; autosize(); $('#input').focus(); });
@@ -786,6 +810,7 @@ function renderWelcome() {
 function connect(sessionId) {
   if (S.ws) { S.ws.onclose = null; S.ws.close(); }
   S.sessionId = sessionId || null;
+  S.started = false;
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const params = new URLSearchParams();
   if (sessionId) params.set('session', sessionId);
@@ -805,8 +830,9 @@ function connect(sessionId) {
 
 function setConn(ok) {
   const dot = $('#connDot');
-  dot.className = 'dot ' + (ok ? 'ok' : 'bad');
-  $('#connLabel').textContent = ok ? 'connected' : 'reconnecting…';
+  const missing = S.modelReady === false;
+  dot.className = 'dot ' + (!ok ? 'bad' : missing ? 'warn' : 'ok');
+  $('#connLabel').textContent = !ok ? 'reconnecting…' : missing ? 'no model configured' : 'connected';
 }
 
 function onEvent(ev) {
@@ -824,6 +850,7 @@ function onEvent(ev) {
       break;
     case 'ready':
       S.commands = ev.commands || [];
+      S.started = true; setModelReady(true);
       if (ev.state) renderState(ev.state);
       break;
     case 'state':
@@ -831,7 +858,7 @@ function onEvent(ev) {
       break;
     case 'transcript_item': {
       const it = ev.item;
-      if (it.role === 'user') addUser(it.text);
+      if (it.role === 'user') { S.draft = ''; addUser(it.text); }
       else addSystem(it.text, it.is_error);
       break;
     }
@@ -999,11 +1026,16 @@ function autosize() {
   ta.style.height = Math.min(ta.scrollHeight, 260) + 'px';
 }
 
-function send() {
+async function send() {
   if (S.busy) { S.ws && S.ws.send(JSON.stringify({type: 'cancel'})); return; }
   const ta = $('#input');
   let text = ta.value.trim();
   if (!text && !S.attachments.length) return;
+  if (S.modelReady === false && await checkModel() === false) {  // keep the draft; nothing could answer it
+    toast('Connect a model to send this. Your message is kept.');
+    $('#noticeConnect').focus();
+    return;
+  }
   if (S.attachments.length) {
     const paths = S.attachments.map((f) => f.path);
     const preface = paths.length === 1
@@ -1013,6 +1045,7 @@ function send() {
     S.attachments = []; renderAttachments();
   }
   if (!S.ws || S.ws.readyState !== 1) { toast('Not connected — retrying'); return; }
+  S.draft = text;
   S.ws.send(JSON.stringify({type: 'submit', text: text}));
   ta.value = ''; autosize(); hideSlash();
   const w = $('.welcome'); if (w) w.remove();
@@ -1291,6 +1324,12 @@ function openEngagements() {
 
 function openLpReport() {
   openViewer({lp: true, company: 'LP impact report'});
+}
+
+function openPortfolioPanel() {
+  S.tab = 'companies';
+  setDrawers(!compact.matches && !$('#app').classList.contains('rail-hidden'), true);
+  renderPanel();
 }
 
 function openPortfolio() {
@@ -1591,18 +1630,26 @@ async function renderCompanies(body) {
   body.innerHTML = '<div class="empty">Loading…</div>';
   try {
     const data = await api('/companies');
+    if (S.tab !== 'companies') return;
     const rows = data.companies || [];
-    body.innerHTML = '';
-    if (rows.some((r) => r.portfolio)) {
-      const lp = document.createElement('button');
-      lp.className = 'btn'; lp.style.cssText = 'width:100%;margin-bottom:8px';
-      lp.textContent = 'Open LP report'; lp.onclick = openLpReport;
-      body.appendChild(lp);
-    }
     if (!rows.length) {
-      body.innerHTML = '<div class="empty">Every deck you analyze is filed here as a company: screening → IC → invested → monitoring.</div>';
+      body.innerHTML = '<div class="empty">Every deck you analyze is filed here as a company: screening → IC → invested → monitoring → exited.</div>';
       return;
     }
+    const invested = rows.some((r) => r.portfolio);
+    body.innerHTML = '';
+    [['Open portfolio home', openPortfolio, true], ['Open LP report', openLpReport, invested]].forEach(([label, action, show]) => {
+      if (!show) return;
+      const b = document.createElement('button');
+      b.className = 'btn'; b.style.cssText = 'width:100%;margin-bottom:8px';
+      b.textContent = label; b.onclick = action;
+      body.appendChild(b);
+    });
+    const tip = document.createElement('p');
+    tip.className = 'co-meta';
+    tip.textContent = invested ? 'Open a company to request annual results, compare expected with actual, or run an exit assessment.'
+      : 'Open a company and move it to Invested to request annual results and run exit assessments.';
+    body.appendChild(tip);
     [['Portfolio', rows.filter((r) => r.portfolio)], ['Pipeline', rows.filter((r) => !r.portfolio)]].forEach(([label, list]) => {
       if (!list.length) return;
       const h = document.createElement('div'); h.className = 'co-sec'; h.textContent = label + ' · ' + list.length;
@@ -1659,16 +1706,16 @@ function renderCompany(t) {
     '<div class="co-sec">Stage</div><div class="co-row"><select id="coStage">' +
       (t.stages || []).map((s) => '<option value="' + esc(s) + '">' + esc(STAGE_LABEL[s] || s) + '</option>').join('') +
     '</select><input id="coWhy" placeholder="Why (optional)" style="flex:1;min-width:160px"><button class="btn" id="coMove">Move</button></div>' +
-    (['invested', 'monitoring', 'exited'].includes(t.stage) ? '<div class="co-row" style="margin-top:8px"><button class="btn" id="coExit">Exit assessment (OPIM 8)</button><span id="coExitOut" style="font-size:13px"></span></div>' : '') +
+    (['invested', 'monitoring', 'exited'].includes(t.stage) ? '<div class="co-row" style="margin-top:8px"><button class="btn" id="coExit">Exit assessment (OPIM Principle 7)</button><span id="coExitOut" style="font-size:13px"></span></div>' : '') +
     (['invested', 'monitoring'].includes(t.stage) ? '<div class="co-sec">Annual results</div><div class="co-row">' +
       '<input id="coYear" placeholder="Year" value="' + (new Date().getFullYear() - 1) + '" style="width:80px">' +
       '<input id="coEmail" type="email" placeholder="Company contact email (for reminders)" style="flex:1;min-width:180px">' +
       '<button class="btn" id="coAsk">Request results</button></div><div id="coAskOut" style="font-size:13px;margin-top:6px"></div>' : '') +
     '<div class="co-sec">Expected vs actual</div>' +
-    (ev ? '<table class="co-table"><thead><tr><th>Outcome</th><th>Expected at IC (P50, P10–P90)</th><th>Actual</th><th>Status</th></tr></thead><tbody>' + ev + '</tbody></table>'
+    (ev ? '<div class="co-scroll" tabindex="0" role="region" aria-label="Table"><table class="co-table"><thead><tr><th>Outcome</th><th>Expected at IC (P50, P10–P90)</th><th>Actual</th><th>Status</th></tr></thead><tbody>' + ev + '</tbody></table></div>'
         : '<div class="empty">No quantified outcome yet. Actual results are recorded from assessments made once the company is invested.</div>') +
     '<div class="co-sec">Assessments</div>' +
-    (assess ? '<table class="co-table"><thead><tr><th>Date</th><th>Source</th><th>Verdict</th><th>Evidence</th><th>Impact P50</th><th></th></tr></thead><tbody>' + assess + '</tbody></table>'
+    (assess ? '<div class="co-scroll" tabindex="0" role="region" aria-label="Table"><table class="co-table"><thead><tr><th>Date</th><th>Source</th><th>Verdict</th><th>Evidence</th><th>Impact P50</th><th></th></tr></thead><tbody>' + assess + '</tbody></table></div>'
             : '<div class="empty">No assessments on file.</div>') +
     '<div class="co-sec">Review & decisions</div>' +
     '<div class="co-add"><div class="co-row"><select id="coKind"><option value="comment">Comment</option><option value="correction">Correction</option>' +
@@ -2016,9 +2063,11 @@ function renderSettings(p) {
       const key = $('#setApiKey').value.trim();
       if (key) payload.api_key = key;
       S.provider = await api('/providers', {method: 'POST', body: JSON.stringify(payload)});
+      setModelReady(providerReady(S.provider));
       $('#setApiKey').value = '';
       status.textContent = 'Saved. New chats use these settings.';
       toast('Provider updated');
+      if (!S.started && S.modelReady) newChat();  // a chat that never started keeps its old provider
     } catch (e) {
       status.textContent = '';
       toast('Save failed: ' + e.message);
@@ -2079,6 +2128,8 @@ async function boot() {
 
   $('#send').onclick = send;
   $('#newChat').onclick = newChat;
+  $('#noticeAnalyze').onclick = pickDeck; $('#noticeConnect').onclick = openSettings;
+  $('#openPortfolio').onclick = openPortfolioPanel;
   const classes = $('#app').classList;
   $('#closeRail').onclick = $('#closePanel').onclick = $('#drawerShade').onclick = closeDrawer;
   $('#toggleRail').onclick = () => setDrawers(classes.contains('rail-hidden'), !compact.matches && classes.contains('panel-open'));
@@ -2153,6 +2204,7 @@ async function boot() {
     S.bootstrap = data;
     S.sessions = data.sessions || [];
     S.provider = data.provider;
+    setModelReady(providerReady(data.provider));
     $('#version').textContent = 'v' + (data.version || '');
     renderSessions();
     if (data.provider) renderState({model: data.provider.model, permission_mode: data.provider.permission_mode});
@@ -2205,6 +2257,10 @@ _HTML = r"""<!DOCTYPE html>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
         New chat
       </button>
+      <button class="btn-new" id="openPortfolio" title="Company records, results and the LP report">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 13.5h11M4 11V7M8 11V3M12 11V5.5"/></svg>
+        Portfolio
+      </button>
       <div class="rail-search">
         <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
         <input id="railSearch" placeholder="Search chats  (Ctrl/⌘+K)" autocomplete="off">
@@ -2243,6 +2299,12 @@ _HTML = r"""<!DOCTYPE html>
     <div class="composer-wrap">
       <div class="composer">
         <div class="slash" id="slash"></div>
+        <div class="model-notice" id="modelNotice" role="status" hidden>
+          <p><strong>No AI model connected.</strong> Works now without one: deck screening, reports, company records and
+            the portfolio. Chat and slash commands need a model: add a key or a local server in Settings.</p>
+          <div class="co-row"><button class="btn" id="noticeAnalyze" type="button">Analyze a deck</button>
+            <button class="btn primary" id="noticeConnect" type="button">Connect a model</button></div>
+        </div>
         <div class="attachments" id="attachments"></div>
         <div class="input-box" id="inputBox">
           <textarea id="input" rows="1" placeholder="Ask about impact measurement, IRIS+ metrics, SDG alignment, or a portfolio company…  ( / for commands )"></textarea>
@@ -2265,7 +2327,7 @@ _HTML = r"""<!DOCTYPE html>
     <div class="panel-head">Workspace<button type="button" class="drawer-close" id="closePanel" aria-label="Close workspace">Close</button></div>
     <div class="panel-tabs">
       <button data-tab="reports">Reports</button>
-      <button data-tab="companies">Companies</button>
+      <button data-tab="companies">Portfolio</button>
       <button data-tab="artifacts" class="on">Artifacts</button>
       <button data-tab="tasks">Tasks</button>
     </div>

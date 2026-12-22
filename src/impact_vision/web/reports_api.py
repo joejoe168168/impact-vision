@@ -273,6 +273,15 @@ def render_report(record: dict[str, Any], *, audience: str = "full", lang: str =
     return render_decision_report(data, audience=audience, lang=lang)
 
 
+def keyboard_scroll(html: str) -> str:
+    """Let the keyboard reach tables that scroll sideways on a phone.
+
+    Browsers skip a scroller that already contains a link, and Safari skips all of them.
+    """
+    return html.replace('<div class="table-wrap">', '<div class="table-wrap" tabindex="0" role="region" '
+                        'aria-label="Table; scrolls sideways on a narrow screen">')
+
+
 def render_portfolio_page(*, jurisdictions: str = "auto", fund_name: str = "Portfolio",
                           theme: str = "") -> str:
     """Portfolio home (W3.4) built from every saved report plus CRM pipeline rows."""
@@ -314,7 +323,7 @@ def render_portfolio_page(*, jurisdictions: str = "auto", fund_name: str = "Port
         queues = {}
     view = build_portfolio_home(records, fund_name=fund_name[:120] or "Portfolio",
                                 jurisdictions=codes, pipeline_rows=pipeline_rows, review_queues=queues)
-    return render_portfolio_home(view, theme=theme)
+    return keyboard_scroll(render_portfolio_home(view, theme=theme))
 
 
 def _engagement_workspace():  # noqa: ANN202
@@ -836,7 +845,7 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
         from impact_vision.impact.company_record import lp_report_view, render_lp_report
 
         view = await asyncio.to_thread(lp_report_view, fund_name[:120] or "Portfolio")
-        return HTMLResponse(render_lp_report(view, theme=theme))
+        return HTMLResponse(keyboard_scroll(render_lp_report(view, theme=theme)))
 
     @router.post("/companies/{name}/events", dependencies=deps)
     async def company_event(name: str, req: EventRequest) -> dict[str, Any]:
@@ -860,7 +869,7 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
         from impact_vision.impact.engagement_home import build_engagement_home, render_engagement_home
 
         view = build_engagement_home(_engagement_workspace().list_engagements())
-        return HTMLResponse(render_engagement_home(view, theme=theme))
+        return HTMLResponse(keyboard_scroll(render_engagement_home(view, theme=theme)))
 
     @router.post("/reports/{report_id}/share", dependencies=deps)
     async def share(report_id: str, req: ShareRequest) -> dict[str, Any]:
