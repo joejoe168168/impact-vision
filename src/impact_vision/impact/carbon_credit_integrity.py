@@ -2,62 +2,45 @@
 
 from __future__ import annotations
 
-from typing import Literal
+import re
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+_ICVCM_URL = "https://icvcm.org/assessment-status/"
+# Dates printed on the two ICVCM tables, both read on 2026-12-22.
+_PROGRAMS_AS_OF = "2026-10-27"
+_METHODOLOGIES_AS_OF = "2026-12-15"
+
+
+def _program(label: str) -> dict[str, str]:
+    return {"status": "eligible", "as_of": _PROGRAMS_AS_OF, "label": label, "source": _ICVCM_URL}
+
+
+# All 13 programmes ICVCM lists as CCP-Eligible. Eligibility is only the first of
+# two ticks: the methodology version must be CCP-Approved as well.
 CCP_ELIGIBLE_PROGRAMS = {
-    "verra_vcs": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "Verra Verified Carbon Standard",
-        "source": "https://icvcm.org/",
-    },
-    "gold_standard": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "Gold Standard for the Global Goals",
-        "source": "https://icvcm.org/",
-    },
-    "acr": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "American Carbon Registry",
-        "source": "https://icvcm.org/",
-    },
-    "car": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "Climate Action Reserve",
-        "source": "https://icvcm.org/",
-    },
-    "art_trees": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "ART TREES",
-        "source": "https://icvcm.org/",
-    },
-    "biocarbon_fund": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "BioCarbon Fund",
-        "source": "https://icvcm.org/",
-    },
-    "isometric": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "Isometric",
-        "source": "https://icvcm.org/",
-    },
-    "puro_earth": {
-        "status": "eligible",
-        "as_of": "2026-06",
-        "label": "Puro.earth",
-        "source": "https://icvcm.org/",
-    },
+    "verra_vcs": _program("Verra Verified Carbon Standard"),
+    "gold_standard": _program("Gold Standard for the Global Goals"),
+    "acr": _program("ACR (formerly American Carbon Registry)"),
+    "car": _program("Climate Action Reserve"),
+    "art_trees": _program("Architecture for REDD+ Transactions (ART TREES)"),
+    "biocarbon_standard": _program("BioCarbon Standard"),
+    "cercarbono": _program("Cercarbono"),
+    "equitable_earth": _program("Equitable Earth (formerly ERS)"),
+    "global_carbon_council": _program("Global Carbon Council"),
+    "isometric": _program("Isometric"),
+    "plan_vivo": _program("Plan Vivo Foundation"),
+    "puro_earth": _program("Puro.earth"),
+    "rainbow": _program("Rainbow (formerly Riverse)"),
+}
+
+# Crediting systems ICVCM does not list as CCP-Eligible. Article 6.4 units have
+# their own UN rules, screened below; they cannot carry a CCP label.
+NON_CCP_PROGRAMS = {
     "unfccc_pacm": {
-        "status": "eligible",
-        "as_of": "2026-12",
+        "status": "not_ccp_listed",
+        "as_of": _PROGRAMS_AS_OF,
         "label": "UNFCCC Paris Agreement Crediting Mechanism (Article 6.4ERs)",
         "source": "https://unfccc.int/process-and-meetings/the-paris-agreement/article-64-mechanism",
     },
@@ -81,8 +64,23 @@ PROGRAM_ALIASES = {
     "trees": "art_trees",
     "art_trees": "art_trees",
     "art trees": "art_trees",
-    "biocarbon": "biocarbon_fund",
-    "biocarbon_fund": "biocarbon_fund",
+    "biocarbon": "biocarbon_standard",
+    "biocarbon standard": "biocarbon_standard",
+    "biocarbon registry": "biocarbon_standard",
+    "biocarbon_standard": "biocarbon_standard",
+    "biocarbon_fund": "biocarbon_standard",  # this app's old id; the World Bank BioCarbon Fund is unrelated
+    "cercarbono": "cercarbono",
+    "equitable earth": "equitable_earth",
+    "equitable_earth": "equitable_earth",
+    "ers": "equitable_earth",
+    "global carbon council": "global_carbon_council",
+    "global_carbon_council": "global_carbon_council",
+    "gcc": "global_carbon_council",
+    "plan vivo": "plan_vivo",
+    "plan vivo foundation": "plan_vivo",
+    "plan_vivo": "plan_vivo",
+    "rainbow": "rainbow",
+    "riverse": "rainbow",
     "isometric": "isometric",
     "puro": "puro_earth",
     "puro.earth": "puro_earth",
@@ -98,75 +96,58 @@ PROGRAM_ALIASES = {
     "6.4ers": "unfccc_pacm",
 }
 
-# Named methodologies that ICVCM has approved or that are commonly treated as
-# CCP-pathway. Unknown IDs stay unconfirmed rather than being invented.
-CCP_APPROVED_METHODOLOGIES = {
-    "vm0042": {
+
+
+def _approved(label: str, versions: tuple[str, ...], condition: str = "") -> dict[str, Any]:
+    return {
         "status": "approved",
-        "as_of": "2026-06",
-        "label": "VM0042 Improved Agricultural Land Management",
-        "source": "https://icvcm.org/",
-    },
-    "vm0047": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "VM0047 Afforestation, Reforestation and Revegetation",
-        "source": "https://icvcm.org/",
-    },
-    "vm0048": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "VM0048 Reducing Emissions from Deforestation and Degradation",
-        "source": "https://icvcm.org/",
-    },
-    "vm0007": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "VM0007 REDD+ Methodology Framework",
-        "source": "https://icvcm.org/",
-    },
-    "gs-reforestation": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "Gold Standard Afforestation/Reforestation",
-        "source": "https://icvcm.org/",
-    },
-    "gs-methane": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "Gold Standard methane avoidance / recovery",
-        "source": "https://icvcm.org/",
-    },
-    "acr-ifm": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "ACR Improved Forest Management",
-        "source": "https://icvcm.org/",
-    },
-    "car-us-forest": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "Climate Action Reserve US Forest",
-        "source": "https://icvcm.org/",
-    },
-    "art-trees": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "ART TREES",
-        "source": "https://icvcm.org/",
-    },
-    "puro-biochar": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "Puro.earth Biochar",
-        "source": "https://icvcm.org/",
-    },
-    "isometric-biochar": {
-        "status": "approved",
-        "as_of": "2026-06",
-        "label": "Isometric Biochar",
-        "source": "https://icvcm.org/",
-    },
+        "versions": versions,
+        "condition": condition,
+        "as_of": _METHODOLOGIES_AS_OF,
+        "label": label,
+        "source": _ICVCM_URL,
+    }
+
+
+def _undecided(label: str, reason: str) -> dict[str, str]:
+    return {"status": "not_approved", "reason": reason, "as_of": _METHODOLOGIES_AS_OF, "label": label,
+            "source": _ICVCM_URL}
+
+
+# CCP approval attaches to a methodology *version*. Any version not named here is
+# not approved. This is a subset of the ICVCM table; other IDs stay unconfirmed.
+CCP_APPROVED_METHODOLOGIES: dict[str, dict[str, Any]] = {
+    "vm0042": _approved("VM0042 Improved Agricultural Land Management", ("2.2",)),
+    "vm0047": _approved("VM0047 Afforestation, Reforestation and Revegetation", ("1.0", "1.1")),
+    "vm0048": _approved("VM0048 Reducing Emissions from Deforestation and Forest Degradation", ("1.0",)),
+    "acr-ifm": _approved(
+        "ACR Improved Forest Management on Non-Federal U.S. Forestlands", ("1.3", "2.0", "2.1"),
+        "Non-Federal U.S. Forestlands methodology only; the Canadian and small-landowner methodologies are undecided",
+    ),
+    "art-trees": _approved(
+        "ART TREES", ("2.0",), "non-HFLD crediting only; HFLD and removals crediting are under remedial action",
+    ),
+    "isometric-biochar": _approved("Isometric Biochar Production and Storage", ("1.0",)),
+}
+
+# Listed by name because they are often presented as CCP-approved.
+CCP_NOT_APPROVED_METHODOLOGIES: dict[str, dict[str, str]] = {
+    "vm0007": _undecided(
+        "VM0007 REDD+ Methodology Framework", "not on the ICVCM list; Verra project REDD+ is approved under VM0048 v1.0",
+    ),
+    "gs-reforestation": _undecided("Gold Standard Afforestation/Reforestation", "v2.1 still under assessment"),
+    "car-us-forest": _undecided("Climate Action Reserve U.S. Forest Protocol", "v5.1 still under assessment"),
+    "puro-biochar": _undecided(
+        "Puro.earth Biochar", "2022 edition v3.0 withdrawn; 2025 edition v2.0 still under assessment",
+    ),
+}
+
+# Labels that cover several methodologies with different ICVCM outcomes.
+CCP_AMBIGUOUS_METHODOLOGIES: dict[str, str] = {
+    "gs-methane": (
+        "name the methodology and version: Gold Standard landfill gas, manure biogas and rice "
+        "methodologies are assessed one by one"
+    ),
 }
 
 METHODOLOGY_ALIASES = {
@@ -205,15 +186,15 @@ METHODOLOGY_ALIASES = {
 CCP_REJECTED_METHODOLOGIES = {
     "acm0002": {
         "status": "rejected",
-        "as_of": "2026-12",
+        "as_of": _METHODOLOGIES_AS_OF,
         "label": "ACM0002 Grid-connected electricity generation from renewable sources",
-        "source": "https://icvcm.org/",
+        "source": _ICVCM_URL,
     },
     "ams-i.d": {
         "status": "rejected",
-        "as_of": "2026-12",
+        "as_of": _METHODOLOGIES_AS_OF,
         "label": "AMS-I.D Grid-connected renewable electricity generation (small-scale)",
-        "source": "https://icvcm.org/",
+        "source": _ICVCM_URL,
     },
 }
 
@@ -225,8 +206,24 @@ def normalize_program(name: str) -> str:
     return PROGRAM_ALIASES.get(compact, PROGRAM_ALIASES.get(key, key))
 
 
+_VERSION = re.compile(r"[\s,_(-]*(?:\bv(?:er(?:sion)?)?\.?\s*(\d+(?:\.\d+)*)|(?<=\s)(\d+\.\d+))\)?\s*$", re.IGNORECASE)
+
+
+def split_methodology_version(methodology_id: str) -> tuple[str, str]:
+    """``"VM0042 v2.2"`` -> ``("VM0042", "2.2")``; no version -> ``(id, "")``."""
+    raw = str(methodology_id or "").strip()
+    match = _VERSION.search(raw)
+    return (raw[: match.start()], match.group(1) or match.group(2)) if match else (raw, "")
+
+
+def _version_key(version: str) -> str:
+    """Compare ``v1``, ``1.0`` and ``Version 1.0`` as the same version."""
+    number = re.sub(r"^\s*(?:version|ver|v)?\.?\s*", "", str(version or ""), flags=re.IGNORECASE).strip()
+    return number + ".0" if number.isdigit() else number
+
+
 def normalize_methodology(methodology_id: str) -> str:
-    raw = str(methodology_id or "").strip().lower()
+    raw = split_methodology_version(methodology_id)[0].lower().rstrip(".")
     compact = raw.replace(" ", "-")
     return METHODOLOGY_ALIASES.get(raw, METHODOLOGY_ALIASES.get(compact, compact))
 
@@ -234,6 +231,12 @@ def normalize_methodology(methodology_id: str) -> str:
 class CarbonCredit(BaseModel):
     program: str
     methodology_id: str
+    methodology_version: str = Field(
+        default="", description="Version used to issue the credit, e.g. '2.2'; may also be given in methodology_id"
+    )
+    trees_crediting: Literal["non_hfld", "hfld", "removals"] | None = Field(
+        default=None, description="ART TREES only: crediting approach; only non-HFLD is CCP-approved"
+    )
     vintage: int
     volume_tco2e: float = Field(gt=0)
     ccp_labelled: bool | None = None
@@ -245,11 +248,57 @@ class CarbonCredit(BaseModel):
     project_type: str = ""
 
 
+CCPStatus = Literal["ccp_labelled", "ccp_eligible_program", "check_version", "not_eligible", "unknown"]
+MethodologyStatus = Literal["approved", "check_version", "not_approved", "rejected", "unlisted"]
+
+
+class MethodologyCheck(BaseModel):
+    """What ICVCM decided about one credit's methodology and version."""
+
+    methodology_id: str
+    version: str = ""
+    status: MethodologyStatus
+    note: str = ""
+    as_of: str = _METHODOLOGIES_AS_OF
+    source: str = _ICVCM_URL
+
+
+def check_methodology(credit: CarbonCredit) -> MethodologyCheck:
+    """Look up a methodology *version*. A missing version is never an approval."""
+    method = normalize_methodology(credit.methodology_id)
+    version = _version_key(credit.methodology_version or split_methodology_version(credit.methodology_id)[1])
+
+    def result(status: MethodologyStatus, note: str) -> MethodologyCheck:
+        return MethodologyCheck(methodology_id=credit.methodology_id, version=version, status=status, note=note)
+
+    if method in CCP_REJECTED_METHODOLOGIES:
+        return result("rejected", "ICVCM: does not meet the Core Carbon Principles")
+    if method in CCP_NOT_APPROVED_METHODOLOGIES:
+        return result("not_approved", f"not CCP-approved: {CCP_NOT_APPROVED_METHODOLOGIES[method]['reason']}")
+    if method in CCP_AMBIGUOUS_METHODOLOGIES:
+        return result("check_version", f"check version: {CCP_AMBIGUOUS_METHODOLOGIES[method]}")
+    entry = CCP_APPROVED_METHODOLOGIES.get(method)
+    if entry is None:
+        return result("unlisted", "not in this app's subset of the ICVCM table; look it up")
+    approved = ", ".join(f"v{v}" for v in entry["versions"])
+    if not version:
+        return result("check_version", f"check version: only {approved} is CCP-approved and no version was given")
+    if version not in entry["versions"]:
+        return result("not_approved", f"v{version} is not CCP-approved (approved: {approved})")
+    if method == "art-trees":
+        if credit.trees_crediting is None:
+            return result("check_version", "check version: only non-HFLD crediting is CCP-approved; state the approach")
+        if credit.trees_crediting != "non_hfld":
+            return result("not_approved", "HFLD and removals crediting are not CCP-approved (remedial action)")
+    return result("approved", entry["condition"])
+
+
 class CreditIntegrityResult(BaseModel):
     credit_score: int
-    ccp_status: Literal["ccp_labelled", "ccp_eligible_program", "not_eligible", "unknown"]
+    ccp_status: CCPStatus
     vcmi_claim_tier: Literal["compliant", "at_risk", "non_compliant"]
     flags: list[str] = Field(default_factory=list)
+    methodology_checks: list[MethodologyCheck] = Field(default_factory=list)
     citations: list[str] = Field(
         default_factory=lambda: ["ICVCM Core Carbon Principles", "VCMI Claims Code"]
     )
@@ -267,32 +316,51 @@ def screen_credits(
         )
     flags: list[str] = []
     scores: list[int] = []
-    statuses: list[Literal["ccp_labelled", "ccp_eligible_program", "not_eligible", "unknown"]] = []
+    statuses: list[CCPStatus] = []
+    checks: list[MethodologyCheck] = []
     citations = ["ICVCM Core Carbon Principles", "VCMI Claims Code"]
     saw_pacm = False
     for credit in credits:
         program = normalize_program(credit.program)
-        method = normalize_methodology(credit.methodology_id)
         program_known = program in CCP_ELIGIBLE_PROGRAMS
-        method_known = method in CCP_APPROVED_METHODOLOGIES
-        method_rejected = method in CCP_REJECTED_METHODOLOGIES
-        status: Literal["ccp_labelled", "ccp_eligible_program", "not_eligible", "unknown"]
+        check = check_methodology(credit)
+        checks.append(check)
+        method_rejected = check.status == "rejected"
+        status: CCPStatus
         if method_rejected:
             status = "not_eligible"
             score = 25
             flags.append(
                 f"ICVCM CCP-rejected methodology (additionality risk): {credit.methodology_id}"
             )
+        elif program in NON_CCP_PROGRAMS:
+            status = "not_eligible"
+            score = 55
+            flags.append(f"{credit.program} is not an ICVCM CCP-eligible programme; its units carry no CCP label")
+        elif check.status == "check_version":
+            # Holds even if the unit is said to be labelled: the claim cannot be
+            # reconciled with the ICVCM table until the version is known.
+            status = "check_version" if program_known else "unknown"
+            score = 50 if program_known else 30
+            flags.append(f"{credit.methodology_id}: {check.note}")
+            if credit.ccp_labelled is not True:
+                flags.append("the unit is not CCP-labelled")
+        elif check.status == "not_approved":
+            status = "ccp_eligible_program" if program_known and not credit.ccp_labelled else "unknown"
+            score = 45 if program_known else 30
+            flags.append(f"{credit.methodology_id}: {check.note}; the unit is not CCP-labelled on this basis")
+            if credit.ccp_labelled:
+                flags.append(f"claimed CCP label contradicts the ICVCM table for {credit.methodology_id}")
         elif credit.ccp_labelled is True:
             status = "ccp_labelled"
             score = 85
-        elif program_known and method_known:
+        elif program_known and check.status == "approved":
             # Eligible programme + approved methodology is not the same as a
             # CCP label on the issued unit.
             status = "ccp_eligible_program"
             score = 70
             flags.append(
-                f"{credit.methodology_id} is on the CCP-approved pathway but the unit is not CCP-labelled"
+                f"{credit.methodology_id} v{check.version} is CCP-approved but the unit is not CCP-labelled"
             )
         elif program_known:
             status = "ccp_eligible_program"
@@ -300,6 +368,8 @@ def screen_credits(
         else:
             status = "unknown"
             score = 30
+        if check.status == "approved" and check.note:
+            flags.append(f"{credit.methodology_id}: {check.note}")
         if program == "unfccc_pacm":
             saw_pacm = True
             if credit.omge_2pct_cancelled is False:
@@ -331,7 +401,7 @@ def screen_credits(
         if credit.vintage > 2026:
             flags.append(f"future vintage {credit.vintage}")
             score -= 10
-        if not method_known and not method_rejected and program != "unfccc_pacm":
+        if check.status == "unlisted" and program not in NON_CCP_PROGRAMS:
             flags.append(f"non-CCP or unconfirmed methodology: {credit.methodology_id}")
         if credit.article_6_authorized and credit.corresponding_adjustment is not True:
             flags.append("Article 6 authorization lacks confirmed corresponding adjustment")
@@ -366,6 +436,8 @@ def screen_credits(
         status = "ccp_labelled"
     elif all(s in {"ccp_labelled", "ccp_eligible_program"} for s in statuses):
         status = "ccp_eligible_program"
+    elif all(s in {"ccp_labelled", "ccp_eligible_program", "check_version"} for s in statuses):
+        status = "check_version"
     elif all(s == "not_eligible" for s in statuses):
         status = "not_eligible"
     else:
@@ -382,19 +454,26 @@ def screen_credits(
         ccp_status=status,
         vcmi_claim_tier=tier,
         flags=sorted(set(flags)),
+        methodology_checks=checks,
         citations=citations,
     )
 
 
 __all__ = [
+    "CCP_AMBIGUOUS_METHODOLOGIES",
     "CCP_APPROVED_METHODOLOGIES",
     "CCP_ELIGIBLE_PROGRAMS",
+    "CCP_NOT_APPROVED_METHODOLOGIES",
     "CCP_REJECTED_METHODOLOGIES",
     "METHODOLOGY_ALIASES",
+    "NON_CCP_PROGRAMS",
     "PROGRAM_ALIASES",
     "CarbonCredit",
     "CreditIntegrityResult",
+    "MethodologyCheck",
+    "check_methodology",
     "normalize_methodology",
     "normalize_program",
     "screen_credits",
+    "split_methodology_version",
 ]

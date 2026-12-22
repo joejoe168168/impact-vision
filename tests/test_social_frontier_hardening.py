@@ -142,6 +142,7 @@ def test_carbon_credit_aliases_and_no_fake_methods() -> None:
             CarbonCredit(
                 program="verra",
                 methodology_id="VM-0042",
+                methodology_version="2.2",   # CCP approval is per version
                 vintage=2023,
                 volume_tco2e=1000,
                 ccp_labelled=True,

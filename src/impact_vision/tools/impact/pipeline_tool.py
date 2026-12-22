@@ -418,6 +418,8 @@ font:{{family:'Inter,sans-serif'}}}},{{responsive:true}});
         entries = store.list_pipeline()
         if not entries:
             return ToolResult(output="Pipeline is empty, nothing to export")
+        from impact_vision.impact.exports import text_only
+
         buf = io.StringIO()
         writer = csv.DictWriter(buf, fieldnames=[
             "company_name", "pipeline_stage", "assigned_to", "priority",
@@ -425,7 +427,7 @@ font:{{family:'Inter,sans-serif'}}}},{{responsive:true}});
         ])
         writer.writeheader()
         for e in entries:
-            writer.writerow({
+            writer.writerow(text_only({
                 "company_name": e["company_name"],
                 "pipeline_stage": e["pipeline_stage"],
                 "assigned_to": e.get("assigned_to", ""),
@@ -436,7 +438,7 @@ font:{{family:'Inter,sans-serif'}}}},{{responsive:true}});
                 "investment_size": e.get("investment_size", ""),
                 "tags": ",".join(e.get("tags", [])),
                 "notes": e.get("notes", ""),
-            })
+            }))
         output = buf.getvalue()
         if args.output_path:
             path = Path(args.output_path)
@@ -483,5 +485,7 @@ font:{{family:'Inter,sans-serif'}}}},{{responsive:true}});
                 e.get("notes", ""),
             ])
         path.parent.mkdir(parents=True, exist_ok=True)
-        wb.save(str(path))
+        from impact_vision.impact.exports import text_only_workbook
+
+        text_only_workbook(wb).save(str(path))
         return ToolResult(output=f"Exported {len(entries)} entries to {path}")

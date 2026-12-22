@@ -294,7 +294,7 @@ REPORT_GALLERY: list[GalleryItem] = [
         title="Impact VDD / Exit Report",
         engagement_type="exit_vdd",
         audience="ic",
-        summary="OPIM Principle 8 residual-impact assessment at exit.",
+        summary="OPIM Principle 7 residual-impact assessment at exit.",
         teaser_bullets=[
             "Durability risk register",
             "Post-exit follow-up plan",

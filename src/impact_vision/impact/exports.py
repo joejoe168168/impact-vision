@@ -292,6 +292,22 @@ def _keep_as_text(cell: Any) -> None:
             cell.quotePrefix = True
 
 
+def text_only(values: Any) -> Any:
+    """A CSV row (list or dict) whose text cannot run as a formula. Use at the ``writerow`` call."""
+    if isinstance(values, dict):
+        return {key: _csv_cell(value) for key, value in values.items()}
+    return [_csv_cell(value) for value in values]
+
+
+def text_only_workbook(workbook: Any) -> Any:
+    """Store every string cell as text. Call before saving a workbook that has no formulas of its own."""
+    for sheet in workbook.worksheets:
+        for row in sheet.iter_rows():
+            for cell in row:
+                _keep_as_text(cell)
+    return workbook
+
+
 def to_csv(data: dict) -> str:
     buf = io.StringIO()
     writer = csv.writer(buf)

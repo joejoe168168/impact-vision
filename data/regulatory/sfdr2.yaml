@@ -1,32 +1,43 @@
 # SFDR 2.0 (recast) facts shared by both classifiers (v7 follow-up):
 #   * frameworks/sfdr_pai.classify_sfdr2_category  — signal-based category preview
 #   * frameworks/sfdr_recast.classify_sfdr_v2      — holdings-based eligibility check
-# Proposed law, not in force. Category article numbers are the same in all
-# three texts (Art 7 Transition, Art 8 ESG Basics, Art 9 Sustainable).
+# Agreed text, not in force. Category article numbers are the same in every
+# version (Art 7 Transition, Art 8 ESG Basics, Art 9 Sustainable).
+# Categories, exclusions, PAI and phase-in below follow the final compromise text,
+# Council document ST 16711/26 ADD 1 of 2026-12-11, read in full 2026-12-22.
 schema_version: 1
-as_of: "2026-12-05"
-last_verified: "2026-12-05"
+as_of: "2026-12-22"
+last_verified: "2026-12-22"
 source: >-
-  Commission proposal 2025-11-20; Council general approach 2026-06-24; EP ECON report 2026-09-10 (endorsed October
-  2026); Council-Parliament provisional political agreement 2026-11-19
-source_url: https://www.consilium.europa.eu/en/policies/sustainable-finance/
+  Final compromise text, Council document ST 16711/26 ADD 1 (2026-12-11), reflecting the Council-Parliament provisional
+  agreement of 2026-11-19. Earlier texts: Commission proposal 2025-11-20; Council general approach 2026-06-24; EP ECON
+  report 2026-09-10 (endorsed October 2026)
+source_url: https://data.consilium.europa.eu/doc/document/ST-16711-2026-ADD-1/en/pdf
 status_note: >-
-  SFDR 2.0 is PROPOSED LAW awaiting formal adoption: Council and European Parliament
-  reached a provisional political agreement on 2026-11-19 (formal adoption expected in
-  2027; application 24 months after Official Journal entry into force, ~2029). Classify
-  against Article 6/8/9 for current compliance.
-# Minimum EU Taxonomy alignment each co-legislator wants for the categories, plus
-# the 2026-11-19 provisional agreement fossil-transition CapEx rule (>=20% Taxonomy CapEx).
+  READINESS PREVIEW of a text that is not yet in force. SFDR 2.0 is PROPOSED LAW awaiting
+  formal adoption: Council and European Parliament reached a provisional agreement on
+  2026-11-19 and it applies 24 months after entry into force (some burden-reducing
+  changes apply at once). Article 6/8/9 is the law today: classify against it for
+  current compliance.
+default_position: provisional_agreement
+# Art 7(1) and 9(1): a product with at least this share of Taxonomy-aligned
+# investments is treated as meeting the 70% condition. The exclusions still apply.
 taxonomy_alignment_floor:
   council: {sustainable: 0.15, transition: 0.15}
   parliament: {sustainable: 0.20, transition: 0.15}
-  provisional_agreement: {sustainable: 0.15, transition: 0.15}
+  provisional_agreement: {sustainable: 0.20, transition: 0.15}
+# Art 7(1)(c)(i): share of total CapEx, which must also rise meaningfully each year.
 transition_fossil_taxonomy_capex_floor: 0.20
+# Art 7(3)(c)(iii), 8(3)(c)(iii), 9(3)(c)(iii): all three categories, unless
+# sectoral law sets another period; disclosed before the contract.
+phase_in_max_years: 3
 naming_marketing_gate: true
 professional_aif_opt_out: true
+# Art 7(1) and 9(1): these two indicators, plus at least the one most relevant to
+# the product's own objective.
 mandatory_pai_focus:
-  sustainable: [biodiversity, ghg_emissions, social_safeguards]
-  transition: [fossil_fuel_exposure, ghg_emissions, transition_capex]
+  sustainable: [ghg_emissions, biodiversity]
+  transition: [ghg_emissions, fossil_fuel_exposure]
   esg_basics: []
 threshold: 0.70
 positions:
@@ -36,33 +47,55 @@ positions:
   provisional_agreement: Council-Parliament provisional political agreement (2026-11-19)
 exclusions:
   # id: description (benchmark basis: Delegated Regulation (EU) 2020/1818 Art 12)
-  controversial_weapons: Involvement in controversial weapons (CTB/PAB Art 12(1)(a))
+  controversial_weapons: Involvement in prohibited (controversial) weapons (CTB/PAB Art 12(1)(a))
   tobacco: Cultivation and production of tobacco (CTB/PAB Art 12(1)(b))
-  ungc_violations: Violations of UNGC principles or OECD Guidelines (CTB/PAB Art 12(1)(c))
+  oecd_ungp_severe_abuse: >-
+    Violations of the OECD Guidelines or the UN Guiding Principles on Business and Human Rights resulting in severe
+    abuses of human rights
+  ungc_violations: Violations of UNGC principles or OECD Guidelines (CTB/PAB Art 12(1)(c)); earlier texts
   coal_1pct: ">= 1% revenue from hard coal and lignite (PAB Art 12(1)(d))"
   oil_10pct: ">= 10% revenue from oil fuels (PAB Art 12(1)(e))"
   gas_50pct: ">= 50% revenue from gaseous fuels (PAB Art 12(1)(f))"
   high_carbon_power_50pct: ">= 50% revenue from power generation above 100 gCO2e/kWh (PAB Art 12(1)(g))"
   fossil_fuel_expansion: New projects for coal, oil or gas exploration, extraction, distribution or refining
   coal_no_phase_out: Coal or lignite power generation without a phase-out plan
+  fossil_revenue_conditional: >-
+    Any revenue from coal, oil or gas exploration, extraction, mining or refining, or from coal or lignite power,
+    unless the CapEx, transition-plan and coal phase-out conditions are all met (Art 7(1)(c))
 categories:
   sustainable:
     article: 9
     label: Sustainable
     benchmark_exclusions: PAB
-    exclusions: [controversial_weapons, tobacco, ungc_violations, coal_1pct, oil_10pct, gas_50pct,
-                 high_carbon_power_50pct, fossil_fuel_expansion]
+    exclusions: [controversial_weapons, tobacco, oecd_ungp_severe_abuse, coal_1pct, oil_10pct, gas_50pct,
+                 high_carbon_power_50pct, fossil_fuel_expansion, coal_no_phase_out]
   transition:
     article: 7
     label: Transition
     benchmark_exclusions: CTB
-    exclusions: [controversial_weapons, tobacco, ungc_violations, fossil_fuel_expansion, coal_no_phase_out]
+    # The final text has no separate new-projects ban here: such companies fall under the revenue rule.
+    exclusions: [controversial_weapons, tobacco, oecd_ungp_severe_abuse, fossil_revenue_conditional]
   esg_basics:
     article: 8
     label: ESG Basics
-    benchmark_exclusions: CTB
-    exclusions: [controversial_weapons, tobacco, ungc_violations]
+    benchmark_exclusions: CTB plus coal
+    exclusions: [controversial_weapons, tobacco, oecd_ungp_severe_abuse, coal_1pct]
+# Exclusions modelled for the earlier texts (commission, council, parliament). Kept
+# for comparison only; not re-read in 2026-12.
+earlier_position_exclusions:
+  sustainable: [controversial_weapons, tobacco, ungc_violations, coal_1pct, oil_10pct, gas_50pct,
+                high_carbon_power_50pct, fossil_fuel_expansion]
+  transition: [controversial_weapons, tobacco, ungc_violations, fossil_fuel_expansion, coal_no_phase_out]
+  esg_basics: [controversial_weapons, tobacco, ungc_violations]
+# Holding flags that mean the company earns fossil revenue within Art 7(1)(c).
+fossil_revenue_flags: [fossil_revenue, fossil_fuel, coal_1pct, oil_10pct, gas_50pct, fossil_fuel_expansion,
+                       coal_power, coal_no_phase_out]
+# Holding flags that mean coal or lignite is used for power generation.
+coal_power_flags: [coal_power, coal_no_phase_out]
 # Legacy holding flags accepted by the holdings checker.
 flag_aliases:
   fossil_fuel: [coal_1pct, oil_10pct, gas_50pct, fossil_fuel_expansion]
   weapons: [controversial_weapons]
+  # A UNGC or OECD finding is wider than the final wording. It still counts as a
+  # breach until someone confirms it did not result in severe human rights abuse.
+  ungc_violations: [ungc_violations, oecd_ungp_severe_abuse]

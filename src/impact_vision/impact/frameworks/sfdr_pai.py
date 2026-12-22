@@ -5,14 +5,12 @@ Principal Adverse Impact indicators for financial market participants.
 
 Reference: EU Delegated Regulation (EU) 2022/1288, Annex I
 
-Status note (verified 2026-07): SFDR 1.0 (Article 6/8/9 + these PAIs) remains
+Status note (verified 2026-12-22): SFDR 1.0 (Article 6/8/9 + these PAIs) remains
 the law in force. The SFDR 2.0 recast — a three-category product labelling
 regime ("Sustainable" / "Transition" / "ESG Basics") that would repeal
-Delegated Regulation 2022/1288 — is still in the legislative pipeline: the
-Council agreed its negotiating position on 2026-06-24 (proposing a 24-month
-implementation period), trilogue starts late 2026, and application is not
-expected before ~2029. Keep classifying against Article 6/8/9 until the recast
-is adopted.
+Delegated Regulation 2022/1288 — was provisionally agreed by Council and
+Parliament on 2026-11-19 and still needs formal adoption. It would apply 24
+months after entry into force. Keep classifying against Article 6/8/9 until then.
 """
 
 from __future__ import annotations
@@ -273,13 +271,14 @@ def assess_sfdr_compliance(
 
     Text matches are treated as mentions only. Reportable coverage requires
     direct PAI data, proxy data, a mapped IRIS+ metric, or an explicit
-    not-applicable reviewer decision.
+    not-applicable reviewer decision. A placeholder such as "n/a" or "not
+    reported" is missing data; a reported zero is data.
     """
     import re
 
     text = f"{company_description} {document_text}".lower()
-    reported = {_normalize_reported_key(k): str(v) for k, v in (reported_data or {}).items()}
-    proxies = {_normalize_reported_key(k): str(v) for k, v in (proxy_data or {}).items()}
+    reported = {_normalize_reported_key(k): str(v) for k, v in (reported_data or {}).items() if _has_value(v)}
+    proxies = {_normalize_reported_key(k): str(v) for k, v in (proxy_data or {}).items() if _has_value(v)}
     na = {_normalize_reported_key(v) for v in (not_applicable or [])}
 
     def _match(t: str, kw: str) -> bool:
@@ -400,6 +399,20 @@ def assess_sfdr_compliance(
     return result
 
 
+_NO_VALUE = re.compile(
+    r"(?:n\.?\s*[/.]?\s*a\.?|none|null|nan|unknown|missing|pending|tb[acd]|[-\u2013\u2014.?]+"
+    r"|(?:data\s+)?(?:not|un)\s*(?:yet\s+)?(?:reported|available|disclosed|provided|applicable|collected|measured|known)"
+    r"|no\s+(?:data|value|response|answer)(?:\s+available)?"
+    r"|(?:未|無|无|沒有|没有)(?:披露|報告|报告|提供|數據|数据|資料|资料)|不適用|不适用)?",
+    re.IGNORECASE,
+)
+
+
+def _has_value(value: object) -> bool:
+    """False for None, blanks and placeholders like "n/a". Zero is a value."""
+    return value is not None and _NO_VALUE.fullmatch(str(value).strip()) is None
+
+
 def _normalize_reported_key(value: object) -> str:
     import re
 
@@ -417,6 +430,52 @@ _ARTICLE_DESCRIPTIONS = {
 }
 
 
+# Article 8/9 signals, matched on word boundaries so "Art. 9" counts and "part 9" does not.
+_ART9_SIGNALS: dict[str, str] = {
+    "sustainable investment objective": r"\bsustainable\s+investment\s+objectives?\b",
+    "article 9": r"\bart(?:icle|\.)?\s*9\b",
+    "dark green": r"\bdark\s+green\b",
+    "sustainable investment as its objective": r"\bsustainable\s+investments?\s+as\s+(?:its|an?|the)\s+objective\b",
+    "taxonomy-aligned": r"\btaxonomy-aligned\b",
+}
+_ART8_SIGNALS: dict[str, str] = {
+    "promotes environmental": r"\bpromotes?\s+environmental\b",
+    "promotes social": r"\bpromotes?\s+social\b",
+    "esg integration": r"\besg\s+integration\b",
+    "article 8": r"\bart(?:icle|\.)?\s*8\b",
+    "light green": r"\blight\s+green\b",
+    "e/s characteristics": r"\be/s\s+characteristics\b",
+    "environmental and social characteristics": r"\benvironmental\s+and\s+social\s+characteristics\b",
+}
+# Wording that sets the fund apart from the article named next. Plain denials
+# ("not", "no", "does not have") are handled by impact.negation.
+_CONTRASTED_BEFORE = re.compile(
+    r"\b(?:unlike|rather\s+than|instead\s+of|as\s+opposed\s+to|formerly|previously|no\s+longer|"
+    r"(?:downgraded|reclassified|converted|moved|switched)\s+from|neither|non)\b"
+    r"(?:(?!\b(?:to|into|now|is|this|we|the\s+fund)\b)[^.;,]){0,40}$",
+    re.IGNORECASE,
+)
+_DENIED_AFTER = re.compile(
+    r"^[^.;,]{0,25}?\b(?:(?:does|do|did|is|are|was)\s+not|(?:doesn|isn|aren)['\u2019]t)\s+"
+    r"(?:apply|applicable|relevant|claimed|pursued|sought|met|the\s+(?:classification|category))\b",
+    re.IGNORECASE,
+)
+
+
+def _asserted_signals(signals: dict[str, str], text: str) -> list[str]:
+    """Names of the signals the text states about the fund, leaving out denials."""
+    from impact_vision.impact.negation import asserted
+
+    found = []
+    for name, pattern in signals.items():
+        for m in re.finditer(pattern, text, re.IGNORECASE):
+            if (asserted(text, m.start(), m.end()) and not _CONTRASTED_BEFORE.search(text[: m.start()])
+                    and not _DENIED_AFTER.search(text[m.end():])):
+                found.append(name)
+                break
+    return found
+
+
 def classify_sfdr_article(
     description: str = "",
     document_text: str = "",
@@ -429,21 +488,12 @@ def classify_sfdr_article(
     Article 9 requires the fund to have sustainable investment as its *objective*
     with measurable targets. Article 8 promotes E/S characteristics without making
     sustainable investment the primary objective. Article 6 is the default.
+    A denied signal ("not an Article 9 product") is not evidence.
     """
-    text = f"{description} {document_text} {fund_name}".lower()
+    text = "\n".join(part for part in (description, document_text, fund_name) if part)
 
-    art9_signals = [
-        "sustainable investment objective", "article 9", "art 9", "dark green",
-        "sustainable investment as its objective", "taxonomy-aligned",
-    ]
-    art8_signals = [
-        "promotes environmental", "promotes social", "esg integration",
-        "article 8", "art 8", "light green", "e/s characteristics",
-        "environmental and social characteristics",
-    ]
-
-    art9_hits = [s for s in art9_signals if s in text]
-    art8_hits = [s for s in art8_signals if s in text]
+    art9_hits = _asserted_signals(_ART9_SIGNALS, text)
+    art8_hits = _asserted_signals(_ART8_SIGNALS, text)
 
     if has_sustainability_objective or art9_hits:
         article = 9
@@ -490,14 +540,12 @@ def classify_sfdr_article(
 # ---------------------------------------------------------------------------
 # SFDR 2.0 category preview (proposed law — NOT in force)
 #
-# The Commission's 2025-11-20 recast replaces the Article 6/8/9 split with
-# three voluntary product categories, each requiring >=70% of the portfolio to
-# follow the relevant strategy plus mandatory exclusions. The Council's
-# negotiating position (2026-06-24) keeps the categories and adds flexibility
-# the classifier below models as toggles: a phase-in for the 70% threshold
-# while a fund deploys capital, and permitted deviations for delayed
-# divestment from illiquid assets. Trilogue starts late 2026; application is
-# not expected before ~2029. Until then Article 6/8/9 remains the law.
+# The recast replaces the Article 6/8/9 split with three voluntary product
+# categories, each needing >=70% of the portfolio to follow the strategy plus
+# mandatory exclusions. The default models the final compromise text of the
+# 2026-11-19 provisional agreement (Council document ST 16711/26 ADD 1); earlier
+# texts can be selected for comparison. Until the recast is adopted and applies,
+# Article 6/8/9 remains the law.
 # ---------------------------------------------------------------------------
 
 def _sfdr2_facts() -> dict:
@@ -537,6 +585,8 @@ SFDR2_CATEGORY_DESCRIPTIONS: dict[str, str] = {
     ),
 }
 
+DEFAULT_SFDR2_POSITION = "provisional_agreement"
+
 _SFDR2_THRESHOLD_PCT = float(_sfdr2_facts()["threshold"]) * 100
 
 
@@ -558,16 +608,43 @@ class SFDR2Input(BaseModel):
         default=None, ge=0, le=100,
         description="% of portfolio following the category's ESG strategy (>=70% required)",
     )
+    pct_taxonomy_aligned: float | None = Field(
+        default=None, ge=0, le=100,
+        description="% of investments aligned with the EU Taxonomy: >=20% (Sustainable) or >=15% (Transition) meets the 70% condition",
+    )
     invests_in_controversial_weapons: bool = False
     invests_in_tobacco_production: bool = False
-    has_ungc_oecd_violators: bool = False
+    has_ungc_oecd_violators: bool = Field(
+        default=False,
+        description=(
+            "A holding violates the OECD Guidelines or UN Guiding Principles, resulting in severe abuses of human "
+            "rights (earlier texts: any UNGC / OECD violation)"
+        ),
+    )
     coal_revenue_pct_max: float | None = Field(
         default=None, ge=0, le=100,
         description="Highest coal-revenue share among holdings, if known",
     )
+    fossil_revenue_pct_max: float | None = Field(
+        default=None, ge=0, le=100,
+        description="Highest share of revenue from coal, oil or gas exploration, extraction, mining or refining, or coal power",
+    )
+    fossil_taxonomy_capex_increasing: bool | None = Field(
+        default=None, description="Taxonomy-aligned CapEx of every fossil holding rises meaningfully each year"
+    )
+    fossil_holdings_have_transition_plans: bool | None = Field(
+        default=None, description="Every fossil holding has a time-bound, Paris-aligned Scope 1 and 2 transition plan"
+    )
+    has_coal_power: bool = Field(default=False, description="A holding generates power from hard coal or lignite")
+    coal_power_phase_out_plans: bool | None = Field(
+        default=None, description="Every coal-power holding has a time-bound phase-out plan"
+    )
+    develops_new_fossil_projects: bool = Field(
+        default=False, description="A holding develops new coal, oil or gas projects"
+    )
     fund_in_ramp_up: bool = Field(
         default=False,
-        description="Fund is still deploying capital (Council phase-in relief candidate)",
+        description="Fund is still deploying capital (phase-in candidate, at most three years)",
     )
     illiquid_divestment_pending: bool = Field(
         default=False,
@@ -578,8 +655,8 @@ class SFDR2Input(BaseModel):
         description="Model the Council-position phase-in / illiquid-asset deviations",
     )
     position: Literal["commission", "council", "parliament", "provisional_agreement"] = Field(
-        default="council",
-        description="Which legislative text to model: commission, council, parliament, or provisional_agreement (2026-11-19)",
+        default="provisional_agreement",
+        description="Which text to model: provisional_agreement (2026-11-19, default), or commission, council, parliament for comparison",
     )
     fossil_taxonomy_capex_pct_min: float | None = Field(
         default=None,
@@ -643,8 +720,11 @@ class SFDR2Classification(BaseModel):
     migration_note: str = ""
     rationale: list[str] = Field(default_factory=list)
     caveats: list[str] = Field(default_factory=list)
-    position: str = "council"
-    position_label: str = SFDR2_POSITIONS["council"]
+    position: str = DEFAULT_SFDR2_POSITION
+    position_label: str = SFDR2_POSITIONS[DEFAULT_SFDR2_POSITION]
+    mandatory_pai: list[str] = Field(
+        default_factory=list, description="PAI indicators always required, plus the one most relevant to the objective"
+    )
     impact_check: SFDR2ImpactCheck | None = None
 
 
@@ -655,22 +735,47 @@ _ARTICLE_TO_SFDR2: dict[int, tuple[str, str]] = {
 }
 
 
+def _transition_fossil_flags(input: SFDR2Input) -> list[str]:  # noqa: A002
+    """Art 7(1)(c): any fossil revenue is excluded unless each condition is evidenced."""
+    revenue = max(input.coal_revenue_pct_max or 0.0, input.fossil_revenue_pct_max or 0.0)
+    capex = input.fossil_taxonomy_capex_pct_min
+    if not (revenue > 0 or input.has_coal_power or input.develops_new_fossil_projects or capex is not None):
+        return []
+    floor = float(_sfdr2_facts()["transition_fossil_taxonomy_capex_floor"]) * 100
+    flags = []
+    if capex is None or capex < floor:
+        stated = "not supplied" if capex is None else f"{capex:g}%"
+        flags.append(
+            f"Fossil-fuel holding Taxonomy CapEx ({stated}) does not meet the {floor:.0f}% floor "
+            "for any company with fossil revenue in a Transition product."
+        )
+    if input.fossil_taxonomy_capex_increasing is not True:
+        flags.append("Fossil-fuel holdings: no evidence that Taxonomy CapEx rises meaningfully each year.")
+    if input.fossil_holdings_have_transition_plans is not True:
+        flags.append("Fossil-fuel holdings: no evidence of time-bound, Paris-aligned Scope 1 and 2 transition plans.")
+    if input.has_coal_power and input.coal_power_phase_out_plans is not True:
+        flags.append("Coal or lignite power: no evidence of a time-bound phase-out plan.")
+    return flags
+
+
 def classify_sfdr2_category(input: SFDR2Input) -> SFDR2Classification:  # noqa: A002
     """Preview which SFDR 2.0 category a fund could claim (proposed law).
 
     Deterministic screen: category candidate from objectives / transition
     plans / binding criteria (falling back to the Art 6/8/9 migration map),
-    the >=70% strategy-alignment threshold, and the mandatory-exclusion flags
-    shared by all three categories. Council-position flexibility (threshold
-    phase-in during ramp-up, delayed divestment of illiquid assets) is
-    modelled as caveats, not as a pass.
+    the >=70% strategy-alignment threshold or the Taxonomy route, and each
+    category's mandatory exclusions. A phase-in is a caveat, not a pass.
     """
-    text = f"{input.description} {input.document_text}".lower()
+    from impact_vision.impact.negation import asserts_phrase
+
+    text = f"{input.description} {input.document_text}"
+    facts = _sfdr2_facts()
+    agreed = input.position == "provisional_agreement"
     rationale: list[str] = []
 
     # --- category candidate -------------------------------------------------
     transition_signals = input.has_transition_plan or any(
-        term in text for term in ("transition plan", "science-based target", "sbti", "decarbonisation pathway", "decarbonization pathway")
+        asserts_phrase(term, text) for term in ("transition plan", "science-based target", "sbti", "decarbonisation pathway", "decarbonization pathway")
     )
     if input.has_sustainable_objective or input.current_article == 9:
         category = "sustainable"
@@ -700,6 +805,16 @@ def classify_sfdr2_category(input: SFDR2Input) -> SFDR2Classification:  # noqa: 
                 f"Strategy alignment {input.pct_strategy_aligned:.0f}% vs >=70% required → "
                 + ("met." if threshold_met else "NOT met.")
             )
+        floor = (facts["taxonomy_alignment_floor"].get(input.position) or {}).get(category)
+        if floor is not None and input.pct_taxonomy_aligned is not None and not threshold_met:
+            floor_pct = float(floor) * 100
+            via_taxonomy = input.pct_taxonomy_aligned >= floor_pct
+            rationale.append(
+                f"Taxonomy route: {input.pct_taxonomy_aligned:g}% aligned vs >={floor_pct:.0f}% for this category → "
+                + ("the 70% condition is treated as met; the exclusions still apply." if via_taxonomy else "NOT met.")
+            )
+            threshold_met = via_taxonomy or threshold_met
+        if input.pct_strategy_aligned is not None:
             if not threshold_met and input.apply_council_flexibility and input.position == "council":
                 if input.fund_in_ramp_up:
                     caveats.append(
@@ -720,27 +835,33 @@ def classify_sfdr2_category(input: SFDR2Input) -> SFDR2Classification:  # noqa: 
     if input.invests_in_tobacco_production:
         exclusion_flags.append("Tobacco production exposure — excluded in every SFDR 2.0 category.")
     if input.has_ungc_oecd_violators:
-        exclusion_flags.append("UNGC / OECD Guidelines violators in portfolio — excluded in every SFDR 2.0 category.")
+        exclusion_flags.append(
+            "Violations of the OECD Guidelines or UN Guiding Principles resulting in severe abuses of human rights — "
+            "excluded in every SFDR 2.0 category."
+            if agreed else
+            "UNGC / OECD Guidelines violators in portfolio — excluded in every SFDR 2.0 category."
+        )
     coal = input.coal_revenue_pct_max
+    if agreed and category == "esg_basics" and coal is not None and coal >= 1:
+        exclusion_flags.append(
+            f"Coal revenue up to {coal:g}% — ESG Basics excludes companies with >= 1% hard coal / lignite revenue."
+        )
+    if agreed and category == "sustainable":
+        if input.has_coal_power and input.coal_power_phase_out_plans is not True:
+            exclusion_flags.append("Coal or lignite power without a phase-out plan — excluded from Sustainable.")
+        if input.develops_new_fossil_projects:
+            exclusion_flags.append("New coal, oil or gas projects — excluded from Sustainable.")
+    if agreed and category == "transition":
+        exclusion_flags.extend(_transition_fossil_flags(input))
     if coal is not None and coal >= 1 and category == "sustainable":
         exclusion_flags.append(
             f"Coal revenue up to {coal:g}% — Sustainable applies the Paris-aligned benchmark "
             "exclusions (>= 1% hard coal / lignite revenue is excluded)."
         )
-    elif coal is not None and coal > 0 and category == "transition":
+    elif coal is not None and coal > 0 and category == "transition" and not agreed:
         caveats.append(
             f"Coal revenue up to {coal:g}%: Transition excludes coal power without a phase-out "
             "plan and any new coal, oil or gas projects. Confirm phase-out plans."
-        )
-    if (
-        input.position == "provisional_agreement"
-        and category == "transition"
-        and input.fossil_taxonomy_capex_pct_min is not None
-        and input.fossil_taxonomy_capex_pct_min < 20.0
-    ):
-        exclusion_flags.append(
-            f"Fossil-fuel holding Taxonomy CapEx ({input.fossil_taxonomy_capex_pct_min:g}%) is below the "
-            "20% floor set in the 2026-11-19 provisional agreement for Transition products."
         )
     if input.professional_aif_opt_out:
         caveats.append(
@@ -758,7 +879,13 @@ def classify_sfdr2_category(input: SFDR2Input) -> SFDR2Classification:  # noqa: 
             "Parliament mandate: product-level PAI disclosure is extended to ESG Basics "
             "(Art 8) products."
         )
-    if input.position != "council" and input.fund_in_ramp_up:
+    if agreed and input.fund_in_ramp_up:
+        years = int(facts["phase_in_max_years"])
+        caveats.append(
+            f"A phase-in of at most {years} years to reach the 70% threshold is allowed in all three categories if it "
+            "is disclosed before the contract (other sectoral periods may apply)."
+        )
+    elif input.position != "council" and input.fund_in_ramp_up:
         caveats.append(
             "The ramp-up phase-in for the 70% threshold is a Council-position feature; "
             "check whether it survives trilogue."
@@ -778,6 +905,7 @@ def classify_sfdr2_category(input: SFDR2Input) -> SFDR2Classification:  # noqa: 
         caveats=caveats,
         position=input.position,
         position_label=SFDR2_POSITIONS[input.position],
+        mandatory_pai=list(facts["mandatory_pai_focus"].get(category, [])) if agreed else [],
         impact_check=impact_check,
     )
 

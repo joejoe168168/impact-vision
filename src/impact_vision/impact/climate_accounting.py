@@ -117,7 +117,18 @@ class GHGInventory(BaseModel):
     weighted_data_quality_score: float = 0.0
     factor_version: str = ""
     scope1_by_category: dict[str, float] = Field(default_factory=dict)
-    scope2_by_category: dict[str, float] = Field(default_factory=dict)
+    scope2_by_category: dict[str, float] = Field(
+        default_factory=dict, description="Location-based Scope 2 by category"
+    )
+    scope2_market_based_by_category: dict[str, float] = Field(
+        default_factory=dict,
+        description="Rows supplied with a market-based factor, by category, before certificates and grid fallback",
+    )
+    scope2_market_based_mwh: dict[str, float] = Field(
+        default_factory=dict,
+        description="Electricity MWh by the data used in the market-based total; each MWh is counted once",
+    )
+    scope2_market_based_notes: list[str] = Field(default_factory=list)
     scope3_by_category: dict[str, float] = Field(default_factory=dict)
     scope3_tco2e: float = 0.0
     scope3_method: str = ""  # which Scope 3 method produced the figures (data/methodology/ghg.yaml)
@@ -278,6 +289,111 @@ def calculate_activity_emissions(
     )
 
 
+class _Scope2Pool(BaseModel):
+    """One body of purchased energy (one activity type, one facility if stated)."""
+
+    located: float = 0.0  # consumption with a location-based factor
+    located_tco2e: float = 0.0
+    contracted: float = 0.0  # consumption with a supplier or contract factor
+    contracted_tco2e: float = 0.0
+
+    @property
+    def uncovered(self) -> float:
+        return max(0.0, self.located - self.contracted)
+
+    @property
+    def uncovered_tco2e(self) -> float:
+        return self.located_tco2e * self.uncovered / self.located if self.located else 0.0
+
+
+def _scope2_pools(
+    pairs: list[tuple[ActivityData, EmissionResult]],
+) -> dict[tuple[str, str, str], _Scope2Pool]:
+    """Group Scope 2 rows that describe the same consumption.
+
+    A location-based row and a market-based row for the same energy are two
+    views of one consumption, not two consumptions. Rows are matched by facility
+    when every row of that activity type names one, otherwise company-wide.
+    """
+    unnamed = {row.activity_type for row, _ in pairs if not row.facility}
+    pools: dict[tuple[str, str, str], _Scope2Pool] = {}
+    for row, result in pairs:
+        if row.activity_type == "electricity" and row.unit in {"kwh", "mwh"}:
+            quantity, unit = _to_mwh(row.value, row.unit), "mwh"
+        else:
+            quantity, unit = row.value, row.unit
+        facility = "" if row.activity_type in unnamed else row.facility
+        pool = pools.setdefault((row.activity_type, unit, facility), _Scope2Pool())
+        if result.method == "market_based":
+            pool.contracted += quantity
+            pool.contracted_tco2e += result.tco2e
+        else:
+            pool.located += quantity
+            pool.located_tco2e += result.tco2e
+    return pools
+
+
+def _market_based_scope2(
+    pairs: list[tuple[ActivityData, EmissionResult]],
+    certificate_mwh: float,
+    residual_mix_tco2e_per_mwh: float | None,
+) -> tuple[float, dict[str, float], list[str]]:
+    """Market-based Scope 2 with one factor per MWh (tCO2e, MWh by data used, notes).
+
+    Order of precision, GHG Protocol Scope 2 Guidance (2015) Table 6.3:
+    1. energy attribute certificates (zero-rated here),
+    2.-3. contract and supplier/utility factors (the market-based rows),
+    4. the residual mix, if the caller supplies one,
+    5. grid average (the location-based factor).
+
+    Certificates go first to MWh with no contract or supplier factor, so no MWh
+    is counted twice and none is left on a less precise factor than necessary.
+    """
+    pools = _scope2_pools(pairs)
+    electricity = [pool for (kind, unit, _), pool in pools.items() if kind == "electricity" and unit == "mwh"]
+    other_tco2e = sum(
+        pool.contracted_tco2e + pool.uncovered_tco2e
+        for (kind, unit, _), pool in pools.items()
+        if not (kind == "electricity" and unit == "mwh")
+    )
+
+    uncovered = sum(pool.uncovered for pool in electricity)
+    contracted = sum(pool.contracted for pool in electricity)
+    on_uncovered = min(certificate_mwh, uncovered)
+    on_contracted = min(certificate_mwh - on_uncovered, contracted)
+
+    fallback_tco2e = sum(pool.uncovered_tco2e for pool in electricity)
+    if residual_mix_tco2e_per_mwh is not None:
+        fallback_tco2e = uncovered * residual_mix_tco2e_per_mwh
+    if uncovered:
+        fallback_tco2e *= 1 - on_uncovered / uncovered
+    contracted_tco2e = sum(pool.contracted_tco2e for pool in electricity)
+    if contracted:
+        contracted_tco2e *= 1 - on_contracted / contracted
+
+    fallback_mwh = round(uncovered - on_uncovered, 4)
+    fallback_name = "grid_average" if residual_mix_tco2e_per_mwh is None else "residual_mix"
+    mwh = {
+        "certificates": round(on_uncovered + on_contracted, 4),
+        "contract_or_supplier": round(contracted - on_contracted, 4),
+        fallback_name: fallback_mwh,
+    }
+    notes: list[str] = []
+    if fallback_mwh and residual_mix_tco2e_per_mwh is None:
+        notes.append(
+            f"{fallback_mwh:g} MWh have no certificate, contract, supplier or residual-mix factor and use the "
+            "grid average. GHG Protocol asks you to disclose that a residual mix was not available."
+        )
+    if on_contracted:
+        notes.append(
+            f"Certificates cover {on_contracted:g} MWh that also have a contract or supplier factor. Confirm they "
+            "are not the same certificates the supplier already used in that factor."
+        )
+    if any(0 < pool.located < pool.contracted for pool in electricity):
+        notes.append("More MWh have a market-based factor than a location-based factor. Check the consumption data.")
+    return round(contracted_tco2e + fallback_tco2e + other_tco2e, 4), mwh, notes
+
+
 def calculate_ghg_inventory(
     *,
     company_name: str,
@@ -289,6 +405,7 @@ def calculate_ghg_inventory(
     scope3_categories: dict[int, dict] | None = None,
     historical_years: list[dict] | None = None,
     scope3_method: str | None = None,
+    residual_mix_tco2e_per_mwh: float | None = None,
 ) -> GHGInventory:
     """Calculate a Scope 1/2 inventory, with optional OHESG-style extensions.
 
@@ -296,7 +413,14 @@ def calculate_ghg_inventory(
     ``scope3_categories`` adds selected Scope 3 categories, ``certificates``
     calculates a certificate-adjusted market-based Scope 2 result, and
     ``annual_revenue_million_cny`` adds a revenue intensity denominator.
+
+    Location- and market-based Scope 2 are two totals for the same energy and
+    are never added together. See :func:`_market_based_scope2` for which factor
+    each MWh gets; ``residual_mix_tco2e_per_mwh`` replaces the grid average for
+    MWh with no certificate, contract or supplier factor.
     """
+    if residual_mix_tco2e_per_mwh is not None and residual_mix_tco2e_per_mwh < 0:
+        raise ValueError("residual_mix_tco2e_per_mwh cannot be negative")
     if annual_revenue_million_cny is not None and annual_revenue_million_cny < 0:
         raise ValueError("annual_revenue_million_cny cannot be negative")
 
@@ -309,19 +433,18 @@ def calculate_ghg_inventory(
     scope2_location = round(
         sum(r.tco2e for r in results if r.scope == "scope2" and r.method == "location_based"), 4
     )
-    explicit_scope2_market = round(
-        sum(r.tco2e for r in results if r.scope == "scope2" and r.method == "market_based"), 4
-    )
 
     scope1_by_category: dict[str, float] = {}
     scope2_by_category: dict[str, float] = {}
+    scope2_market_by_category: dict[str, float] = {}
     for row, result in zip(rows, results, strict=True):
         if result.scope == "scope1":
             category = row.activity_category or row.activity_type
             scope1_by_category[category] = round(scope1_by_category.get(category, 0.0) + result.tco2e, 4)
         elif result.scope == "scope2":
             category = row.activity_category or row.activity_type
-            scope2_by_category[category] = round(scope2_by_category.get(category, 0.0) + result.tco2e, 4)
+            target = scope2_market_by_category if result.method == "market_based" else scope2_by_category
+            target[category] = round(target.get(category, 0.0) + result.tco2e, 4)
 
     location_electricity = [
         (row, result)
@@ -332,20 +455,6 @@ def calculate_ghg_inventory(
     ]
     location_electricity_mwh = sum(_to_mwh(row.value, row.unit) for row, _ in location_electricity)
     location_electricity_tco2e = sum(result.tco2e for _, result in location_electricity)
-    non_electricity_location_tco2e = round(
-        sum(
-            result.tco2e
-            for row, result in zip(rows, results, strict=True)
-            if row.scope == "scope2"
-            and result.method == "location_based"
-            and row.activity_type != "electricity"
-        ),
-        4,
-    )
-    explicit_market_rows = any(
-        row.scope == "scope2" and result.method == "market_based"
-        for row, result in zip(rows, results, strict=True)
-    )
 
     certificate_rows = [
         certificate
@@ -353,33 +462,11 @@ def calculate_ghg_inventory(
         else RenewableCertificate.model_validate(certificate)
         for certificate in (certificates or [])
     ]
-    valid_certificate_coverage = round(
-        min(
-            location_electricity_mwh,
-            sum(
-                certificate.quantity_mwh
-                for certificate in certificate_rows
-                if certificate.verification_status == "valid"
-            ),
-        ),
-        4,
+    scope2_market, scope2_market_mwh, scope2_market_notes = _market_based_scope2(
+        [(row, result) for row, result in zip(rows, results, strict=True) if row.scope == "scope2"],
+        sum(c.quantity_mwh for c in certificate_rows if c.verification_status == "valid"),
+        residual_mix_tco2e_per_mwh,
     )
-    if certificate_rows and location_electricity_mwh > 0:
-        average_grid_factor = location_electricity_tco2e / location_electricity_mwh
-        adjusted_electricity = max(
-            0.0, location_electricity_tco2e - valid_certificate_coverage * average_grid_factor
-        )
-        scope2_market = round(
-            explicit_scope2_market + non_electricity_location_tco2e + adjusted_electricity, 4
-        )
-    elif explicit_market_rows:
-        # Preserve the pre-existing contract when the caller supplies an
-        # explicit market-based activity row (for example, a supplier factor).
-        scope2_market = round(explicit_scope2_market + non_electricity_location_tco2e, 4)
-    else:
-        # With no market-based row, the location result is the best available
-        # market proxy rather than silently reporting zero.
-        scope2_market = round(scope2_location, 4)
 
     scope3_payload: dict[str, Any] | None = None
     if scope3_categories is not None:
@@ -454,6 +541,9 @@ def calculate_ghg_inventory(
         factor_version=", ".join(versions),
         scope1_by_category=scope1_by_category,
         scope2_by_category=scope2_by_category,
+        scope2_market_based_by_category=scope2_market_by_category,
+        scope2_market_based_mwh=scope2_market_mwh,
+        scope2_market_based_notes=scope2_market_notes,
         scope3_by_category=(
             {str(row["category"]): row["tco2e"] for row in scope3_payload["categories"]}
             if scope3_payload
@@ -465,7 +555,7 @@ def calculate_ghg_inventory(
         annual_revenue_million_cny=annual_revenue_million_cny,
         carbon_intensity_location_based_tco2e_per_million_cny=intensity_location,
         carbon_intensity_market_based_tco2e_per_million_cny=intensity_market,
-        valid_certificate_coverage_mwh=valid_certificate_coverage,
+        valid_certificate_coverage_mwh=scope2_market_mwh["certificates"],
         comparable_years=comparable,
     )
 
@@ -476,7 +566,10 @@ def scope1_mass_balance(inputs: list[dict], outputs: list[dict], gwp: str = "AR6
     if gwp != "AR6":
         raise ValueError("Only the version-pinned AR6 GWP set is supported")
     # Stoichiometric molecular-mass-to-carbon-mass ratio per carbon-bearing GHG.
-    molecular_c_ratio: dict[str, float] = {"CO2": 44.0 / 12.0, "CH4": 16.0 / 12.0}
+    methane = 16.0 / 12.0
+    molecular_c_ratio: dict[str, float] = {
+        "CO2": 44.0 / 12.0, "CH4": methane, "CH4_FOSSIL": methane, "CH4_NON_FOSSIL": methane,
+    }
 
     def carbon_by_gas(rows: list[dict]) -> dict[str, float]:
         balances: dict[str, float] = {}

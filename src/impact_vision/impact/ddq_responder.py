@@ -164,7 +164,9 @@ def export_ddq(answers, format: Literal["xlsx", "docx_outline", "json"]):
             ]
         )
     output = io.BytesIO()
-    wb.save(output)
+    from impact_vision.impact.exports import text_only_workbook
+
+    text_only_workbook(wb).save(output)
     return output.getvalue()
 
 

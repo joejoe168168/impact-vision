@@ -278,7 +278,7 @@ ENGAGEMENT_BUNDLES: dict[EngagementBundleType, EngagementBundle] = {
         name="Impact VDD / Exit Report",
         compass_step="exit",
         description=(
-            "OPIM Principle 8 exit-impact assessment with durability risks, "
+            "OPIM Principle 7 exit-impact assessment with durability risks, "
             "post-exit follow-ups and a residual-impact narrative suitable for "
             "IC approval."
         ),

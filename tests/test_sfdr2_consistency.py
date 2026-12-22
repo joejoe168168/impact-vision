@@ -23,7 +23,7 @@ def test_every_category_excludes_weapons_tobacco_and_ungc() -> None:
     )
 
     for category in (SFDRv2Category.SUSTAINABLE, SFDRv2Category.TRANSITION, SFDRv2Category.ESG_BASICS):
-        assert {"controversial_weapons", "tobacco", "ungc_violations"} <= MANDATORY_EXCLUSIONS[category]
+        assert {"controversial_weapons", "tobacco", "oecd_ungp_severe_abuse"} <= MANDATORY_EXCLUSIONS[category]
         result = classify_sfdr_v2(
             [PortfolioHolding(name="A", weight=1.0, follows_esg_strategy=True, sector_flags=["tobacco"])],
             category,
@@ -37,8 +37,10 @@ def test_fossil_exclusions_follow_the_benchmark_basis() -> None:
 
     fossil = [PortfolioHolding(name="A", weight=1.0, follows_esg_strategy=True, sector_flags=["fossil_fuel"])]
     assert not classify_sfdr_v2(fossil, SFDRv2Category.SUSTAINABLE).eligible       # PAB
-    assert not classify_sfdr_v2(fossil, SFDRv2Category.TRANSITION).eligible        # expansion
-    assert classify_sfdr_v2(fossil, SFDRv2Category.ESG_BASICS).eligible            # CTB only
+    assert not classify_sfdr_v2(fossil, SFDRv2Category.TRANSITION).eligible        # fossil revenue, no evidence
+    assert not classify_sfdr_v2(fossil, SFDRv2Category.ESG_BASICS).eligible        # CTB plus coal >= 1%
+    # The Council general approach had no coal exclusion for ESG Basics.
+    assert classify_sfdr_v2(fossil, SFDRv2Category.ESG_BASICS, position="council").eligible
     sustainable = classify_sfdr2_category(SFDR2Input(current_article=9, pct_strategy_aligned=90,
                                                      coal_revenue_pct_max=2))
     assert any("Paris-aligned" in f for f in sustainable.exclusion_flags)

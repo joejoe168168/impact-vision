@@ -569,7 +569,7 @@ TOOL_ROUTES: list[ToolRoute] = [
     ToolRoute(
         tool="exit_impact",
         category="portfolio",
-        summary="OPIM Principle 8 exit-impact assessment: durability of impact post-exit.",
+        summary="OPIM Principle 7 exit-impact assessment: durability of impact post-exit.",
         keywords=["exit", "divest", "post-exit", "opim 8", "responsible exit"],
     ),
     # --- Engagement / consultant ----------------------------------------------
