@@ -502,7 +502,7 @@ def states_improvement(text: str) -> bool:
     for pattern in _DEPTH_RE:
         m = pattern.search(text)
         if m:
-            return change_direction(text, m.start(), m.end()) == "better"
+            return bool(change_direction(text, m.start(), m.end()) == "better")
     if _EFFECT_SIZE_RE.search(text):
         return True
     return any(is_avoided_tonnage(text, m.start(), m.end())
