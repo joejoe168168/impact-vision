@@ -111,7 +111,7 @@ that edition until expiry or withdrawal. See the
 | ESG disclosure and private markets | ISSB, HKFRS S1/S2, ESRS, VSME, GRI, SASB, and a partial EDCI readiness preview |
 | Regulatory readiness | SFDR, UK SDR, EU and Hong Kong taxonomies, and jurisdiction-specific checks |
 | Climate and nature | Financed emissions (PCAF), selected SBTi readiness checks, CDP, TNFD, and climate scenarios |
-| Impact management and assurance | IFC Operating Principles, ISO/UNDP 53001, Impact Frontiers, and assurance readiness |
+| Impact management and assurance | Operating Principles for Impact Management (OPIM), ISO/UNDP 53001, Impact Frontiers, and assurance readiness |
 
 Coverage varies by framework, edition, jurisdiction, and reporting period.
 Check the module’s source notes and the original standard before relying on
@@ -133,7 +133,7 @@ tool's description and the counts quoted in these docs, is in
 | Pre-screen & core assessment | `pitch_deck_analyze`, `iris_catalog`, `sdg_mapper`, `five_dimension_assess`, `gap_analysis`, `impact_metric_recommender`, `impact_data_quality` |
 | Due diligence & evidence | `dd_checklist`, `product_passport` |
 | Risk & credibility | `greenwashing_detect` (incl. EU ECGT, UK FCA), `impact_risk_opportunity`, `exclusion_screening` |
-| Frameworks & reporting | `framework_assess` (incl. ISO 53001, B Corp V2, Impact Frontiers, ISSA 5000, UK SDR, ASEAN v3, ISSB Nature/TNFD, PCAF, ICMA, VSME, EU/HK Taxonomy, SBTi, HKEX ESG Code, HKFRS S1/S2, SFDR 2.0), `esg_toolbox`, `cross_reference`, `impact_report`, `impact_valuation` |
+| Frameworks & reporting | `framework_assess` (incl. ISO 53001, B Corp V2, Impact Frontiers, ISSA 5000, UK SDR, ASEAN Taxonomy (Version 3 screen), ISSB Nature/TNFD, PCAF, ICMA, VSME, EU/HK Taxonomy, SBTi, HKEX ESG Code, HKFRS S1/S2, SFDR 2.0), `esg_toolbox`, `cross_reference`, `impact_report`, `impact_valuation` |
 | Decisions & deadlines | `decision_workflow`, `regulatory_calendar` |
 | Portfolio | `portfolio_analyze`, `portfolio_query`, `pipeline`, `monitoring`, `trend_analysis` |
 | Stakeholder voice & narrative | `stakeholder_voice`, `improvement_advisor`, `lp_narrative` |

@@ -5,6 +5,8 @@ as_of: "2026-12-05"
 last_verified: "2026-12-05"
 source: "IFRS Foundation / ISSB (BEES Project Exposure Draft Oct 2026; comments to 2027-02-19) & TNFD"
 source_url: "https://www.ifrs.org/projects/work-plan/biodiversity-ecosystems-and-ecosystem-services/ed-cl-nature-related-disclosures/"
+version_note: "Local LEAP v1 cue screen. TNFD released LEAP v2.0 on 2026-10-13 and announced updated guidance on 2026-10-15 (checked 2026-12-22); the 14 recommended disclosures are unchanged, but this screen has not been rebuilt on LEAP v2.0."
+version_note_source_url: "https://tnfd.global/tnfd-releases-updated-guidance-as-adoption-passes-usd-26-trillion-in-aum"
 
 leap_phases:
   Locate:

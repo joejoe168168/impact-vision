@@ -1,20 +1,38 @@
-# B Lab Standards V2 (Version 7 / New B Corp Certification Standards, 2025-2026)
-as_of: "2026-12-05"
-last_verified: "2026-12-05"
+# B Lab Standards V2 (current edition V2.3)
+as_of: "2026-12-22"
+last_verified: "2026-12-22"
 standard_id: B_CORP_V2
-version: "2.0"
-published_date: "2025-04-08"
-source: "B Lab, New Standards for B Corp Certification (V2.0 / Version 7, published April 2025, phased rollout 2026+)"
-source_url: https://www.bcorporation.net/en-us/standards/performance-requirements/
+version: "2.3"
+published_date: "2026-12-15"
+effective_date: "2026-12-15"
+version_history: {"2.0": "2025-04-08", "2.1": "2025-08", "2.2": "2026-02-20", "2.3": "2026-12-15"}
+source: "B Lab Standards V2.3 for B Corp Certification (published and effective 2026-12-15 for all companies; V2.0 published 2025-04-08)"
+source_url: https://kb.bimpactassessment.net/en/support/solutions/articles/43000799927-faq-updates-to-climate-action-requirements-under-v2-3
+requirements_url: https://www.bcorporation.net/en-us/standards/performance-requirements/
+size_source_url: https://kb.bimpactassessment.net/en/support/solutions/articles/43000747439-standards-tailoring-to-company-context
 scope_note: >-
   Replaces the legacy flexible 80-point B Impact Assessment (BIA) threshold with non-compensatory pass/fail
   minimums across Foundation Requirements plus all seven Mandatory Impact Topics, scaled by company size tier
   and verified by accredited third-party assurance providers at Year 0, Year 3, and Year 5 milestones.
+# A company takes the LOWER of its workers tier and its revenue tier. A company without
+# workers is tier 0 in B Lab's table and is not modelled here.
 size_tiers:
-  micro_small: "Micro / Small (<50 FTE or <USD 10M revenue) — Year 0 foundational sub-requirements"
-  medium: "Medium (50–249 FTE or USD 10M–100M revenue) — formal policies, targets, and disaggregated tracking"
-  large: "Large (250–999 FTE or USD 100M–1B revenue) — value-chain due diligence and science-aligned targets"
-  enterprise: "Enterprise / MNC (1,000+ FTE or >USD 1B revenue) — full value-chain HRDD, net-zero transition plan, tax transparency"
+  micro: "Micro (1–9 workers; revenue below USD 2M)"
+  small: "Small (10–49 workers; revenue USD 2M to below 10M)"
+  medium: "Medium (50–249 workers; revenue USD 10M to below 75M)"
+  large: "Large (250–999 workers; revenue USD 75M to below 350M)"
+  x_large: "X Large (1,000–9,999 workers; revenue USD 350M to below 1.5B)"
+  xx_large: "XX Large (10,000+ workers; revenue USD 1.5B or more)"
+size_thresholds:
+  # First value that is too big for the tier; xx_large has no upper limit.
+  workers: {micro: 10, small: 50, medium: 250, large: 1000, x_large: 10000}
+  revenue_usd: {micro: 2000000, small: 10000000, medium: 75000000, large: 350000000, x_large: 1500000000}
+ghg_inventory_verification:
+  micro: "Unchanged by V2.3"
+  small: "Unchanged by V2.3"
+  large: "Independent third-party verification no longer required (V2.3)"
+  x_large: "Year 0, Year 3, then every two years"
+  xx_large: "Every year"
 foundation_requirements:
   - id: fnd_eligibility
     title: "12+ months operations & prohibited-industry screen (weapons, fossil fuels, tobacco, gambling)"
@@ -31,7 +49,7 @@ topics:
     title: "Purpose & Stakeholder Governance"
     summary: "Embed a defined social or environmental purpose, stakeholder consultation, and board oversight into decision-making."
     iris_refs: ["OI1075"]
-    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    required_tiers: ["micro", "small", "medium", "large", "x_large", "xx_large"]
     cues:
       - '\b(?:mission|purpose)\b.{0,50}\b(?:social|environmental|impact|benefit)\b'
       - '\bstakeholder\w*\b.{0,45}\b(?:governance|engagement|board|consultation|feedback)\b'
@@ -42,7 +60,7 @@ topics:
     title: "Fair Work"
     summary: "Provide good-quality jobs, living-wage benchmarks, fair contracts, health & safety, and structured worker voice."
     iris_refs: ["OI4202", "OI8869", "OI3757", "OI6525", "OI4364"]
-    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    required_tiers: ["micro", "small", "medium", "large", "x_large", "xx_large"]
     cues:
       - '\bliving wage\b|\bfair wage\b|\bminimum wage\b'
       - '\b(?:worker|employee) (?:voice|survey|engagement|satisfaction|representation|union|collective bargaining)\b'
@@ -54,7 +72,7 @@ topics:
     title: "Justice, Equity, Diversity & Inclusion"
     summary: "Identify underrepresented groups, track workforce/leadership diversity and pay equity, and implement inclusive practices."
     iris_refs: ["OI6213", "OI1571"]
-    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    required_tiers: ["micro", "small", "medium", "large", "x_large", "xx_large"]
     cues:
       - '\b(?:diversity|equity|inclusion|jedi|dei)\b'
       - '\b(?:women|female|gender)\b.{0,40}\b(?:leadership|board|management|workforce|pay gap)\b'
@@ -65,7 +83,7 @@ topics:
     title: "Human Rights"
     summary: "Prevent and mitigate negative human-rights impacts across own operations and the supply chain aligned with UNGPs."
     iris_refs: ["OI1042", "OI4364"]
-    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    required_tiers: ["micro", "small", "medium", "large", "x_large", "xx_large"]
     cues:
       - '\bhuman rights\b|\bungp\b'
       - '\b(?:forced labou?r|child labou?r|modern slavery)\b.{0,45}\b(?:policy|prohibit|audit|zero[- ]tolerance|screen|prevent)\b|\bsupplier code\b'
@@ -77,19 +95,19 @@ topics:
     title: "Climate Action"
     summary: "Measure annual GHG inventory (Scopes 1, 2, and relevant Scope 3), set science-based 1.5°C targets, and execute a transition plan."
     iris_refs: ["OI4112", "OI9604", "OI1479", "OI2764"]
-    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    required_tiers: ["micro", "small", "medium", "large", "x_large", "xx_large"]
     cues:
       - '\bscope\s*1\b|\bscope\s*2\b'
       - '\bscope\s*3\b|\bvalue[- ]chain emissions\b'
       - '\b(?:science[- ]based|sbti|1\.5\s*°?c|net[- ]zero)\b.{0,45}\b(?:target|pathway|plan)\b'
       - '\bclimate transition plan\b|\bdecarboni[sz]ation\b'
-    guidance: "Quantify Scopes 1 & 2 (plus Scope 3 for medium/large enterprises), set validated 1.5°C-aligned targets, and publish an actionable transition plan."
+    guidance: "Quantify Scopes 1 & 2 (plus Scope 3 for Medium and larger companies), set validated 1.5°C-aligned targets, and publish an actionable transition plan."
   - id: environmental_stewardship_circularity
     code: ESC
     title: "Environmental Stewardship & Circularity"
     summary: "Understand operational and supply-chain impacts on water, biodiversity, energy, waste, and circular resource design."
     iris_refs: ["OI0263", "OI3637", "OI1346", "OI5929", "OI6697"]
-    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    required_tiers: ["micro", "small", "medium", "large", "x_large", "xx_large"]
     cues:
       - '\b(?:circular|recycl\w+|reusable|waste reduction|waste diverted|zero waste)\b'
       - '\b(?:water withdrawal|water consumption|water stewardship|wastewater)\b'
@@ -98,11 +116,11 @@ topics:
   - id: government_affairs_collective_action
     code: GACA
     title: "Government Affairs & Collective Action"
-    summary: "Participate in multi-stakeholder collective action, ensure responsible policy/lobbying alignment, and uphold tax governance (large/enterprise)."
+    summary: "Participate in multi-stakeholder collective action, ensure responsible policy/lobbying alignment, and uphold tax governance (Large and above)."
     iris_refs: []
-    required_tiers: ["micro_small", "medium", "large", "enterprise"]
+    required_tiers: ["micro", "small", "medium", "large", "x_large", "xx_large"]
     cues:
       - '\b(?:collective action|industry initiative|coalition|standard[- ]setting|open[- ]source|partnership)\b'
       - '\b(?:responsible lobbying|trade association|public policy|political contribution)\b'
       - '\b(?:tax strategy|tax governance|country[- ]by[- ]country|anti[- ]corruption|anti[- ]bribery)\b'
-    guidance: "Align public policy and trade-association memberships with sustainability commitments, collaborate on systemic industry progress, and disclose responsible tax governance (large/enterprise)."
+    guidance: "Align public policy and trade-association memberships with sustainability commitments, collaborate on systemic industry progress, and disclose responsible tax governance (Large and above)."

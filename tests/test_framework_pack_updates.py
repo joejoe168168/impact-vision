@@ -115,7 +115,7 @@ def test_sbti_cites_the_versions_and_says_which_thresholds_it_applied():
                       near_term_pct_reduction=50.0, target_year_net_zero=2045, net_zero_pct_reduction=95.0)
     now = check_sbti_alignment(claim, today=date(2026, 11, 10))
     assert now.thresholds_version == "CNZS_V1" and now.standards_accepted == ["CNZS_V1"]
-    assert any("V1.3.1" in r for r in now.references) and not any("v1.2" in r for r in now.references)
+    assert any("V1.3.2" in r for r in now.references) and not any("v1.2" in r for r in now.references)
     assert not any("V2.0" in f for f in now.findings)
     both = check_sbti_alignment(claim, today=date(2027, 3, 1))
     assert any("V2.0 is also accepted" in f for f in both.findings)
@@ -133,7 +133,7 @@ def test_registry_rows_for_the_new_pack_facts():
     reg = default_standards_registry()
     assert reg.get("GRI 101").effective_date == "2026-01-01" and reg.get("GRI 101").status == "active"
     assert reg.get("GRI 102").status == "published" and reg.get("GRI_103").effective_date == "2027-01-01"
-    assert reg.get("SBTI_CNZS").version == "V1.3.1"                     # in force today
+    assert reg.get("SBTI_CNZS").version == "V1.3.2"                     # in force today
     assert reg.get("SBTI_CNZS", "V2.0").effective_date == "2027-02-01"
     assert reg.get("EU Taxonomy").version == "(EU) 2026/73"
     published = {s.key for s in reg.active_rule_packs()}
