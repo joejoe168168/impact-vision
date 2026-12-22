@@ -13,3 +13,8 @@
 *.xlsx binary
 *.docx binary
 *.whl binary
+
+# The demo manifests hash these files, so keep their bytes as written.
+demo/**/*.csv -text
+demo/**/*.html -text
+demo/**/*.json -text
