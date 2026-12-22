@@ -1165,7 +1165,10 @@ def suggest_conditions(block: dict[str, Any] | None) -> list[dict[str, str]]:
                         "basis": item.get("why", ""), "source": "evidence plan"})
     target_rule = kinds.get("stated_target")
     # Only a quantified target can be reported against ("targets lagging provinces" is a strategy).
-    quantified = [t for t in block.get("targets") or [] if re.search(r"\d", t)]
+    # "We set 3 social targets each year" counts targets; it does not state one.
+    quantified = [t for t in block.get("targets") or []
+                  if re.search(r"\d", re.sub(r"\b\d+\s+(?:\w+\s+(?:and\s+\d+\s+\w+\s+)?)?(?:targets|goals|kpis|objectives)\b"
+                                            r"|\(?\b(?:OI|PI|OD|PD|FP)\d+\b\)?|\bSDGs?\s*[\d, and]+", " ", t, flags=re.I))]
     stated = quantified[: int(cfg.get("max_stated_targets", 2))] if target_rule else []
     for sentence in stated:
         assert target_rule is not None

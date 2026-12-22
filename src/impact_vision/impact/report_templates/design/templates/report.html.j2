@@ -101,6 +101,7 @@
   <div class="outcome">
     <h3>{{ r.kind }}{% if r.stakeholder and r.kind != t('impact_climate') %} · {{ r.stakeholder }}{% endif %}</h3>
     <p class="headline"><b>{{ r.p50 }}</b> {{ r.unit }}</p>
+    <p class="small muted">{{ r.meaning }}</p>
     <div class="range" role="img" aria-label="{{ t('impact_range', p10=r.p10, p50=r.p50, p90=r.p90) }}">
       <span class="band" style="left:{{ r.bar.left }}%;width:{{ r.bar.width }}%"></span>
       <span class="mid" style="left:{{ r.bar.mid }}%"></span>

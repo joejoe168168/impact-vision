@@ -62,6 +62,13 @@ def test_jobs_as_impact_and_people_served_by_staff_still_count(text):
     assert read_outcomes([], text).reach is not None
 
 
+def test_counting_targets_is_not_a_target_to_covenant():
+    from impact_vision.impact.expected_impact import suggest_conditions
+
+    data = assess_file("data/sample_decks/brightpath_microfinance.md").report_data
+    assert not [c for c in suggest_conditions(data["expected_impact"]) if c["source"] == "stated target"]
+
+
 def test_sample_lender_headlines_its_clients_not_its_staff():
     bundle = assess_file("data/sample_decks/brightpath_microfinance.md")
     row = bundle.report_data["expected_impact"]["outcomes"][0]

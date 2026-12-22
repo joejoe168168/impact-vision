@@ -150,6 +150,24 @@ patterns:
 - en: ^Check the source of the (?P<p>[\d,]+)% change; it was not used in the estimate\.$
   zh-HK: 請核對 {p}% 改變的來源；估算未採用此數字。
   zh-CN: 请核对 {p}% 改变的来源；估算未采用此数字。
+- en: ^before closing$
+  zh-HK: 交割前
+  zh-CN: 交割前
+- en: ^before first disbursement$
+  zh-HK: 首次撥款前
+  zh-CN: 首次拨款前
+- en: ^baseline within 12 months of closing$
+  zh-HK: 交割後 12 個月內完成基線量度
+  zh-CN: 交割后 12 个月内完成基线衡量
+- en: ^study commissioned within 18 months of closing$
+  zh-HK: 交割後 18 個月內委託進行研究
+  zh-CN: 交割后 18 个月内委托进行研究
+- en: ^reported every year$
+  zh-HK: 每年匯報
+  zh-CN: 每年汇报
+- en: ^in each annual report$
+  zh-HK: 於每年年報中匯報
+  zh-CN: 于每年年报中汇报
 - en: ^Explain the outcome that got worse, and show what has changed since\.$
   zh-HK: 請解釋為何該項成果轉差，並說明其後作出了甚麼改善。
   zh-CN: 请解释为何该项成果转差，并说明其后作出了什么改善。

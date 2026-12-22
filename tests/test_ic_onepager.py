@@ -42,6 +42,26 @@ def test_content_is_capped_and_footer_carries_stamp_and_disclosure(bundle):
     assert ("A control is described" in html) or ("No control is described" in html)
 
 
+def test_headline_is_explained_and_its_arithmetic_shown():
+    data = assess_file(sample_deck_path("microfinance")).report_data
+    page = build_onepager(data)
+    (row,) = page["outcomes"]
+    assert row["stakeholder"] == "clients" and row["factors"][0]["value"] == "45,000"
+    product = 1.0
+    for f in data["expected_impact"]["outcomes"][0]["factors"]:
+        product *= f["median"]
+    # The chain on the page multiplies out to the central figure (simulation noise and caps aside).
+    assert product == pytest.approx(data["expected_impact"]["outcomes"][0]["p50"], rel=0.10)
+    assert [f["assumed"] for f in row["factors"]] == [False, True, True, True, True, True]
+    html = render_ic_onepager(data)
+    assert "1 unit = one of the clients" in html and "<b>45,000</b>Reach" in html
+
+
+def test_conditions_carry_their_deadline_and_full_text(bundle):
+    page = build_onepager(bundle.report_data)
+    assert page["conditions"] and all("·" in c["label"] and not c["text"].endswith("…") for c in page["conditions"])
+
+
 def test_write_deliverables_writes_the_onepager(bundle, tmp_path):
     files = write_deliverables(bundle, tmp_path, include_docx=False, include_data=False)
     (page,) = [f for f in files if f.name.endswith("_ic_onepager.html")]
@@ -53,10 +73,37 @@ def test_labels_come_from_the_shared_string_table(bundle):
 
     for lang in ("en", "zh-HK", "zh-CN"):
         html = render_ic_onepager(bundle.report_data, lang)
-        for key in ("op_title", "op_reasons", "op_conditions", "op_negative", "eq_title"):
+        for key in ("op_title", "op_reasons", "op_conditions", "op_risks", "op_five_d", "op_decision", "eq_title"):
             assert STRINGS[lang][key] in html, (lang, key)
     zh = render_ic_onepager(bundle.report_data, "zh-HK")
     assert "covenant:" not in zh and "reporting:" not in zh and "Suggested conditions" not in zh
+
+
+def test_longest_content_still_fits_one_page(tmp_path):
+    """Every field at its longest: nothing is pushed off the printed page."""
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    from impact_vision.impact.report_templates.pdf import _launch
+
+    data = assess_file(sample_deck_path("solar")).report_data
+    long = "A deliberately long sentence that keeps going so that every clamp on the page is reached. " * 6
+    data["company"]["description"] = "Acme sells " + long
+    for item in data["expected_impact"]["evidence_plan"]:
+        item["action"] = long
+    data["expected_impact"]["gate"]["reasons"] = [long] * 3
+    for item in data["negative_impacts"]["items"]:
+        item["impact"] = long
+    with sync_playwright() as pw:
+        try:
+            browser = _launch(pw)
+        except Exception as exc:  # noqa: BLE001 - no browser on this machine
+            pytest.skip(f"Chromium not available: {exc}")
+        page = browser.new_page(viewport={"width": 794, "height": 1123})
+        page.set_content(render_ic_onepager(data))
+        height = page.evaluate("document.querySelector('.page').getBoundingClientRect().height")
+        browser.close()
+    assert height <= 1123.5, height
 
 
 @pytest.mark.parametrize("lang", ["en", "zh-HK"])

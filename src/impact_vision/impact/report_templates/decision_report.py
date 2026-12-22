@@ -591,6 +591,7 @@ def _impact(data: dict[str, Any], t, lang: str = "en") -> dict[str, Any] | None:
             "unit": localize(str(o["unit"]), lang) if o.get("unit") else t(f"impact_unit_{o['kind']}"),
             "stakeholder": (o.get("stakeholder_raw") if lang != "en" and not str(o.get("stakeholder_raw", "")).isascii()
                             else _who(o.get("stakeholder", ""), lang)),
+            "meaning": t(f"op_meaning_{o['kind']}", who=_who(o.get("stakeholder", ""), lang)),
             "p10": _sig(o["p10"]), "p50": _sig(o["p50"]), "p90": _sig(o["p90"]),
             "bar": {"left": pos(lo), "width": max(1.0, pos(hi) - pos(lo)), "mid": pos(mid)},
             "spread": t("impact_spread", uncertainty=t(f"unc_{o['uncertainty']}"), spread=o.get("spread") or "—"),
