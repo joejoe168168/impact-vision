@@ -1,0 +1,109 @@
+{% macro val(m, x) %}{% if m == 'nps' %}{{ '%+g' % x.value if x.value else '0' }}{% else %}{{ '%g' % x.value }}%{% endif %}{% endmacro %}
+{% macro margin(x) %}{{ t('rpt_sv_margin', moe='%g' % x.moe) if x.moe is not none else t('rpt_sv_no_margin') }}{% endmacro %}
+<!DOCTYPE html>
+<html lang="{{ lang }}"{% if theme %} data-theme="{{ theme }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ [company, v.title] | select | join(' — ') }}</title>
+<style>{{ css | safe }}
+.doc { max-width: 1040px; }
+.tile .sub + .sub { margin-top: 2px; }
+.tile .value.none { font-size: 1.05rem; color: var(--ink-2); font-weight: 500; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; font-size: 0.92rem; }
+.facts dt { color: var(--ink-2); } .facts dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+table.sv td { font-variant-numeric: tabular-nums; }
+table.sv td small { display: block; color: var(--ink-2); font-size: 0.78rem; }
+table.sv .off { color: var(--ink-2); font-style: italic; }
+.calc { margin: 0; padding-left: 18px; font-size: 0.9rem; } .calc li { margin: 5px 0; }
+@media (max-width: 640px) {
+  .facts { grid-template-columns: 1fr; gap: 0; } .facts dd { margin-bottom: 10px; }
+  table.sv thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.sv, table.sv tbody, table.sv tr, table.sv td, table.sv th { display: block; }
+  table.sv tr { border-bottom: 1px solid var(--grid); padding: 10px 0; }
+  table.sv td, table.sv tbody th { border: 0; padding: 3px 0; }
+  table.sv tbody th { font-weight: 650; font-size: 1rem; }
+  table.sv td[data-l] { display: grid; grid-template-columns: 52% 1fr; gap: 8px; }
+  table.sv td[data-l]::before { content: attr(data-l); color: var(--ink-2); font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+<main class="doc">
+<header class="masthead">
+  <div class="ident">
+    <div class="monogram" aria-hidden="true">{{ monogram }}</div>
+    <div>
+      <p class="eyebrow">{{ t('rpt_sv_title') }}</p>
+      <h1>{{ company or v.title }}</h1>
+      <p class="meta">{{ [v.title if company else '', t('rpt_sv_meta', n=v.n), v.fieldwork, t('rpt_as_of', date=v.as_of)] | select | join(' · ') }}</p>
+    </div>
+  </div>
+</header>
+
+<section class="kpis" aria-label="{{ t('rpt_sv_title') }}">
+{% for m in v.asked %}{% set x = v.overall[m] %}
+  <div class="tile">
+    <p class="label">{{ t('rpt_sv_' ~ m) }}</p>
+    {% if x.hidden %}<p class="value none">{{ t('rpt_sv_hidden_long') }}</p>
+    {% else %}
+    <p class="value">{{ val(m, x) }}</p>
+    <p class="sub">{{ margin(x) }} · n = {{ x.n }}{% if m == 'unresolved' %} {{ t('rpt_sv_unresolved_sub') }}{% endif %}</p>
+    {% if m == 'nps' %}<p class="sub">{{ t('rpt_sv_nps_sub', up='%g' % x.promoters, down='%g' % x.detractors) }}</p>{% endif %}
+    {% if v.benchmark and m in v.benchmark['values'] %}{% set b = v.benchmark['values'][m] %}{% set d = (x.value - b) | round(1) %}
+    <p class="sub"><strong>{{ t('rpt_sv_bench', value='%g' % b ~ ('' if m == 'nps' else '%')) }}</strong> · {{ t('rpt_sv_bench_diff', diff='%+g' % d if d else '0') }}{% if x.moe is not none and d | abs <= x.moe %} · {{ t('rpt_sv_bench_inside') }}{% endif %}</p>{% endif %}
+    {% endif %}
+  </div>
+{% endfor %}
+  <div class="tile">
+    <p class="label">{{ t('rpt_sv_rate') }}</p>
+    {% if v.response_rate is not none %}<p class="value">{{ '%g' % v.response_rate }}%</p><p class="sub">{{ t('rpt_sv_rate_sub', n=v.n, invited=v.invited) }}</p>
+    {% else %}<p class="value none">—</p><p class="sub">{{ t('rpt_sv_rate_none') }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="card" id="sec-sample" aria-labelledby="h-sample">
+  <h2 id="h-sample">{{ t('rpt_sv_sample') }}</h2>
+  <p class="lede">{{ t('rpt_sv_sampling_' ~ v.sampling) }} {{ t('rpt_sv_self') }}</p>
+  <dl class="facts">
+    <dt>{{ t('rpt_sv_method') }}</dt><dd>{{ v.method or t('rpt_sv_method_none') }}</dd>
+    <dt>{{ t('rpt_sv_fieldwork') }}</dt><dd>{{ v.fieldwork or t('rpt_sv_method_none') }}</dd>
+  </dl>
+</section>
+
+{% for s in v.segments %}
+<section class="card" aria-labelledby="h-seg-{{ loop.index }}">
+  <h2 id="h-seg-{{ loop.index }}">{{ t('rpt_sv_by', segment=s.segment) }}</h2>
+  <p class="lede">{{ t('rpt_sv_suppressed', min_n=v.min_n) }}</p>
+  <div class="table-wrap"><table class="sv">
+    <caption class="sr-only">{{ t('rpt_sv_by', segment=s.segment) }}</caption>
+    <thead><tr><th scope="col">{{ t('rpt_sv_group') }}</th><th scope="col">n</th>{% for m in v.asked %}<th scope="col">{{ t('rpt_sv_' ~ m) }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for g in s.groups %}
+      <tr><th scope="row">{{ g.group or t('rpt_sv_blank') }}</th>
+      {% if g.hidden %}<td class="off" colspan="{{ v.asked | length + 1 }}">{{ t('rpt_sv_hidden_long') }}</td>
+      {% else %}<td data-l="n">{{ g.n }}</td>
+      {% for m in v.asked %}{% set x = g.measures[m] %}<td data-l="{{ t('rpt_sv_' ~ m) }}">{% if x.hidden %}<span class="off">{{ t('rpt_sv_hidden') }}</span>{% else %}<span>{{ val(m, x) }}<small>{% if x.moe is not none %}±{{ '%g' % x.moe }} · {% endif %}n = {{ x.n }}</small></span>{% endif %}</td>{% endfor %}
+      {% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endfor %}
+
+<section class="card" id="sec-calc" aria-labelledby="h-calc">
+  <h2 id="h-calc">{{ t('rpt_sv_calc') }}</h2>
+  <ul class="calc">
+    {% if 'nps' in v.asked %}<li>{{ t('rpt_sv_calc_nps') }}</li>{% endif %}
+    {% if 'first_access' in v.asked %}<li>{{ t('rpt_sv_calc_first_before' if v.had_access_before else 'rpt_sv_calc_first') }}</li>{% endif %}
+    <li>{{ t('rpt_sv_calc_moe') }} {{ t('rpt_sv_calc_moe_skip') }}</li>
+    <li>{{ t('rpt_sv_excluded', consent=v.excluded.no_consent, duplicate=v.excluded.duplicate, empty=v.excluded.empty, unreadable=v.unreadable.values() | sum) }}</li>
+    {% if v.missing %}<li>{% set names = [] %}{% for m in v.missing %}{% set _ = names.append(t('rpt_sv_' ~ m)) %}{% endfor %}{{ t('rpt_sv_not_asked', items=names | join(', ')) }}</li>{% endif %}
+    {% if v.benchmark %}<li>{{ t('rpt_sv_bench_source', source=v.benchmark.source) }}</li>{% endif %}
+  </ul>
+</section>
+
+<footer class="footer"><p style="margin:0">Impact Vision</p></footer>
+</main>
+</body>
+</html>

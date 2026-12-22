@@ -15,6 +15,10 @@ form input[type=text], form input[type=number], form select, form textarea {
   background: var(--surface); color: var(--ink); font: inherit; }
 form textarea { min-height: 96px; }
 form .check { display: flex; gap: 10px; align-items: center; font-weight: 400; }
+.checks { border: 1px solid var(--border); border-left: 4px solid var(--warning); border-radius: 8px; background: var(--warning-wash); padding: 12px 16px 2px; margin: 0 0 18px; }
+.checks legend { font-weight: 700; padding: 0 6px; background: var(--surface); border-radius: 4px; }
+.checks p { margin: 0 0 6px; } .checks .q { border-top: 1px solid var(--axis); padding-top: 12px; }
+.checks .check { margin: 8px 0; } .checks input[type=checkbox] { flex: none; }
 .submit { padding: 12px 20px; border: 0; border-radius: 8px; background: var(--brand); color: var(--page); font: inherit; font-weight: 600; cursor: pointer; }
 .error { border-left: 4px solid var(--critical-ink); padding: 10px 14px; background: var(--surface-2); margin-bottom: 16px; }
 </style>
@@ -38,6 +42,7 @@ form .check { display: flex; gap: 10px; align-items: center; font-weight: 400; }
 {% else %}
   <p class="lede">Your investor asks for these figures once a year. They are compared with the plan agreed at investment. Give your best figures and say how you know them; estimates are fine if you say so.</p>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if findings %}<p><a href="#checks">{{ t('rpt_chk_title') }}</a></p>{% endif %}
   <form method="post">
   {% for q in r.questions %}
     <div class="q">
@@ -55,6 +60,21 @@ form .check { display: flex; gap: 10px; align-items: center; font-weight: 400; }
     {% endif %}
     </div>
   {% endfor %}
+  {% if findings %}
+    <fieldset class="checks" id="checks">
+      <legend>{{ t('rpt_chk_title') }}</legend>
+      <p>{{ t('rpt_chk_lede') }}</p>
+      {% for f in findings %}
+      <div class="q">
+        <p class="what"><strong>{{ f.label }}</strong></p>
+        {% for text in f.texts %}<p>{{ text }}</p>{% endfor %}
+        <label class="check"><input type="checkbox" name="confirm_{{ f.question }}" value="{{ f.value }}" {% if values.get('confirm_' ~ f.question) == f.value %}checked{% endif %}> {{ t('rpt_chk_confirm', value=f.value) }}</label>
+        <label for="reason-{{ f.question }}">{{ t('rpt_chk_reason') }}</label>
+        <input id="reason-{{ f.question }}" name="reason_{{ f.question }}" type="text" maxlength="500" value="{{ values.get('reason_' ~ f.question, '') }}">
+      </div>
+      {% endfor %}
+    </fieldset>
+  {% endif %}
     <button class="submit" type="submit">Send results</button>
   </form>
 {% endif %}

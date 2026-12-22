@@ -143,6 +143,55 @@ def _finite(value: Any) -> bool:
     return isinstance(value, (float, int)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def break_reason(a: dict[str, Any], b: dict[str, Any], *, need_who: bool = False) -> str:
+    """Why two levels of one measure can't be compared, or "" when they can.
+
+    The one rule for the LP report and the indicator page: units, populations
+    and period types must match before any difference or percentage is computed.
+    """
+    (a_unit, a_who), (b_unit, b_who) = _basis(a), _basis(b)
+    a_period, b_period = _period_key(a.get("period"))[0], _period_key(b.get("period"))[0]
+    if not a_unit or not b_unit:
+        return "unit missing"
+    if a_unit != b_unit:
+        return f"unit changed ({a_unit} vs {b_unit})"
+    if need_who and not (a_who and b_who):
+        return "stakeholder missing"
+    if a_who != b_who:
+        return f"stakeholder changed ({a_who or 'unspecified'} vs {b_who or 'unspecified'})"
+    if a_period != b_period:
+        return f"period basis changed ({a_period} vs {b_period})"
+    return ""
+
+
+_STATUS_KEYS = {
+    "no actual yet": "rpt_st_no_actual", "no expected baseline": "rpt_st_no_expected", "unit missing": "rpt_st_no_unit",
+    "stakeholder missing": "rpt_st_no_who", "reported period predates baseline": "rpt_st_predates",
+    "missing P50": "rpt_st_no_p50", "non-positive baseline; no percentage": "rpt_st_no_pct",
+    "expected range unavailable": "rpt_st_no_range", "below the expected range": "rpt_st_below",
+    "above the expected range": "rpt_st_above", "within the expected range": "rpt_st_within",
+    "measure changed": "rpt_st_measure_changed",
+}
+_CHANGED_KEYS = {"unit": "rpt_st_unit_changed", "stakeholder": "rpt_st_who_changed",
+                 "period basis": "rpt_st_period_changed"}
+
+
+def status_text(status: str, lang: str = "en") -> str:
+    """A comparison status in the report language. The stored status stays English."""
+    from impact_vision.impact.report_templates.design.strings import normalize_lang, translator
+
+    if normalize_lang(lang) == "en" or not status:
+        return status
+    t = translator(lang)
+    if status in _STATUS_KEYS:
+        return t(_STATUS_KEYS[status])
+    if match := re.fullmatch(r"(unit|stakeholder|period basis) changed \((.*) vs (.*)\)", status):
+        return t(_CHANGED_KEYS[match[1]], a=match[2], b=match[3])
+    if status.startswith("unclear or mixed periods"):
+        return t("rpt_st_unclear_period")
+    return status
+
+
 def _comparison(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Keep each latest level visible but calculate variance only on comparable pairs."""
     rows = []
@@ -163,18 +212,8 @@ def _comparison(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         elif not exp:
             row["status"] = "no expected baseline"
         else:
-            exp_unit, exp_who = _basis(exp)
-            act_unit, act_who = _basis(act)
-            if not exp_unit or not act_unit:
-                row["status"] = "unit missing"
-            elif exp_unit != act_unit:
-                row["status"] = f"unit changed ({exp_unit} vs {act_unit})"
-            elif outcome == "people" and not (exp_who and act_who):
-                row["status"] = "stakeholder missing"
-            elif exp_who != act_who:
-                row["status"] = f"stakeholder changed ({exp_who or 'unspecified'} vs {act_who or 'unspecified'})"
-            elif exp_period != act_period:
-                row["status"] = f"period basis changed ({exp_period} vs {act_period})"
+            if reason := break_reason(exp, act, need_who=outcome == "people"):
+                row["status"] = reason
             elif _period_key(act["period"]) < _period_key(exp["period"]):
                 row["status"] = "reported period predates baseline"
             elif not _finite(exp.get("p50")) or not _finite(act.get("p50")):
@@ -377,8 +416,167 @@ def exit_assessment(company_name: str, *, exit_date: str = "") -> dict[str, Any]
 
 
 # ------------------------------------------------------------- LP report (W3.6)
-def lp_report_view(fund_name: str = "Portfolio") -> dict[str, Any]:
-    """Show all reported levels separately from matched-company variance."""
+EDITIONS = ("internal", "external")
+
+
+def require_company(company_name: str) -> dict[str, Any]:
+    """The pipeline entry, or an error naming the problem (a typo must not create a company)."""
+    entry: dict[str, Any] | None = _store().get_pipeline_entry(company_name)
+    if entry is None:
+        raise ValueError(f"No company named {company_name!r} on record")
+    return entry
+
+
+def company_texts(company_name: str) -> list[dict[str, Any]]:
+    """Every company-supplied text an external report could quote, with its review status."""
+    from impact_vision.impact.annual_monitoring import adverse_results, variance_explanations
+    from impact_vision.impact.text_review import review_of, status_of
+
+    require_company(company_name)
+    found = {f"variance {v['period']}": v["company_explanation"] for v in variance_explanations(company_name)}
+    found |= {f"measure {r['period']}": r["measure"] for r in adverse_results(company_name)}
+    found |= {r["field"]: r["text"] for r in lessons(company_name)}
+    return [{"field": field, "text": text, "status": status_of(company_name, field, text),
+             "reviewer": (review_of(company_name, field, text) or {}).get("reviewer", "")}
+            for field, text in found.items() if text]
+
+
+def add_lesson(company_name: str, text: str, *, author: str) -> None:
+    """Record something the fund or company would do differently."""
+    require_company(company_name)
+    if not text.strip() or not author.strip():
+        raise ValueError("A lesson needs a text and an author")
+    add_event(company_name, "comment", author=author, text=text, target="lesson")
+
+
+def lessons(company_name: str, *, timeline: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    from impact_vision.impact.text_review import status_of
+
+    events = (timeline or {}).get("events") or _store().list_company_events(company_name)
+    return [{"field": f"lesson {e['id']}", "text": e["text"], "author": e.get("author") or "",
+             "at": e["created_at"], "status": status_of(company_name, f"lesson {e['id']}", e["text"])}
+            for e in events if e["kind"] == "comment" and e.get("target") == "lesson" and str(e.get("text") or "").strip()]
+
+
+def _survey_lines(company_name: str) -> list[dict[str, Any]]:
+    """The headline of each saved survey. Suppressed figures were never stored."""
+    from impact_vision.impact.survey_results import surveys_for
+
+    return [{**{k: r.get(k) for k in ("title", "fieldwork", "as_of", "n", "response_rate", "sampling")},
+             "measures": {m: x for m, x in r["overall"].items() if "value" in x}} for r in surveys_for(company_name)]
+
+
+def review_company_text(company_name: str, field: str, reviewer: str, *, withdraw: bool = False) -> str:
+    """Clear (or withdraw) the current wording of one text; returns the wording."""
+    from impact_vision.impact.text_review import mark_reviewed, withdraw_review
+
+    text = next((str(r["text"]) for r in company_texts(company_name) if r["field"] == field), "")
+    if not text:
+        raise ValueError(f"No text labelled {field!r} for {company_name}")
+    if withdraw:
+        withdraw_review(company_name, field, text)
+    else:
+        mark_reviewed(company_name, field, text, reviewer)
+    return text
+
+
+def _material_negatives(company_name: str) -> dict[str, Any]:
+    """Material harms: what the company reported going wrong, then the sector screen.
+
+    The screen comes from the latest due-diligence document. An annual results
+    statement never describes controls, so it would make every control look absent.
+    """
+    from impact_vision.impact.annual_monitoring import adverse_results
+
+    screen: dict[str, Any] = {}
+    for a in _store().list_assessments_for(company_name):
+        metadata = a.get("metadata") or {}
+        block = metadata.get("negative_impacts") or {}
+        actual = (metadata.get("expected_impact") or {}).get("basis") == "actual"
+        if block.get("items") and not (actual and screen):
+            screen = block
+    return {
+        "screened": bool(screen),
+        "reported": adverse_results(company_name),
+        "material": [{k: r.get(k) for k in ("id", "impact", "stakeholder", "score", "controlled", "evidence")}
+                     for r in screen.get("items") or [] if r.get("band") == "high"],
+    }
+
+
+def _with_history(comparisons: list[dict[str, Any]], timeline: dict[str, Any]) -> list[dict[str, Any]]:
+    """Attach what the latest actual replaced, and the comparable result of the period before it."""
+    from impact_vision.impact.company_indicators import corrections
+
+    log = [c for c in corrections(timeline["company"], timeline=timeline) if c["what"] == "figure"]
+    out = []
+    for cmp in comparisons:
+        act, row = cmp["actual"], {**cmp, "restated": [], "prior": None}
+        if act:
+            row["restated"] = [{k: c[k] for k in ("old", "old_unit", "reason", "author", "at")} for c in log
+                               if c["metric"] == f"model_{cmp['outcome']}"
+                               and _period_key(c["period"]) == _period_key(act.get("period"))]
+            earlier = [r for r in timeline["outcomes"] if r["record_kind"] == "actual" and r["outcome"] == act["outcome"]
+                       and not break_reason(r, act, need_who=act["outcome"] == "people")
+                       and _period_key(r["period"]) < _period_key(act["period"])]
+            row["prior"], _ = _latest(earlier)
+        out.append(row)
+    return out
+
+
+_PUBLIC_LEVEL = ("outcome", "unit", "stakeholder", "p10", "p50", "p90", "period")
+
+
+def _external_company(row: dict[str, Any]) -> dict[str, Any]:
+    """The outward projection of one company. An allowlist: a new internal field stays internal."""
+    def level(record: dict[str, Any] | None) -> dict[str, Any] | None:
+        if not record:
+            return None
+        return {**{k: record.get(k) for k in _PUBLIC_LEVEL}, "source_on_file": bool(record.get("source"))}
+
+    out = {k: row[k] for k in ("company", "stage", "sector", "geography", "evidence_quality")}
+    out["comparisons"] = [
+        {**{k: c[k] for k in ("outcome", "unit", "status", "variance_pct", "expected_period_type",
+                              "actual_period_type") if k in c},
+         "expected": level(c["expected"]), "actual": level(c["actual"]), "prior": level(c["prior"]),
+         "restated": [{k: r[k] for k in ("old", "old_unit", "at")} for r in c["restated"]]}
+        for c in row["comparisons"]]
+    decision = row["ic_decision"]
+    out["ic_decision"] = {k: decision[k] for k in ("kind", "created_at")} if decision else None
+    out["variance"] = [
+        {**{k: v[k] for k in ("outcome", "unit", "status", "variance_pct", "drivers", "period",
+                              "outside_range", "explanation_status")},
+         "company_explanation": v["company_explanation"] if v["explanation_status"] == "reviewed" else ""}
+        for v in row["variance"]]
+    neg = row["negatives"]
+    out["negatives"] = {
+        "screened": neg["screened"],
+        "reported": [{**{k: r[k] for k in ("period", "change_pct", "measure_status")},
+                      "measure": r["measure"] if r["measure_status"] == "reviewed" else ""} for r in neg["reported"]],
+        "material": [{k: r[k] for k in ("impact", "stakeholder", "score", "controlled")} for r in neg["material"]],
+    }
+    out["surveys"] = row["surveys"]
+    if "investor_share" in row:
+        out["investor_share"] = row["investor_share"]
+    out["lessons"] = [{"text": x["text"], "status": x["status"]} for x in row["lessons"] if x["status"] == "reviewed"]
+    return out
+
+
+def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", lang: str = "en",
+                   show_investor_share: bool = False) -> dict[str, Any]:
+    """Show all reported levels separately from matched-company variance.
+
+    ``edition="external"`` leaves out reviewer and author names, source labels
+    and every company-supplied text that nobody has reviewed. They are removed
+    from the view itself, so no renderer or export can bring them back.
+    ``show_investor_share`` adds each company's pro-rata factor; the investee
+    total always comes first and fund totals are never pro-rated.
+    """
+    from impact_vision.impact.annual_monitoring import variance_explanations
+    from impact_vision.impact.lp_self_check import self_check
+    from impact_vision.impact.portfolio_rollup import investment_terms, investor_factor
+
+    if edition not in EDITIONS:
+        raise ValueError(f"edition must be one of {', '.join(EDITIONS)}")
     all_companies = list_companies()
     rows = []
     totals: dict[tuple[str, str, str, str], dict[str, Any]] = {}
@@ -411,32 +609,62 @@ def lp_report_view(fund_name: str = "Portfolio") -> dict[str, Any]:
                         agg["matched"] += 1
         rows.append({"company": c["company"], "stage": c["stage"], "sector": c["sector"],
                      "geography": c["geography"], "evidence_quality": c["evidence_quality"],
-                     "comparisons": t["expected_vs_actual"], "ic_decision": t["ic_decision"]})
+                     "comparisons": _with_history(t["expected_vs_actual"], t), "ic_decision": t["ic_decision"],
+                     "variance": variance_explanations(c["company"], timeline=t, lang=lang),
+                     "negatives": _material_negatives(c["company"]), "surveys": _survey_lines(c["company"]),
+                     "lessons": lessons(c["company"], timeline=t)})
+        if show_investor_share:
+            rows[-1]["investor_share"] = investor_factor(investment_terms(c["company"]))
     for agg in totals.values():
         if agg["matched"]:
             baseline = agg["expected_matched"]
             agg["variance_pct"] = round((agg["actual_matched"] - baseline) / baseline * 100)
-    return {"fund_name": fund_name, "as_of": date.today().isoformat(), "companies": rows,
+    if edition == "external":
+        rows = [_external_company(r) for r in rows]
+    view = {"fund_name": fund_name, "as_of": date.today().isoformat(), "edition": edition, "lang": lang,
+            "companies": rows, "show_investor_share": show_investor_share,
             "totals": list(totals.values()),
             "pipeline": sum(1 for c in all_companies if not c["portfolio"])}
+    return {**view, "self_check": self_check(view)}
 
 
 def render_lp_report(view: dict[str, Any], *, theme: str = "") -> str:
     from impact_vision.impact.ai_provenance import machine_marking, mark_html
-    from impact_vision.impact.report_templates.decision_report import _env, _sig, design_css
+    from impact_vision.impact.lp_self_check import self_check
+    from impact_vision.impact.report_templates.decision_report import _env, design_css
+    from impact_vision.impact.report_templates.design.strings import SECTOR_NAMES, normalize_lang, translator
 
-    def display(value: Any) -> str:
-        if not _finite(value):
-            return "—"
-        if 0 < abs(value) < 0.1:
-            return f"{value:.2g}"
-        return ("-" if value < 0 else "") + _sig(abs(value))
-
+    lang = normalize_lang(view.get("lang"))
     html = _env().get_template("lp_report.html.j2").render(
-        v=view, css=design_css(), sig=display, theme=theme if theme in {"light", "dark"} else "")
+        v=view, gaps=self_check(view), css=design_css(), sig=display_level, t=translator(lang), lang=lang,
+        st=lambda s: status_text(s, lang), loc=lambda s: localize_label(s, lang),
+        sector=lambda s: SECTOR_NAMES.get(lang, {}).get(s, s),
+        theme=theme if theme in {"light", "dark"} else "")
     return mark_html(html, machine_marking())
 
 
-__all__ = ["add_event", "company_timeline", "diff_assessments", "diff_assessments_by_id",
-           "exit_assessment", "list_companies", "lp_report_view", "record_assessment",
-           "render_lp_report", "set_stage"]
+def localize_label(text: Any, lang: str) -> str:
+    """A unit, stakeholder or generated phrase; "unit (stakeholder)" is translated part by part."""
+    from impact_vision.impact.i18n_phrasebook import localize
+
+    text = str(text or "")
+    if match := re.fullmatch(r"(.+) \(([^()]+)\)", text):
+        return f"{localize(match[1], lang)} ({localize(match[2], lang)})"
+    return localize(text, lang)
+
+
+def display_level(value: Any) -> str:
+    """Two significant figures; a missing value is a dash, never a zero."""
+    from impact_vision.impact.report_templates.decision_report import _sig
+
+    if not _finite(value):
+        return "—"
+    if 0 < abs(value) < 0.1:
+        return f"{value:.2g}"
+    return ("-" if value < 0 else "") + _sig(abs(value))
+
+
+__all__ = ["EDITIONS", "add_event", "add_lesson", "break_reason", "company_texts", "company_timeline",
+           "diff_assessments", "diff_assessments_by_id", "exit_assessment", "lessons", "list_companies",
+           "lp_report_view", "record_assessment", "render_lp_report", "require_company", "review_company_text",
+           "set_stage", "status_text"]
