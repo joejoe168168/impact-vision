@@ -131,6 +131,12 @@ table.claims .mref { min-width: 0; }
 .range-labels { display: flex; justify-content: space-between; margin: 4px 0 0; font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 table.factors th { white-space: nowrap; }
 table.factors td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Let narrow phones show the factor names, values and sources together. */
+@media screen and (max-width: 480px) {
+  table.factors th { white-space: normal; overflow-wrap: normal; }
+  table.factors td.muted { overflow-wrap: anywhere; }
+  table.factors th, table.factors td { padding-inline: 4px; }
+}
 .drivers { list-style: none; margin: 0; padding: 0; }
 .drivers li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr 3rem; gap: 8px; align-items: center; font-size: 0.86rem; padding: 3px 0; }
 .drivers .track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }

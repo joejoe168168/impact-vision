@@ -275,6 +275,12 @@ table.claims .mref { min-width: 0; }
 .range-labels { display: flex; justify-content: space-between; margin: 4px 0 0; font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 table.factors th { white-space: nowrap; }
 table.factors td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Let narrow phones show the factor names, values and sources together. */
+@media screen and (max-width: 480px) {
+  table.factors th { white-space: normal; overflow-wrap: normal; }
+  table.factors td.muted { overflow-wrap: anywhere; }
+  table.factors th, table.factors td { padding-inline: 4px; }
+}
 .drivers { list-style: none; margin: 0; padding: 0; }
 .drivers li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr 3rem; gap: 8px; align-items: center; font-size: 0.86rem; padding: 3px 0; }
 .drivers .track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
@@ -525,10 +531,10 @@ table.dl td.due { white-space: nowrap; font-variant-numeric: tabular-nums; }
 </section>
 
 <div class="eng-grid">
-  <section class="card" aria-labelledby="h-eng_26e0fddb829a">
+  <section class="card" aria-labelledby="h-eng_a9da409e30bb">
     <div class="eng-head">
       <div>
-        <h2 id="h-eng_26e0fddb829a">BrightPath Finance</h2>
+        <h2 id="h-eng_a9da409e30bb">BrightPath Finance</h2>
         <p>Meridian Impact Partners (fictional) · annual impact report · 2026-11-22 → 2027-02-05</p>
       </div>
       <span class="pill good">active</span>
@@ -552,10 +558,10 @@ table.dl td.due { white-space: nowrap; font-variant-numeric: tabular-nums; }
       <tbody><tr><td>LP narrative</td><td><span class="pill ">planned</span></td><td>Impact team</td><td class="due">—</td></tr><tr><td>Public annual report</td><td><span class="pill ">planned</span></td><td>Impact team</td><td class="due">—</td></tr><tr><td>Portfolio rollup</td><td><span class="pill ">planned</span></td><td>Impact team</td><td class="due">—</td></tr><tr><td>LP impact report section</td><td><span class="pill ">in progress</span></td><td>Impact lead</td><td class="due">2027-01-12</td></tr><tr><td>Beneficiary survey (Lean Data)</td><td><span class="pill ">planned</span></td><td>Impact lead</td><td class="due">2027-01-31</td></tr></tbody>
     </table></div>
   </section>
-  <section class="card" aria-labelledby="h-eng_ad8a7fd64bf3">
+  <section class="card" aria-labelledby="h-eng_75f6889e4d9a">
     <div class="eng-head">
       <div>
-        <h2 id="h-eng_ad8a7fd64bf3">Kampung Makmur Sdn Bhd</h2>
+        <h2 id="h-eng_75f6889e4d9a">Kampung Makmur Sdn Bhd</h2>
         <p>Meridian Impact Partners (fictional) · dd mid · 2026-11-22 → 2027-02-05</p>
       </div>
       <span class="pill good">active</span>
@@ -579,10 +585,10 @@ table.dl td.due { white-space: nowrap; font-variant-numeric: tabular-nums; }
       <tbody><tr><td>DD-Mid memo</td><td><span class="pill ">planned</span></td><td>Impact team</td><td class="due">—</td></tr><tr><td>KPI term-sheet annex</td><td><span class="pill ">planned</span></td><td>Impact team</td><td class="due">—</td></tr><tr><td>Risk/opportunity register</td><td><span class="pill ">planned</span></td><td>Impact team</td><td class="due">—</td></tr><tr><td>IC memo</td><td><span class="pill ">draft</span></td><td>Analyst</td><td class="due">2026-12-19</td></tr><tr><td>DD questionnaire to founders</td><td><span class="pill warning">client review</span></td><td>Associate</td><td class="due">2026-12-27</td></tr><tr><td>Impact thesis fit note</td><td><span class="pill good">final</span></td><td>Partner</td><td class="due">2026-12-02</td></tr></tbody>
     </table></div>
   </section>
-  <section class="card" aria-labelledby="h-eng_a6f76f667387">
+  <section class="card" aria-labelledby="h-eng_6017842e4e4f">
     <div class="eng-head">
       <div>
-        <h2 id="h-eng_a6f76f667387">SunPath Energy Ltd</h2>
+        <h2 id="h-eng_6017842e4e4f">SunPath Energy Ltd</h2>
         <p>Meridian Impact Partners (fictional) · dd light · 2026-11-22 → 2027-02-05</p>
       </div>
       <span class="pill good">active</span>

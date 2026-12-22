@@ -434,8 +434,11 @@ def build_investee_portal(
     )
     body_parts.append("</form>")
     body_parts.append("</div>")
+    # Browsers ignore ``defer`` on inline scripts, so the script has to follow the
+    # form: in <head> it would run before the form exists and never wire up export.
+    body_parts.append(f"<script>{_PORTAL_JS}</script>")
 
-    extra_head = f"<style>{_PORTAL_CSS}</style><script defer>{_PORTAL_JS}</script>"
+    extra_head = f"<style>{_PORTAL_CSS}</style>"
     return wrap_document(
         title=title,
         body_html="".join(body_parts),
