@@ -1,7 +1,7 @@
 """Tool: Pre-verification preparation for BlueMark/OPIM verification.
 
 Organizes evidence, identifies gaps, and generates a verification readiness
-checklist aligned with IFC Operating Principles for Impact Management.
+checklist aligned with Operating Principles for Impact Management.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class VerificationPrepInput(BaseModel):
         description=(
             "'readiness_check': Overall verification readiness assessment. "
             "'evidence_map': Map available evidence to verification requirements. "
-            "'ifc_alignment': Check alignment with IFC Operating Principles."
+            "'ifc_alignment': Check alignment with Operating Principles."
         ),
     )
     company_name: str = Field(default="", description="Company name")

@@ -144,7 +144,7 @@ FRAMEWORK_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("tisfd", "TISFD Inequality & Social-related Financial Disclosures", "beta, 4 pillars"),
     ("sbtn", "Science Based Targets Network nature readiness", "beta, five steps"),
     ("just_transition", "Just Transition assessment", "19 metrics"),
-    ("opim", "IFC Operating Principles for Impact Management", "9 principles"),
+    ("opim", "Operating Principles for Impact Management", "9 principles"),
     ("cdp", "CDP climate / water / forest questionnaire readiness", "ESG toolbox backed"),
 )
 
@@ -1387,7 +1387,7 @@ class FrameworkTool(BaseTool):
 
         if args.action == "list":
             principles = get_opim_framework().principles
-            lines = ["IFC Operating Principles for Impact Management (9 Principles)\n"]
+            lines = ["Operating Principles for Impact Management (9 Principles)\n"]
             for p in principles:
                 lines.append(f"  P{p.id}: {p.name}")
                 lines.append(f"    {p.description[:120]}")

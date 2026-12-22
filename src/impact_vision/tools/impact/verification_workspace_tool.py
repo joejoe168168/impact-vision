@@ -86,7 +86,7 @@ class VerificationWorkspaceTool(BaseTool):
         "Verification preparation and third-party verifier workspace in one tool. "
         "Prep actions: 'readiness_check' (BlueMark / OPIM / AA1000 readiness), "
         "'evidence_map' (map available evidence to verification requirements), "
-        "'ifc_alignment' (IFC Operating Principles check). "
+        "'ifc_alignment' (Operating Principles check). "
         "Workspace actions: 'open', 'submit_finding', 'respond_finding', 'transition_finding', "
         "'comment', 'resolve_comment', 'close', 'snapshot' — manage findings "
         "(open/in_review/resolved/unresolved) and comments threaded to evidence nodes."

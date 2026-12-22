@@ -181,7 +181,7 @@ def framework_list() -> str:
         {"id": "issb_s1", "name": "ISSB IFRS S1 General", "pillars": 4},
         {"id": "issb_s2", "name": "ISSB IFRS S2 Climate", "pillars": 4},
         {"id": "esrs", "name": "EU CSRD/ESRS", "standards": 12},
-        {"id": "opim", "name": "IFC Operating Principles", "principles": 9},
+        {"id": "opim", "name": "Operating Principles", "principles": 9},
     ]
     return json.dumps({"frameworks": frameworks}, indent=2)
 
