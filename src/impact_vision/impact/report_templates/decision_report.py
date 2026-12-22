@@ -721,8 +721,9 @@ def _actions(data: dict[str, Any], spec: ReportSpec, t) -> list[dict[str, str]]:
     for rec in (data.get("gap_analysis") or {}).get("recommendations", []):
         if not rec.startswith("Coverage is below 60%"):  # names no metric; the next item does
             add(rec, "area_metrics")
-    for rec in (data.get("five_dimensions") or {}).get("recommendations", []):
-        add(rec, "area_5d")
+    if not out or out[0]["area"] != t("area_impact"):  # the plan already says these, more precisely
+        for rec in (data.get("five_dimensions") or {}).get("recommendations", []):
+            add(rec, "area_5d")
     if spec.show_greenwashing:
         for rec in (data.get("greenwashing") or {}).get("recommendations", []):
             add(rec, "area_evidence_quality")

@@ -734,6 +734,10 @@ labels:
   weak: 弱
   core_set: 核心指标集
   broad_catalog: 完整指标目录
+  core set: 核心指标集
+  broad catalog: 完整指标目录
+  impact-first: 影响力优先
+  finance-first: 财务回报优先
   Skip to main content: 跳至主要内容
   On this page: 本页内容
   Investment Committee Memo: 投资委员会备忘录
@@ -988,7 +992,7 @@ label_patterns:
   '^evidence quality (?P<s>\d+)/100 · thesis checks: (?P<a>.+)$': 证据质量 {s}/100 · 主题检查：{a}
   ^(?P<a>.+?) · P10 (?P<p>[\d,.]+[kKmM]?) – P90 (?P<m>[\d,.]+[kKmM]?)$: '{a} · P10 {p} – P90 {m}'
   ^(?P<a>People|Climate) · (?P<b>.+)$: '{a} · {b}'
-  ^\((?P<b>\w+), vintage (?P<n>\d{4})\)\.$: （{b}，{n} 年度）。
+  ^\((?P<b>[\w-]+), vintage (?P<n>\d{4})\)\.$: （{b}，{n} 年度）。
   ^(?P<a>.+) \((?P<p>good|strong|moderate|weak)\)$: '{a}（{p}）'
   ^\((?P<a>good|strong|moderate|weak)\) · (?P<b>data completeness)$: （{a}）· {b}
   ^(?P<a>[\d.]+% of )(?P<n>\d+) checklist questions addressed · avg evidence level$: '{n} 条清单问题中已回应 {a}· 平均证据等级'

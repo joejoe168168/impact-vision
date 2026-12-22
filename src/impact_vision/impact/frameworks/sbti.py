@@ -73,7 +73,7 @@ def check_sbti_alignment(claim: SBTiClaim, *, today: date | None = None) -> SBTi
     accepted_ids = [row["id"] for row in accepted]
     refs = [
         "Corporate Near-Term Criteria V5.3.1, C13: https://files.sciencebasedtargets.org/production/files/SBTi-criteria.pdf#page=11",
-        "Corporate Net-Zero Standard V1.3.1: https://files.sciencebasedtargets.org/production/files/Net-Zero-Standard.pdf#page=28",
+        "Corporate Net-Zero Standard V1.3.2: https://files.sciencebasedtargets.org/production/files/Net-Zero-Standard.pdf#page=28",
         *[f"{row['title']} — accepted on {today.isoformat()} ({row['source_url']})" for row in accepted],
     ]
     if "CNZS_V1" not in accepted_ids or claim.standard_version == "CNZS_V2":

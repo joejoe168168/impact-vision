@@ -10,7 +10,7 @@ import pytest
 def test_bundled_knowledge_is_sourced_and_fresh_at_snapshot() -> None:
     from impact_vision.impact.knowledge import freshness_report
 
-    report = freshness_report(today=date(2026, 12, 12))
+    report = freshness_report(today=date(2026, 12, 22))
     assert report.ok, report.summary()
     assert report.rows_checked > 300 and report.illustrative > 0
 

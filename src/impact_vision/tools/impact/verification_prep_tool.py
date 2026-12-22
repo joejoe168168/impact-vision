@@ -1,4 +1,4 @@
-"""Tool: Pre-verification preparation for BlueMark/IFC OPIM verification.
+"""Tool: Pre-verification preparation for BlueMark/OPIM verification.
 
 Organizes evidence, identifies gaps, and generates a verification readiness
 checklist aligned with IFC Operating Principles for Impact Management.
@@ -56,7 +56,7 @@ class VerificationPrepInput(BaseModel):
 class VerificationPrepTool(BaseTool):
     name = "verification_prep"
     description = (
-        "Prepare for impact verification (BlueMark, IFC OPIM, AA1000 assurance). "
+        "Prepare for impact verification (BlueMark, OPIM, AA1000 assurance). "
         "Organizes evidence, identifies gaps, and generates readiness checklists."
     )
     input_model = VerificationPrepInput

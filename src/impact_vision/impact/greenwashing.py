@@ -614,7 +614,12 @@ def _adverse_recommendation(company: Company) -> str:
         store = get_metric_store()
     except Exception:  # pragma: no cover - catalog optional
         store = None
+    from impact_vision.impact.quantity_roles import cited_metric_ids
+
+    cited = cited_metric_ids(company.assessment_text or "")
     for metric_id in ids:
+        if metric_id in cited:
+            continue  # the document already names it
         if metric_id.startswith("CUSTOM:"):
             names.append(metric_id.split(":", 1)[1].replace("_", " "))
             continue

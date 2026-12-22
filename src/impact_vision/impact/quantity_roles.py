@@ -111,6 +111,11 @@ _FINANCIAL = re.compile(
     r"burn\s+rate|cash\s+flow)\b|營收|营收|利潤|利润", re.I)
 
 
+def cited_metric_ids(text: str) -> set[str]:
+    """IRIS+ IDs the document names, with or without a value."""
+    return set(re.findall(r"\b(?:OI|PI|OD|PD|FP)\d{4}\b", text))
+
+
 _REACHED_AMOUNT = re.compile(
     r"\breach(?:ed|es|ing)?\s+(?:(?:about|around|over|nearly|approximately)\s+)?"
     r"(?:(?:USD|US\$|HKD|HK\$|EUR|GBP|CNY|RMB|SGD|MYR|INR|KES|[$€£¥₹])\s*\d|\d[\d.,]*\s*(?:%|per\s?cent))", re.I)

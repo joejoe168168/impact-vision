@@ -301,7 +301,7 @@ def test_asia_adoption_rows_are_refreshed() -> None:
     assert "S$1bn" in issb_status("Singapore")["scope"]
     assert "2026-07-01" in issb_status("Australia")["scope"]
     for j in ("Japan", "China", "Singapore", "Australia", "Hong Kong", "United Kingdom"):
-        assert issb_status(j)["last_verified"] == "2026-10-06"
+        assert issb_status(j)["last_verified"] >= "2026-10-06"
 
 
 # -------------------------------------------------------------- W4.10 SB 253

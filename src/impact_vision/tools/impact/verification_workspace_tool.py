@@ -84,7 +84,7 @@ class VerificationWorkspaceTool(BaseTool):
     name = "verification_workspace"
     description = (
         "Verification preparation and third-party verifier workspace in one tool. "
-        "Prep actions: 'readiness_check' (BlueMark / IFC OPIM / AA1000 readiness), "
+        "Prep actions: 'readiness_check' (BlueMark / OPIM / AA1000 readiness), "
         "'evidence_map' (map available evidence to verification requirements), "
         "'ifc_alignment' (IFC Operating Principles check). "
         "Workspace actions: 'open', 'submit_finding', 'respond_finding', 'transition_finding', "

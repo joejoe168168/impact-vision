@@ -324,7 +324,7 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^evidence quality (?P<s>\d+)/100 · thesis checks: (?P<a>.+)$"), "證據質素 {s}/100 · 主題檢查：{a}"),
     (re.compile(r"^(?P<a>.+?) · P10 (?P<p>[\d,.]+[kKmM]?) – P90 (?P<m>[\d,.]+[kKmM]?)$"), "{a} · P10 {p} – P90 {m}"),
     (re.compile(r"^(?P<a>People|Climate) · (?P<b>.+)$"), "{a} · {b}"),
-    (re.compile(r"^\((?P<b>\w+), vintage (?P<n>\d{4})\)\.$"), "（{b}，{n} 年度）。"),
+    (re.compile(r"^\((?P<b>[\w-]+), vintage (?P<n>\d{4})\)\.$"), "（{b}，{n} 年度）。"),
     (re.compile(r"^(?P<a>.+) \((?P<p>good|strong|moderate|weak)\)$"), "{a}（{p}）"),
     (re.compile(r"^\((?P<a>good|strong|moderate|weak)\) · (?P<b>data completeness)$"), "（{a}）· {b}"),
     (re.compile(r"^(?P<a>[\d.]+% of )(?P<n>\d+) checklist questions addressed · avg evidence level$"),
@@ -339,9 +339,11 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
 _RECURSE = {"a", "b"}
 _EXTRA = {"INSUFFICIENT EVIDENCE": "證據不足", "insufficient evidence": "證據不足",
           "good": "良好", "strong": "強", "moderate": "中等", "weak": "弱",
-          "core_set": "核心指標集", "broad_catalog": "完整指標目錄"}
+          "core_set": "核心指標集", "broad_catalog": "完整指標目錄",
+          "core set": "核心指標集", "broad catalog": "完整指標目錄", "impact-first": "影響力優先",
+          "finance-first": "財務回報優先"}
 # 5D notes ("Scale=1.7, Depth=1.7, Duration=1.7"): translate the dimension words only.
-_SCORE_NOTE = re.compile(r"^(?:(?:Scale|Depth|Duration)=[\d.]+(?:, )?)+$")
+_SCORE_NOTE = re.compile(r"^(?:(?:Scale|Depth|Duration)[= ][\d.]+(?:, )?)+$")
 _SCORE_WORDS = {"zh-HK": {"Scale": "規模", "Depth": "深度", "Duration": "持續時間"},
                 "zh-CN": {"Scale": "规模", "Depth": "深度", "Duration": "持续时间"}}
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9])")
@@ -431,7 +433,7 @@ def _lookup(core: str, lang: str) -> str | None:
     if _SCORE_NOTE.match(core):
         out = core
         for en, zh in _SCORE_WORDS[lang].items():
-            out = out.replace(f"{en}=", f"{zh}=")
+            out = out.replace(f"{en}=", f"{zh}=").replace(f"{en} ", f"{zh} ")
         return out.replace(", ", "，")
     for rx, tmpl in _patterns(lang):
         m = rx.match(core)

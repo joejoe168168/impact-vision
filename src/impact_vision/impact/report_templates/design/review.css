@@ -23,6 +23,7 @@ body { font-size:15px; font-variant-numeric:tabular-nums; }
 a { color:var(--link); }
 .page { grid-template-columns:206px minmax(0,1fr); max-width:1230px; gap:24px; }
 .memo-main { background:var(--surface); border:1px solid var(--border); overflow-wrap:anywhere; }
+table.data { overflow-wrap:break-word; }  /* "anywhere" lets columns shrink until words split */
 aside.toc { border:0; border-top:3px solid var(--primary); border-radius:0; padding:18px 0;
   background:none; max-height:calc(100vh - 48px); overflow-y:auto; }
 aside.toc h4 { font-size:.88em; }

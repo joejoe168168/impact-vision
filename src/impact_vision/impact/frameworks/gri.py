@@ -17,6 +17,7 @@ only the standard, its effective date and its source are given.
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Any
 
@@ -373,8 +374,11 @@ GRI_STANDARDS: list[GRIStandard] = [
 def _successor_standard(row: dict[str, Any], replaced: list[GRIStandard]) -> GRIStandard:
     title = str(row["title"])
     keywords = sorted({k for std in replaced for k in std.keywords})
+    number = re.search(r"\d+", str(row["id"]))
+    # GRI 104-110 are the labor standards; GRI 101-103 cover biodiversity, climate and energy.
+    series = "social" if number and 104 <= int(number.group()) <= 110 else "environmental"
     return GRIStandard(
-        code=str(row["id"]), name=title, series="environmental",
+        code=str(row["id"]), name=title, series=series,
         description=(f"Replaces {', '.join(row.get('supersedes', []))} from {row['effective_date']}. "
                      "Disclosures: see the standard (not reproduced here)."),
         keywords=keywords, effective_date=str(row["effective_date"]), source_url=str(row.get("source_url", "")),

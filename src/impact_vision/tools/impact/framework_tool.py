@@ -1407,7 +1407,7 @@ class FrameworkTool(BaseTool):
                 has_exclusion_screening="exclusion" in text or "negative impact" in text,
             )
             lines = [
-                "IFC OPIM ALIGNMENT ASSESSMENT",
+                "OPIM ALIGNMENT ASSESSMENT",
                 "=" * 50,
                 f"Overall readiness: {result['alignment_pct']}%",
                 f"Principles addressed: {result['aligned_count']}/{result['total_principles']}",
@@ -2094,7 +2094,7 @@ class FrameworkTool(BaseTool):
             has_exit_plan=any(kw in full_lower for kw in ("exit plan", "post-exit", "exit impact")),
         )
         lines.append(
-            f"IFC OPIM: {opim.get('alignment_pct', 0)}% alignment "
+            f"OPIM: {opim.get('alignment_pct', 0)}% alignment "
             f"({opim.get('aligned_count', 0)}/{opim.get('total_principles', 9)} principles)"
         )
 

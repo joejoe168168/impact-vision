@@ -34,3 +34,15 @@ def test_pathway_leaves_out_company_figures_and_footprint():
     stages = _pathway({"company": {}, "impact_claims": claims}, translator("en"))
     assert [i["text"] for i in stages[1]["items"]] == ["We served 45,000 clients in 2025."]
     assert stages[2]["items"] == []
+
+
+def test_advice_skips_metrics_the_document_already_names():
+    from impact_vision.impact.database import get_metric_store
+    from impact_vision.impact.gap_analysis import analyze_gaps
+    from impact_vision.impact.models import Company
+
+    text = "We have a published Client Protection Policy (OI4753) and a grievance system (OI5049)."
+    gaps = analyze_gaps(Company(name="X", sector="fintech", assessment_text=text), get_metric_store())
+    advice = " ".join(gaps["recommendations"])
+    assert "OI4753" not in advice and "OI5049" not in advice
+    assert {"OI4753", "OI5049"} <= {m["id"] for m in gaps["missing"]}  # still not a reported value

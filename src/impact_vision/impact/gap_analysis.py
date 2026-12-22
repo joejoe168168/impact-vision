@@ -231,6 +231,14 @@ def analyze_gaps(
         [i for i in by_id if i in universal], company, store)
     missing_metrics = [by_id[i] for i in order]
 
+    # Named in the document without a figure ("we have a Client Protection Policy (OI4753)"):
+    # still not a reported value, but not something to tell the company to start doing.
+    from impact_vision.impact.quantity_roles import cited_metric_ids
+
+    cited = cited_metric_ids(company.assessment_text or "")
+    for info in missing_metrics:
+        info["cited"] = info["id"] in cited
+
     total = len(target_set)
     reported_count = len(reported_metrics)
     coverage_pct = round((reported_count / total) * 100, 1) if total > 0 else 0
@@ -284,6 +292,7 @@ def analyze_gaps(
 
 def _generate_recommendations(missing: list[dict], coverage_pct: float) -> list[str]:
     recs: list[str] = []
+    missing = [m for m in missing if not m.get("cited")]
     if coverage_pct < 30:
         first = ", ".join(m["name"] for m in missing[:3]) or "the sector's core metrics"
         recs.append(
