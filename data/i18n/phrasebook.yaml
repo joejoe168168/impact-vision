@@ -150,6 +150,18 @@ patterns:
 - en: ^Check the source of the (?P<p>[\d,]+)% change; it was not used in the estimate\.$
   zh-HK: 請核對 {p}% 改變的來源；估算未採用此數字。
   zh-CN: 请核对 {p}% 改变的来源；估算未采用此数字。
+- en: ^Explain the outcome that got worse, and show what has changed since\.$
+  zh-HK: 請解釋為何該項成果轉差，並說明其後作出了甚麼改善。
+  zh-CN: 请解释为何该项成果转差，并说明其后作出了什么改善。
+- en: ^The documents report a harmful change for the people served; it comes before any estimate of benefit\.$
+  zh-HK: 文件顯示服務對象的情況轉差；在估算任何效益之前，必須先釐清此事。
+  zh-CN: 文件显示服务对象的情况转差；在估算任何效益之前，必须先厘清此事。
+- en: ^a reported outcome for the people served got worse$
+  zh-HK: 文件報告服務對象的某項成果轉差
+  zh-CN: 文件报告服务对象的某项成果转差
+- en: ^This outcome got worse\. It is not counted as a benefit; ask what caused it and who was affected\.$
+  zh-HK: 此項成果轉差，不計作效益。請查明成因及受影響的對象。
+  zh-CN: 此项成果转差，不计作效益。请查明成因及受影响的对象。
 - en: ^Not counted as reach\. Confirm the number of distinct recipients served\.$
   zh-HK: 未計入覆蓋數字。請核實實際接受服務的對象數目，並剔除重複記錄。
   zh-CN: 未计入覆盖数字。请核实实际接受服务的对象数目，并剔除重复记录。

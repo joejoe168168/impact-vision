@@ -104,3 +104,184 @@ def is_own_workforce(text: str, start: int, end: int) -> bool:
     for cue in _EMPLOY.finditer(before):
         pass
     return bool(cue and not _SERVE.search(before[cue.end():]))
+
+
+_FINANCIAL = re.compile(
+    r"\b(?:revenues?|turnover|ebitda|gross\s+margin|net\s+profit|profits?|valuation|arr|mrr|portfolio\s+at\s+risk|par\s?30|"
+    r"burn\s+rate|cash\s+flow)\b|營收|营收|利潤|利润", re.I)
+
+
+def is_company_metric(text: str) -> bool:
+    """A claim about the business itself (revenue, payroll), not about the people it serves."""
+    if _JOBS_ARE_IMPACT.search(text) or _SERVE.search(text):
+        return False
+    return bool(_FINANCIAL.search(text) or _EMPLOY.search(text))
+
+
+# --------------------------------------------------------------------------- need, denial, period
+
+_SERVE_VERB = (r"(?:serv(?:e|ed|ing)|reach(?:ed|ing)?|train(?:ed|ing)?|support(?:ed|ing)?|treat(?:ed|ing)?|"
+               r"help(?:ed|ing)?|connect(?:ed|ing)?|enrol(?:l?ed|l?ing)?|onboard(?:ed|ing)?|cover(?:ed|ing)?|"
+               r"benefit(?:t?ed|t?ing)?|deliver(?:ed|ing)?)")
+_DENIED = re.compile(
+    r"(?:\b(?:not|never|cannot|yet\s+to|unable\s+to|failed\s+to)|n['’]t)\s+(?:yet\s+|currently\s+|been\s+able\s+to\s+)*"
+    + _SERVE_VERB + r"\b[^.;!?]{0,50}$|\bnone\s+of\s+(?:the|our|these)\s+$"
+    r"|(?:尚未|還未|还未|未能|沒有|没有|未有)[^。；，,]{0,10}$", re.I)
+# "40 million people in Kenya have no clinic" sizes the problem.
+_NEED_AFTER = re.compile(
+    r"^\W*(?:[\w'’-]+\W+){0,6}?(?:lack(?:s|ed|ing)?|(?:have|has|had|with)\s+(?:no|little|limited|poor)|without\s+(?:access|reliable|"
+    r"adequate|basic|formal|any|safe|clean)|suffer(?:s|ed|ing)?|live(?:s)?\s+(?:in\s+poverty|without|below|on\s+less)|"
+    r"living\s+(?:in\s+poverty|without|below|on\s+less)|(?:are|is|remain|remains)\s+(?:un\w+ed|excluded|off-grid|"
+    r"at\s+risk|food\s+insecure|undernourished|malnourished|out\s+of\s+school)|(?:do|does|did)\s+not\s+have|don['’]t\s+have|"
+    r"cannot|can['’]t|(?:still\s+)?need(?:s)?\b|(?:still\s+)?rely\s+on|cook\s+(?:with|on|over))"
+    r"|^[^。；，,]{0,12}(?:缺乏|沒有|没有|無法|无法|得不到|面臨|面临)", re.I)
+_MARKET_BEFORE = re.compile(
+    r"\b(?:market\s+(?:of|is|includes?)|addressable\s+(?:market|population)[^.;]{0,25}|potential\s+(?:market|customers?)[^.;]{0,20}|"
+    r"opportunity\s+(?:of|to\s+serve)|there\s+are(?:\s+(?:about|around|over|some|an\s+estimated))?|home\s+to)\s*$", re.I)
+
+
+def is_need_or_market(text: str, start: int, end: int) -> bool:
+    """Does the count size the problem or the market rather than the people served?"""
+    clause = re.split(r"[.;!?。；！？]", text[:start])[-1]
+    if _SERVE.search(clause):
+        return False  # "we serve 5,000 farmers who lack access to credit"
+    return bool(_MARKET_BEFORE.search(clause) or _NEED_AFTER.search(text[end:end + 90]))
+
+
+def is_denied(text: str, start: int) -> bool:
+    """"We have not yet treated any of the 50,000 patients"."""
+    return bool(_DENIED.search(re.split(r"[.;!?。；！？]", text[:start])[-1]))
+
+
+_YEAR_AFTER = re.compile(r"^[^.;。；\d]{0,30}?\b(?:in|during|for|by|at\s+end)?\s*\(?(?:FY\s?)?((?:19|20)\d{2})\b", re.I)
+_YEAR_BEFORE = re.compile(r"\b(?:in|during|for|FY)?\s*((?:19|20)\d{2})\b[^.;。；\d]{0,30}$", re.I)
+_SINCE = re.compile(r"\bsince\s+(?:early\s+|late\s+)?$", re.I)
+# "8,000 farmers in 2023 and 5,000 in 2024": the second count has no noun of its own.
+_ELLIPTICAL = re.compile(
+    r"^[^.;。；\d]{0,25}?\b(?:in|during)\s+(?P<y1>20\d\d)\s*(?:,|and|but|then|\s)+(?:(?:rose|grew|fell|dropped|up|down)\s+to\s+|"
+    r"only\s+)?(?P<n>\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?P<scale>k|thousand|million|mn|m)?\s+(?:in|during)\s+(?P<y2>20\d\d)\b", re.I)
+
+
+def year_of(text: str, start: int, end: int) -> int | None:
+    """The year a count belongs to, when the sentence ties one to it."""
+    m = _YEAR_AFTER.search(text[end:end + 45])
+    if m and not _SINCE.search(text[end:end + m.start(1)]):
+        return int(m.group(1))
+    m = _YEAR_BEFORE.search(text[max(0, start - 45):start])
+    if m and not _SINCE.search(text[max(0, start - 45):start][:m.start(1)]):
+        return int(m.group(1))
+    return None
+
+
+def later_count(text: str, end: int) -> tuple[str, str | None, int] | None:
+    """The later figure of an elliptical pair, as (digits, scale, year)."""
+    m = _ELLIPTICAL.search(text[end:end + 90])
+    if m and int(m["y2"]) > int(m["y1"]):
+        return m["n"], m["scale"], int(m["y2"])
+    return None
+
+
+# --------------------------------------------------------------------------- better or worse?
+
+_ALWAYS_BETTER = re.compile(r"\b(?:improv\w*|better|gain(?:s|ed)?|uplift|sav(?:e[sd]?|ings?)|faster)\b|改善|節省|节省|提升", re.I)
+_ALWAYS_WORSE = re.compile(r"\b(?:worsen\w*|worse|deteriorat\w*|slower)\b|惡化|恶化|變差|变差", re.I)
+_UP = re.compile(r"\b(?:higher|more|increas\w*|ris(?:e|es|en|ing)|rose|grew|grow(?:s|n|th)?|up|climb\w*|jump\w*|doubled)\b"
+                 r"|增加|上升|提高|增長|增长|高", re.I)
+_DOWN = re.compile(r"\b(?:lower\w*|less|fewer|reduc\w*|decreas\w*|cuts?|cutting|drop\w*|fell|fall(?:s|en|ing)?|declin\w*|"
+                   r"down|halved)\b|減少|减少|下降|降低|低", re.I)
+_MORE_IS_BETTER = re.compile(
+    r"\b(?:yields?|harvests?|incomes?|earnings?|wages?|salar(?:y|ies)|attendance|test\s+scores?|scores?|grades?|literacy|"
+    r"numeracy|learning|reading|pass\s+rates?|graduation|completion|enrol(?:l)?ment|survival|recovery|adherence|"
+    r"access|coverage|vaccination|productivity|output|employment|job\s+placement|placement|retention|savings|nutrition|"
+    r"dietary\s+diversity|quality\s+of\s+life|well-?being|resilience|confidence|knowledge|efficiency|profits?|sales|"
+    r"study(?:ing)?\s+(?:hours|time)|(?:farm-?gate|selling|producer)\s+prices?|prices?\s+(?:received|paid\s+to)|"
+    r"revenues?|school|sleep|mobility|independence|satisfaction)\b"
+    r"|收入|產量|产量|成績|成绩|出勤|存活|就業|就业|識字|识字|覆蓋率|覆盖率|生活質素|生活质量|自理", re.I)
+_LESS_IS_BETTER = re.compile(
+    r"\b(?:mortality|deaths?|morbidity|illness(?:es)?|diarrh\w+|antibiotics?|antimicrobials?|diseases?|infections?|complications?|(?:hospital\s+)?admissions?|"
+    r"hospitali[sz]ations?|readmissions?|falls|injur(?:y|ies)|accidents?|pain|symptoms?|depression|anxiety|stunting|wasting|"
+    r"malnutrition|hunger|poverty|debt|over-?indebtedness|defaults?|drop-?outs?|absen(?:ce|teeism)|violence|crime|"
+    r"costs?|spend(?:ing)?|bills?|expenditures?|expenses?|prices?|fees?|loss(?:es)?|waste|spoilage|waiting(?:\s+times?)?|"
+    r"wait\s+times?|travel\s+times?|time\s+spent|emissions?|pollution|smoke|fuel|energy\s+use|water\s+(?:use|withdrawal|consumption)|consumption|"
+    r"pesticides?|fertili[sz]er|unemployment|isolation|loneliness|risk)\b"
+    r"|死亡|用水量|用電量|用电量|患病|感染|住院|跌倒|貧困|贫困|貧窮|贫穷|成本|費用|费用|開支|开支|電費|电费|輟學|辍学|等候|浪費|浪费|失業|失业", re.I)
+_CLAUSE = re.compile(r"[;:；：(（]|\s(?:through|via|thanks\s+to|due\s+to|because\s+of|using)\s|,\s*(?:and|but|while)?\s|，|\s(?:and|but|while|whereas|although)\s", re.I)
+
+
+def change_direction(text: str, start: int, end: int) -> str:
+    """"better", "worse" or "unclear" for the change stated at ``text[start:end]``.
+
+    Reads the measure closest to the change in the same clause: mortality that
+    *rises* and yields that *fall* are harms, whatever the study design.
+    """
+    left = 0
+    for m in _CLAUSE.finditer(text[:start]):
+        left = m.end()
+    after = _CLAUSE.search(text, end)
+    right = after.start() if after else len(text)
+    span, clause = text[start:end], text[left:right]
+    if not (_MORE_IS_BETTER.search(clause) or _LESS_IS_BETTER.search(clause)):
+        left, right, clause = 0, len(text), text  # the measure may sit in the neighbouring clause
+    up, down = _UP.search(span), _DOWN.search(span)
+    if not (up or down):
+        up, down = _UP.search(clause), _DOWN.search(clause)
+    if _ALWAYS_WORSE.search(span) or (not up and not down and _ALWAYS_WORSE.search(clause)):
+        return "worse"
+    mid = (start + end) / 2 - left
+    good = [abs((m.start() + m.end()) / 2 - mid) for m in _MORE_IS_BETTER.finditer(clause)]
+    good_spans = [m.span() for m in _MORE_IS_BETTER.finditer(clause)]
+    bad = [abs((m.start() + m.end()) / 2 - mid) for m in _LESS_IS_BETTER.finditer(clause)
+           if not any(a <= m.start() and m.end() <= b for a, b in good_spans)]
+    # "18% higher farm-gate prices": the longer, specific phrase wins over the bare word at the same spot.
+    reach = max(60, (end - start) / 2 + 40)
+    good, bad = [d for d in good if d <= reach], [d for d in bad if d <= reach]
+    if _ALWAYS_BETTER.search(span):
+        return "better"
+    if not good and not bad:
+        return "better" if _ALWAYS_BETTER.search(clause) else "unclear"
+    more_is_better = min(good, default=1e9) <= min(bad, default=1e9)
+    if up and down:  # "costs fell, a rise of …": use the word nearest the number
+        nearest = min((abs((m.start() + m.end()) / 2 - len(span) / 2), d) for m, d in ((up, "up"), (down, "down")))
+        up, down = (up, None) if nearest[1] == "up" else (None, down)
+    if up:
+        return "better" if more_is_better else "worse"
+    if down:
+        return "worse" if more_is_better else "better"
+    return "better" if _ALWAYS_BETTER.search(clause) else "unclear"
+
+
+# --------------------------------------------------------------------------- tonnes avoided or emitted?
+
+_AVOID_CUE = re.compile(
+    r"\b(?:avoid\w*|reduc\w*|sav(?:e[sd]?|ings?)|displac\w*|replac\w*|abat\w*|sequest\w*|remov\w*|captur\w*|cuts?|cutting|"
+    r"mitigat\w*|prevent\w*|lowers|lowered|offset(?:s|ting)?)\b|減排|减排|減少|减少|避免|節省|节省", re.I)
+_EMIT_CUE = re.compile(
+    r"\b(?:emit(?:s|ted|ting)?|footprint|scope\s*[123]|(?:our|total|gross|annual|operational|company)\s+(?:\w+\s+)?emissions?|"
+    r"emissions?\s+(?:of|were|was|are|is|total(?:l?ed)?|inventory|stood|reached|rose|increased)|inventory|baseline)\b"
+    r"|排放量|碳足跡|碳足迹|排放了", re.I)
+_BOUGHT = re.compile(
+    r"\b(?:purchas\w*|bought|buy(?:s|ing)?|retir\w*|acquir\w*)\b[^.;]{0,60}\b(?:offsets?|credits?|certificates?|VERs?|VCUs?)\b"
+    r"|\b(?:offsets?|credits?)\b[^.;]{0,30}\b(?:purchas\w*|bought|retired)\b|購買[^。]{0,12}碳|购买[^。]{0,12}碳", re.I)
+
+
+def is_avoided_tonnage(text: str, start: int, end: int) -> bool:
+    """Are the tonnes at ``text[start:end]`` avoided or removed, not emitted, bought or a remaining level?"""
+    if _BOUGHT.search(text):
+        return False
+    before = text[:start]
+    avoid = emit = None
+    for avoid in _AVOID_CUE.finditer(before):
+        pass
+    for emit in _EMIT_CUE.finditer(before):
+        pass
+    # "reduced emissions to 5,000 t" is what is left, not what was avoided.
+    if avoid and re.search(r"\b(?:to|from)\s+(?:about\s+|around\s+|just\s+|only\s+)?$", before, re.I) and re.match(
+            r"(?:reduc|cut|lower)", avoid.group(), re.I):
+        return False
+    if avoid and (emit is None or avoid.end() >= emit.start() or not re.search(r"[,;，；]", before[avoid.end():])):
+        # "reduced our emissions by 900 t": the avoidance verb governs the noun.
+        return emit is None or avoid.start() < emit.start() or avoid.start() > emit.end()
+    if emit:
+        return False
+    tail = re.split(r"[.;,。；，]", text[end:end + 60])[0]
+    return bool(_AVOID_CUE.search(tail)) and not re.search(r"\b(?:emitted|footprint)\b", tail, re.I)

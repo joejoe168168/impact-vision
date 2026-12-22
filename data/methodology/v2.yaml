@@ -25,6 +25,15 @@ as_of: "2026-12-22"
 #   (`stated_targets`); only quantified targets become draft covenants;
 #   `duration_years.aquaculture`; Chinese 养殖户 / 渔民 / 户 / 吨二氧化碳当量; the
 #   opt-in, separate `animal_outcomes` track (off by default: no score moves).
+#   Better or worse: a change now has a direction. Mortality that rises or yields
+#   that fall are never a benefit; with harm reported and no improvement, no
+#   people estimate is given, and the gate cannot say "ready". A change whose
+#   direction the text does not settle keeps the estimate provisional.
+#   Tonnes count only when avoided or removed (not emitted, bought as offsets or
+#   what is left after a cut); a lifetime total is not multiplied by years.
+#   Staff, market size, denials and "Year 5" projections are not reach; the
+#   latest year of a stated series is. The ask is the round being raised, not a
+#   valuation or a closed round.
 # 2.3.0 (2026-12-12): match depth to headline reach before simulation. Intent
 # is not reach; unlinked depth is a provisional assumption and cannot clear
 # the IC gate. Keep the document-level evidence rubric. Assurance is not a
@@ -136,6 +145,7 @@ conditions:
   kinds:
     quantify: {type: condition_precedent, timing: "before closing"}
     reconcile: {type: condition_precedent, timing: "before closing"}
+    adverse_change: {type: condition_precedent, timing: "before closing"}
     plausibility: {type: condition_precedent, timing: "before closing"}
     verify_reach: {type: condition_precedent, timing: "before closing"}
     negative_control: {type: condition_precedent, timing: "before first disbursement"}

@@ -323,10 +323,18 @@ def _pathway(data: dict[str, Any], t) -> list[dict[str, Any]]:  # type: ignore[n
     )
     first = next((x for x in sentences if business.search(x) and "fictional" not in x.lower()),
                  sentences[0] if sentences else "")
-    claims = data.get("impact_claims") or []
+    from impact_vision.impact.expected_impact import states_improvement
+    from impact_vision.impact.quantity_roles import is_company_metric
 
-    def items(categories: tuple[str, ...]) -> list[dict[str, Any]]:
-        chosen = [c for c in claims if c.get("category") in categories]
+    # People served is an output; a change in their lives (or tonnes avoided) is an
+    # outcome. Revenue and payroll describe the business and belong to neither.
+    results = [c for c in data.get("impact_claims") or [] if c.get("category") in {"outcome", "output", "activity"}
+               and not is_company_metric(str(c.get("text", "")))]
+    outcomes = [c for c in results if states_improvement(str(c.get("text", "")))]
+    targets = [c for c in data.get("impact_claims") or [] if c.get("category") == "intent"]
+
+    def items(chosen: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        chosen = list(chosen)
         chosen.sort(key=lambda c: -int(c.get("evidence_strength") or 1))
         return [
             {"text": _clip(str(c.get("text", "")), 120), "level": int(c.get("evidence_strength") or 1)}
@@ -335,9 +343,9 @@ def _pathway(data: dict[str, Any], t) -> list[dict[str, Any]]:  # type: ignore[n
 
     return [
         {"title": t("stage_activities"), "items": [{"text": _clip(first, 160), "level": 0}] if first else []},
-        {"title": t("stage_outputs"), "items": items(("output", "activity"))},
-        {"title": t("stage_outcomes"), "items": items(("outcome",))},
-        {"title": t("stage_targets"), "items": items(("intent",))},
+        {"title": t("stage_outputs"), "items": items([c for c in results if c not in outcomes])},
+        {"title": t("stage_outcomes"), "items": items(outcomes)},
+        {"title": t("stage_targets"), "items": items(targets)},
     ]
 
 

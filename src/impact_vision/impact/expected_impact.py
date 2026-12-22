@@ -31,7 +31,17 @@ from typing import Any, Iterable
 import yaml
 
 from impact_vision.impact._paths import data_path
-from impact_vision.impact.quantity_roles import is_forward_looking, is_own_workforce, split_result_from_plan
+from impact_vision.impact.quantity_roles import (
+    change_direction,
+    is_avoided_tonnage,
+    is_denied,
+    is_forward_looking,
+    is_need_or_market,
+    is_own_workforce,
+    later_count,
+    split_result_from_plan,
+    year_of,
+)
 
 V2_FILE = ("methodology", "v2.yaml")
 
@@ -85,7 +95,7 @@ _PEOPLE_RE = re.compile(
     _NUM + r"\s+(?:[a-z][\w-]*\s+){0,3}?(" + "|".join(re.escape(p) for p in _PEOPLE) + r")\b", re.I)
 # Chinese: "3,200 名長者" / "3200名长者" / "一萬二千名長者"
 _ZH_DIGITS = "〇零一二兩两三四五六七八九十百千萬万億亿"
-_PEOPLE_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*[名位個个戶户]\s*(長者|长者|學生|学生|病人|農民|农民|居民|用戶|用户|婦女|妇女|兒童|儿童|養殖戶|养殖户|漁民|渔民|農戶|农户|漁戶|渔户)")
+_PEOPLE_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*[名位個个戶户]\s*(長者|长者|學生|学生|病人|患者|農民|农民|居民|用戶|用户|婦女|妇女|兒童|儿童|養殖戶|养殖户|漁民|渔民|農戶|农户|漁戶|渔户)")
 # "2,700 户" / "1300多戶": a household count with no noun after the measure word.
 _HOUSEHOLDS_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*([戶户])(?![口籍外])(?!\s*(?:養殖戶|养殖户|農戶|农户|漁戶|渔户))")
 _CHANGE_WORDS = (r"higher|lower|more|less|fewer|increase[sd]?|reduction|reduced|reducing|decrease[sd]?|cut|"
@@ -104,8 +114,6 @@ _CO2_UNIT_RE = re.compile(_NUM + r"\s*(?:tco2e?|tco₂e?)\b", re.I)
 # "1.2 万吨二氧化碳当量" / "3,000 噸 CO2e"
 _CO2_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(萬|万|億|亿)?\s*(?:公噸|公吨|噸|吨)\s*(?:的)?\s*"
                      r"(?:二氧化碳當量|二氧化碳当量|二氧化碳|CO2e?|CO₂e?)", re.I)
-_AVOID_WORDS = re.compile(r"avoid|reduc|sav|cut|replac|displac|abat|lower|offset|减排|減排|减少|減少|避免|替代|节省|節省",
-                          re.I)
 # A purpose clause is a goal, not a result: "USD 10m to reach 1 million students".
 _GOAL_BEFORE = re.compile(
     r"\b(?:to|will|would|could|can|aims?\s+to|plans?\s+to|in\s+order\s+to)\s+"
@@ -115,13 +123,14 @@ _GOAL_BEFORE = re.compile(
 # A running total is not an annual rate: "avoided 20,000 tCO2e since launch".
 _CUMULATIVE = re.compile(
     r"\b(?:since\s+(?:launch|inception|20\d\d|we\s+started|founding)|cumulative(?:ly)?|to[\s-]date|so\s+far|"
-    r"lifetime|in\s+total\s+since|over\s+(?:the\s+)?(?:past|last)\s+(?:\d+|two|three|four|five|six|ten)\s+years)\b"
+    r"life-?time|life-?span|(?:its|their|the|project|asset|useful)\s+(?:\d+[- ]year\s+)?life|\d+[- ]year\s+life|"
+    r"over\s+(?:a\s+|the\s+|its\s+)?\d+\s+years|in\s+total\s+since|over\s+(?:the\s+)?(?:past|last)\s+(?:\d+|two|three|four|five|six|ten)\s+years)\b"
     r"|累計|累计|至今|自成立以來|自成立以来", re.I)
 # Prefixed dollar signs first (R$, S$, A$ are not US dollars); a bare "$" must not follow a letter.
 _CURRENCY = (
     r"(usd|us\$|hkd|hk\$|r\$|brl|s\$|sgd|a\$|aud|c\$|cad|nz\$|nzd|(?<![a-z])\$|eur|€|gbp|£|myr|rm|kes|inr|₹|cop|"
     r"php|idr|cny|rmb|jpy|mxn|zar|ngn|ghs|thb|vnd|bdt|pkr|chf)\s*")
-_ASK_RE = re.compile(_CURRENCY + r"(\d+(?:\.\d+)?)\s*(m|mn|million|k|bn|billion)?\b", re.I)
+_ASK_RE = re.compile(_CURRENCY + r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(m|mn|million|k|bn|billion)?\b", re.I)
 _MONEY_BEFORE = re.compile(r"(?<![a-z])" + _CURRENCY + r"$|[¥₦₱₫]\s*$", re.I)
 _CURRENCY_ALIASES = {"US$": "USD", "HK$": "HKD", "R$": "BRL", "S$": "SGD", "A$": "AUD", "C$": "CAD", "NZ$": "NZD",
                      "$": "USD", "€": "EUR", "£": "GBP", "RM": "MYR", "₹": "INR", "RMB": "CNY"}
@@ -251,6 +260,8 @@ class Figure:
     raw_value: float | None = None   # the figure as stated, when the calculation capped it
     effect_size: float | None = None  # standard deviations as stated ("0.21 SD"); value is the converted depth
     doubt: bool = False        # failed a plausibility check: its range is widened
+    unclear: bool = False      # a change whose direction (better or worse) the sentence does not settle
+    year: int | None = None    # the period the sentence ties the figure to
     context: bool = False      # under a "comparable / benchmark evidence" heading: someone else's figure
 
 
@@ -266,6 +277,7 @@ class OutcomeInputs:
     other_reach: list[Figure] = field(default_factory=list)  # largest figure for each other noun
     depth_basis: str = "assumed_missing"
     unlinked_outliers: list[Figure] = field(default_factory=list)
+    adverse: list[Figure] = field(default_factory=list)  # stakeholder outcomes that got worse
     excluded_reach: list[Figure] = field(default_factory=list)
     # 2.4.0: figures and targets that are not the company's own, kept visible with the reason.
     context_reach: list[Figure] = field(default_factory=list)
@@ -485,6 +497,18 @@ def _not_own_target(text: str, *, comparable: bool, company_name: str = "") -> s
     return ""
 
 
+def states_improvement(text: str) -> bool:
+    """Does the sentence report a change for the better, or tonnes avoided?"""
+    for pattern in _DEPTH_RE:
+        m = pattern.search(text)
+        if m:
+            return change_direction(text, m.start(), m.end()) == "better"
+    if _EFFECT_SIZE_RE.search(text):
+        return True
+    return any(is_avoided_tonnage(text, m.start(), m.end())
+               for pattern in (_CO2_RE, _CO2_UNIT_RE, _CO2_ZH) for m in pattern.finditer(text))
+
+
 def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str = "",
                   full_text: str = "", company_name: str = "") -> OutcomeInputs:
     """Pick the company's headline reach, depth of change and tCO2e from its claims.
@@ -513,7 +537,7 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
             files[part] = source
             rows.append((part, level, verified, category if len(parts) == 1 else ""))
     # Sentences the regex extractor missed (bullets, Chinese) still count.
-    for sentence in re.split(r"(?<=[.!?。])\s+|\n+", scoring_text or ""):
+    for sentence in re.split(r"(?<=[.!?])\s+|(?<=[。！？])\s*|\n+", scoring_text or ""):
         sentence = sentence.strip(" -•*\t")
         key = sentence.lower()
         if len(sentence) < 12 or key in seen or any(key[:40] in r[0].lower() for r in rows):
@@ -573,19 +597,36 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
             if _NOT_SERVED.search(text[match.end():match.end() + 24]) or _NOT_SERVED.search(
                     text[max(0, match.start() - 24):match.start()]):
                 continue  # accounts and traffic are not people served
+            if is_denied(text, match.start()) or is_need_or_market(text, match.start(), match.end()):
+                continue  # "have not yet treated any of the 50,000", "40 million people lack power"
+            year = year_of(text, match.start(), match.end())
+            later = later_count(text, match.end())
+            if later:  # "8,000 farmers in 2023 and 5,000 in 2024": the latest year is the current reach
+                value, year = _number(later[0], later[1]), later[2]
             if comparable:
                 # Someone else's result (a comparable programme): context, not this company's reach.
                 out.context_reach.append(Figure(value, text, level, verified, noun, context=True))
                 if exclude_context_reach:
                     continue
-            if noun not in by_noun or value > by_noun[noun].value:
-                by_noun[noun] = Figure(value, text, level, verified, noun, context=comparable)
+            held = by_noun.get(noun)
+            same_series = held is not None and held.text == text and year and held.year and year != held.year
+            if held is None or (year > held.year if same_series and year and held.year else value > held.value):
+                by_noun[noun] = Figure(value, text, level, verified, noun, context=comparable, year=year)
         depth_val = None
+        direction = "unclear"
         for pattern in _DEPTH_RE:
             m = pattern.search(text)
             if m:
                 depth_val = float(m.group(1)) / 100.0
+                direction = change_direction(text, m.start(), m.end())
                 break
+        if depth_val is not None and direction == "worse":
+            # A harm is never a benefit. Keep it when it is about the people served
+            # or comes from an evaluation; a company cost going up is not one.
+            if not comparable and not _OTHER_METRIC.search(text) and (
+                    _COHORT.search(text) or _REFER_BACK.search(text) or level >= 3):
+                out.adverse.append(Figure(depth_val, text, level, verified))
+            depth_val = None
         effect = None
         if depth_val is None:
             m = _EFFECT_SIZE_RE.search(text)
@@ -597,12 +638,13 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
         if depth_val is not None and 0 < depth_val <= 5:
             stated, depth_val = depth_val, min(depth_val, 1.0)
             depths.append(Figure(depth_val, text, level, verified, raw_value=stated, effect_size=effect,
-                                 context=comparable))
+                                 context=comparable, unclear=direction == "unclear" and effect is None))
         for pattern in (_CO2_RE, _CO2_UNIT_RE, _CO2_ZH):
             for m in pattern.finditer(text):
                 if _label_number(text, m.start(), m.group(1), m.end()):
                     continue
-                if not _AVOID_WORDS.search(text) or re.search(r"\bper\s+(?:kg|unit|item)", text, re.I):
+                if not is_avoided_tonnage(text, m.start(), m.end()) or re.search(
+                        r"\bper\s+(?:kg|unit|item)", text, re.I):
                     continue
                 value = _number(m.group(1), m.group(2))
                 if comparable and exclude_context_reach:
@@ -636,25 +678,50 @@ def _fx_to_usd(currency: str) -> float | None:
     return float(snapshot) if snapshot else None
 
 
+_ASK_ZH = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(萬|万|億|亿)\s*(港元|港幣|港币|美元|美金|人民幣|人民币|元)")
+_ZH_CURRENCY = {"港元": "HKD", "港幣": "HKD", "港币": "HKD", "美元": "USD", "美金": "USD", "人民幣": "CNY", "人民币": "CNY",
+                "元": "CNY"}
+_ASKING = re.compile(r"\b(?:rais(?:e|ing)|seek(?:s|ing)?|ask(?:ing)?(?:\s+(?:is|for|of))?|looking\s+for|requesting|need(?:s|ing)?)\b"
+                     r"|融資|融资|募集|集資|集资", re.I)
+_NOT_ASK_BEFORE = re.compile(
+    r"\b(?:valuations?|valued|pre-money|post-money|cap|revenues?|arr|sales|turnover|market|raised|closed|secured|completed|"
+    r"received|invested|previous(?:ly)?|prior|earlier|to\s+date)\b[^.;,]{0,40}$|估值|已完成|已融", re.I)
+_NOT_ASK_AFTER = re.compile(r"^\s*(?:pre-money|post-money|valuation|cap\b|in\s+revenue|revenue|arr\b|market|was\s+raised|raised)", re.I)
+
+
 def _ask(text: str) -> tuple[float | None, str]:
-    """The funding ask in USD ("HKD 25m Series A") using the illustrative FX table."""
+    """The funding ask in USD ("HKD 25m Series A") using the illustrative FX table.
+
+    The amount next to "raising" wins over other amounts on the line; a
+    valuation, revenue or a round already closed is never the ask.
+    """
+    fallback: tuple[float, str] | None = None
     for line in re.split(r"\n+", text or ""):
-        if not re.search(r"\b(raise|raising|ask|series|seed|round|funding|investment|融資|融资)\b|融資|融资", line, re.I):
+        if not re.search(r"\b(raise|raising|ask|series|seed|round|funding|investment|seeking)\b|融資|融资|募集", line, re.I):
             continue
-        m = _ASK_RE.search(line)
-        if not m:
-            continue
-        currency = _CURRENCY_ALIASES.get(m.group(1).upper(), m.group(1).upper())
-        rate = _fx_to_usd(currency)
-        if rate is None:
-            continue
-        amount = float(m.group(2))
-        scale = (m.group(3) or "").lower()
-        amount *= {"k": 1e3, "m": 1e6, "mn": 1e6, "million": 1e6, "bn": 1e9, "billion": 1e9}.get(scale, 1)
-        if amount < 10_000:
-            continue
-        return amount * float(rate), m.group(0)
-    return None, ""
+        found: list[tuple[int, int, str, float, str]] = []
+        for m in _ASK_RE.finditer(line):
+            scale = {"k": 1e3, "m": 1e6, "mn": 1e6, "million": 1e6, "bn": 1e9, "billion": 1e9}.get((m.group(3) or "").lower(), 1)
+            found.append((m.start(), m.end(), _CURRENCY_ALIASES.get(m.group(1).upper(), m.group(1).upper()),
+                          float(m.group(2).replace(",", "")) * scale, m.group(0)))
+        for m in _ASK_ZH.finditer(line):
+            found.append((m.start(), m.end(), _ZH_CURRENCY[m.group(3)],
+                          float(m.group(1).replace(",", "")) * (1e4 if m.group(2) in "萬万" else 1e8), m.group(0)))
+        for start, end, currency, amount, label in sorted(found):
+            before = re.split(r"[.;。；](?!\d)", line[:start])[-1]
+            asking = None
+            for asking in _ASKING.finditer(before):
+                pass
+            settled = _NOT_ASK_BEFORE.search(before)
+            if _NOT_ASK_AFTER.search(line[end:]) or (settled and (asking is None or settled.start() > asking.start())):
+                continue
+            rate = _fx_to_usd(currency)
+            if rate is None or amount * rate < 10_000:
+                continue
+            if asking:
+                return amount * float(rate), label
+            fallback = fallback or (amount * float(rate), label)
+    return fallback or (None, "")
 
 
 # --------------------------------------------------------------------------- simulation
@@ -927,7 +994,14 @@ def assess_expected_impact(
             flagged_figure.doubt = True
     seed = f"{company_name}|{scoring_text[:4000]}"
     outcomes: list[dict[str, Any]] = []
-    if inp.reach is not None:
+    for harm in inp.adverse[:3]:
+        flags.append({
+            "kind": "adverse_change", "severity": "note", "figure": "depth", "value": harm.value,
+            "sentence": harm.text,
+            "action": "This outcome got worse. It is not counted as a benefit; ask what caused it and who was affected.",
+        })
+    # With evidence of harm and none of benefit, an assumed improvement would contradict the source.
+    if inp.reach is not None and not (inp.adverse and inp.depth is None):
         factors = _factors(inp, inp.reach, climate=False)
         sim = _simulate(factors, seed + "|people")
         outcomes.append(_outcome_row("people", inp, inp.reach, factors, sim,
@@ -945,7 +1019,13 @@ def assess_expected_impact(
 
         plan = (plan[:3] + plan_items(negative, 1) + plan[3:])[:4]
     plan = ([*(conflicts or [])[:1], *plausibility_plan_items(flags), *plan])[:4]
-    gate = _gate(outcomes, eq, data_completeness_pct, greenwashing, list(v1_checks), plan, claims_review)
+    if inp.adverse:
+        plan = [{"action": "Explain the outcome that got worse, and show what has changed since.",
+                 "why": "The documents report a harmful change for the people served; it comes before any estimate of benefit.",
+                 "kind": "adverse_change"},
+                *(p for p in plan if p.get("kind") != "quantify" or inp.reach is None)][:4]
+    gate = _gate(outcomes, eq, data_completeness_pct, greenwashing, list(v1_checks), plan, claims_review,
+                 adverse=bool(inp.adverse))
     extra: dict[str, Any] = {}
     if animal_track_enabled(animal_track):
         extra["animals"] = animal_block(inp, seed)
@@ -962,6 +1042,7 @@ def assess_expected_impact(
         "reach_from_context": bool(inp.reach is not None and inp.reach.context),
         "ask": {"usd": inp.ask_usd, "text": inp.ask_text} if inp.ask_usd else None,
         "evidence_plan": plan,
+        "adverse_changes": [{"text": f.text.strip(), "level": f.level, "verified": f.verified} for f in inp.adverse[:3]],
         "plausibility": flags,
         "gate": gate,
     }
@@ -1019,7 +1100,7 @@ def _outcome_row(kind: str, inp: OutcomeInputs, primary: Figure, factors: list[F
     if kind == "people":
         row["depth_basis"] = inp.depth_basis
         row["depth_source"] = inp.depth.text if inp.depth else None
-        row["provisional"] = inp.depth is None or inp.depth_basis == "household_proxy"
+        row["provisional"] = (inp.depth is None or inp.depth_basis == "household_proxy" or inp.depth.unclear)
     if per_usd:
         scale = per_usd / 1_000_000
         row["per_usd_1m"] = {k: sim[k] / scale for k in ("p10", "p50", "p90")}
@@ -1116,7 +1197,7 @@ def _completeness_floor(ready: dict[str, Any]) -> float:
 
 def _gate(outcomes: list[dict[str, Any]], eq: dict[str, Any], completeness: float | None,
           greenwashing: Any, v1_checks: list[dict[str, Any]], plan: list[dict[str, str]],
-          claims_review: dict[str, Any] | None = None) -> dict[str, Any]:
+          claims_review: dict[str, Any] | None = None, *, adverse: bool = False) -> dict[str, Any]:
     from impact_vision.impact.deal_gate import FATALITIES_CHECK
 
     cfg = params()["gate"]
@@ -1150,6 +1231,8 @@ def _gate(outcomes: list[dict[str, Any]], eq: dict[str, Any], completeness: floa
         plan[:] = [{"kind": "worker_fatalities", "why": reasons[0],
                    "action": "Provide a reconciled OI6525 worker fatality count in cases for a completed year."},
                   *plan[:3]]
+    if adverse:
+        reasons.append("a reported outcome for the people served got worse")
     ready = cfg["ready"]
     quantified = bool(outcomes)
     ok_eq = eq["score"] >= ready["min_evidence_quality"]

@@ -18,9 +18,15 @@ from functools import lru_cache
 import yaml
 
 from impact_vision.impact._paths import data_path
-from impact_vision.impact.expected_impact import _GOAL_BEFORE, _PEOPLE, _non_reach
+from impact_vision.impact.expected_impact import _GOAL_BEFORE, _PEOPLE, _non_reach, _number
 from impact_vision.impact.extractors.regex_extractor import _quantity_matches
-from impact_vision.impact.quantity_roles import is_forward_looking, split_result_from_plan
+from impact_vision.impact.quantity_roles import (
+    is_denied,
+    is_forward_looking,
+    is_need_or_market,
+    later_count,
+    split_result_from_plan,
+)
 
 # Clause boundaries inside a sentence (the decimal point in "1.8" is not one).
 _CLAUSE_SPLIT = re.compile(
@@ -119,8 +125,12 @@ def map_claim_metrics(sentence: str, *, forward_looking: bool = False) -> list[M
         unit = _norm_unit(m.group("unit"), sentence[m.end():])
         if unit in _PEOPLE or unit + "s" in _PEOPLE or unit == "family":
             if (_GOAL_BEFORE.search(sentence[:m.start()])
-                    or _non_reach(sentence, m.start(), m.end("value"), m.start("unit"), m.end())):
-                continue  # plans and adverse counts are not clients served
+                    or _non_reach(sentence, m.start(), m.end("value"), m.start("unit"), m.end())
+                    or is_denied(sentence, m.start()) or is_need_or_market(sentence, m.start(), m.end())):
+                continue  # plans, denials, need figures and adverse counts are not clients served
+            later = later_count(sentence, m.end())
+            if later:  # "8,000 farmers in 2023 and 5,000 in 2024" reports 5,000
+                raw_value = _number(later[0], later[1])
         # The unit is part of the evidence ("tCO2e" says CO2 even when the
         # sentence doesn't), so it's always in the context.
         contexts = [f"{_clause(lowered, m.start(), m.end())} {unit}"]
