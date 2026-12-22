@@ -329,7 +329,7 @@ class TestSROI:
             ],
         )
         assert r.sroi_ratio > 0
-        assert "sroi_deadweight_plus20pct" in r.sensitivity
+        assert "sroi_deadweight_plus_20_percentage_points" in r.sensitivity
 
 
 # ---------------------------------------------------------------------------

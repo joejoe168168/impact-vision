@@ -22,12 +22,30 @@ where each outcome's present value is adjusted for:
 * **Attribution** — fraction of the outcome caused by other actors.
 * **Drop-off** — decay over time (applied per year after year 1).
 * **Displacement** — portion of outcomes that displaced existing ones.
+
+The deductions multiply: value kept = (1 - deadweight) * (1 - attribution) *
+(1 - displacement).
 """
 from __future__ import annotations
 
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+
+PrincipleStatus = Literal["yes", "no", "partial", "not assessed"]
+
+SOCIAL_VALUE_PRINCIPLES = (
+    "involve_stakeholders",
+    "understand_what_changes",
+    "value_things_that_matter",
+    "only_include_material",
+    "do_not_overclaim",
+    "be_transparent",
+    "verify_the_result",
+)
+
+SENSITIVITY_STEP_PP = 20.0
 
 
 class SROIOutcome(BaseModel):
@@ -53,8 +71,39 @@ class SROIReport(BaseModel):
     total_present_value_usd: float = 0.0
     sroi_ratio: float = 0.0
     net_present_value_usd: float = 0.0
-    sensitivity: dict[str, float] = Field(default_factory=dict)
-    principle_checklist: dict[str, Literal["yes", "no", "partial"]] = Field(default_factory=dict)
+    sensitivity: dict[str, float] = Field(
+        default_factory=dict,
+        description="SROI ratio with one deduction raised by +20 percentage points (e.g. 30% to 50%), others unchanged",
+    )
+    principle_checklist: dict[str, PrincipleStatus] = Field(default_factory=dict)
+
+
+def _retained_share(deadweight_pct: float, attribution_pct: float, displacement_pct: float) -> float:
+    """Share of the gross outcome left after the three deductions.
+
+    Each deduction applies to what the previous one left, so the retention
+    factors multiply: 50/30/30% leaves 0.5 * 0.7 * 0.7 = 0.245, not
+    1 - 1.10 = 0.
+    """
+    return (1 - deadweight_pct / 100) * (1 - attribution_pct / 100) * (1 - displacement_pct / 100)
+
+
+def _present_value(o: SROIOutcome, discount_rate: float) -> float:
+    gross = o.unit_value_usd * o.quantity_per_year
+    retained = _retained_share(o.deadweight_pct, o.attribution_pct, o.displacement_pct)
+    keep = 1 - o.drop_off_pct_per_year / 100
+    return sum(
+        gross * retained * keep ** (t - 1) / (1 + discount_rate) ** t
+        for t in range(1, o.duration_years + 1)
+    )
+
+
+_LEVER_FIELDS = {
+    "deadweight": "deadweight_pct",
+    "attribution": "attribution_pct",
+    "displacement": "displacement_pct",
+    "drop_off": "drop_off_pct_per_year",
+}
 
 
 def compute_sroi(
@@ -63,68 +112,38 @@ def compute_sroi(
     total_investment_usd: float,
     outcomes: list[SROIOutcome],
     discount_rate: float = 0.035,
-    principle_checklist: dict[str, Literal["yes", "no", "partial"]] | None = None,
+    principle_checklist: dict[str, PrincipleStatus] | None = None,
 ) -> SROIReport:
-    pv_total = 0.0
-    for o in outcomes:
-        gross = o.unit_value_usd * o.quantity_per_year
-        retained = (
-            1.0
-            - o.deadweight_pct / 100.0
-            - o.attribution_pct / 100.0
-            - o.displacement_pct / 100.0
-        )
-        retained = max(0.0, retained)
-        for t in range(1, o.duration_years + 1):
-            decay = (1.0 - o.drop_off_pct_per_year / 100.0) ** (t - 1)
-            present_value = gross * retained * decay / ((1 + discount_rate) ** t)
-            pv_total += present_value
+    """SROI ratio, net present value and one-lever-at-a-time sensitivity.
 
-    sroi_ratio = pv_total / total_investment_usd if total_investment_usd > 0 else 0.0
-    npv = pv_total - total_investment_usd
+    A principle the caller does not answer is reported as "not assessed".
+    """
+    def ratio(rows: list[SROIOutcome]) -> float:
+        total = sum(_present_value(o, discount_rate) for o in rows)
+        return total / total_investment_usd if total_investment_usd > 0 else 0.0
 
-    # Deterministic ±20% sensitivity on each lever.
+    pv_total = sum(_present_value(o, discount_rate) for o in outcomes)
+
+    # Each lever raised by 20 percentage points (30% -> 50%), capped at 100%.
     sens: dict[str, float] = {}
-    for lever in ("deadweight", "attribution", "displacement", "drop_off"):
-        alt_pv = 0.0
-        for o in outcomes:
-            bumped = {
-                "deadweight":   min(100.0, o.deadweight_pct + 20.0),
-                "attribution":  min(100.0, o.attribution_pct + 20.0),
-                "displacement": min(100.0, o.displacement_pct + 20.0),
-                "drop_off":     min(100.0, o.drop_off_pct_per_year + 20.0),
-            }
-            dead = bumped["deadweight"] if lever == "deadweight" else o.deadweight_pct
-            attr = bumped["attribution"] if lever == "attribution" else o.attribution_pct
-            disp = bumped["displacement"] if lever == "displacement" else o.displacement_pct
-            drop = bumped["drop_off"] if lever == "drop_off" else o.drop_off_pct_per_year
-            retained = max(0.0, 1 - dead/100 - attr/100 - disp/100)
-            gross = o.unit_value_usd * o.quantity_per_year
-            for t in range(1, o.duration_years + 1):
-                decay = (1 - drop / 100) ** (t - 1)
-                alt_pv += gross * retained * decay / ((1 + discount_rate) ** t)
-        sens[f"sroi_{lever}_plus20pct"] = round(
-            alt_pv / total_investment_usd if total_investment_usd > 0 else 0.0, 4
-        )
+    for lever, field in _LEVER_FIELDS.items():
+        bumped = [
+            o.model_copy(update={field: min(100.0, getattr(o, field) + SENSITIVITY_STEP_PP)}) for o in outcomes
+        ]
+        sens[f"sroi_{lever}_plus_20_percentage_points"] = round(ratio(bumped), 4)
 
+    checklist: dict[str, PrincipleStatus] = {name: "not assessed" for name in SOCIAL_VALUE_PRINCIPLES}
+    checklist.update(principle_checklist or {})
     return SROIReport(
         project_name=project_name,
         total_investment_usd=total_investment_usd,
         discount_rate=discount_rate,
         outcomes=outcomes,
         total_present_value_usd=round(pv_total, 2),
-        sroi_ratio=round(sroi_ratio, 4),
-        net_present_value_usd=round(npv, 2),
+        sroi_ratio=round(ratio(outcomes), 4),
+        net_present_value_usd=round(pv_total - total_investment_usd, 2),
         sensitivity=sens,
-        principle_checklist=principle_checklist or {
-            "involve_stakeholders": "partial",
-            "understand_what_changes": "yes",
-            "value_things_that_matter": "yes",
-            "only_include_material": "yes",
-            "do_not_overclaim": "yes",
-            "be_transparent": "yes",
-            "verify_the_result": "partial",
-        },
+        principle_checklist=checklist,
     )
 
 
