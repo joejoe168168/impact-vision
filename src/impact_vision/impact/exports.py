@@ -254,17 +254,42 @@ CSV_ENCODING = "utf-8-sig"
 _INVALID_CELL_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
+_NEGATIVE_NUMBER = re.compile(r"-\d[\d,]*(?:\.\d+)?%?")
+
+
+def _formula_like(text: str) -> bool:
+    """True when a spreadsheet could read *text* as an expression. A plain negative number is not one."""
+    if _NEGATIVE_NUMBER.fullmatch(text):
+        return False
+    if text[:1] in ("\t", "\r"):
+        return True
+    # Check compatibility forms too, without changing the source spelling.
+    for ch in unicodedata.normalize("NFKC", text):
+        if ch.isspace() or unicodedata.category(ch) in {"Cc", "Cf"}:
+            continue
+        return ch in "=+-@"
+    return False
+
+
 def _csv_cell(value: Any) -> Any:
     """Quote expression-like text at the CSV boundary only. Do not stringify numbers."""
     if not isinstance(value, str):
         return value
     text = _INVALID_CELL_TEXT.sub(" ", value)
-    # Check compatibility forms too, without changing the source spelling.
-    for ch in unicodedata.normalize("NFKC", text):
-        if ch.isspace() or unicodedata.category(ch) in {"Cc", "Cf"}:
-            continue
-        return "'" + text if ch in "=+-@" else text
-    return text
+    return "'" + text if _formula_like(text) else text
+
+
+def _keep_as_text(cell: Any) -> None:
+    """Store a string cell as text, and keep it text when someone edits it.
+
+    openpyxl types a leading ``=`` as a formula. ``quotePrefix`` is the
+    workbook form of a typed apostrophe: without it, Excel evaluates the text
+    as soon as the cell is re-entered.
+    """
+    if isinstance(cell.value, str):
+        cell.data_type = "s"
+        if _formula_like(cell.value):
+            cell.quotePrefix = True
 
 
 def to_csv(data: dict) -> str:
@@ -366,7 +391,7 @@ def _table(ws, headers: list[str], rows: list[list[Any]], *, widths: dict[int, f
             cell.alignment = number_align if numeric else text_align
             if isinstance(value, str):
                 # Document text is data, even if it resembles a spreadsheet formula or error.
-                cell.data_type = "s"
+                _keep_as_text(cell)
                 if formats and col - 1 in formats:
                     cell.alignment = after_number
                 row_lines = max(row_lines, lines(value, sizes[col] - 2 * cell.alignment.indent))
