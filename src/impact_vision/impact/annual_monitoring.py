@@ -20,6 +20,7 @@ expected at IC:
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 import secrets
@@ -109,6 +110,17 @@ def _questions(company: str, period: str, expected: list[dict[str, Any]]) -> lis
     return qs
 
 
+def _filing_history(request: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Earlier answers for this company and year. Reopening a request must not erase them."""
+    if not request:
+        return []
+    history = list(request.get("history") or [])
+    if request.get("status") == "submitted":
+        history.append({k: request.get(k) for k in ("answers", "submitted_at", "submitted_by", "assessment_id",
+                                                    "checks", "statement", "expected", "questions")})
+    return history
+
+
 def create_request(company: str, period: str, *, due: str = "", contact_email: str = "",
                    created_by: str = "") -> dict[str, Any]:
     """Create the yearly request; the result's ``token`` is shown once."""
@@ -127,12 +139,13 @@ def create_request(company: str, period: str, *, due: str = "", contact_email: s
     expected = _latest_expected(company)
     token = secrets.token_urlsafe(32)
     key = f"{company}|{period}"
+    history = _filing_history(_store().get("default", KIND, key))
     request = {
         "key": key, "company": company, "period": period, "due": due, "contact_email": contact_email.strip(),
         "created_at": _now(), "created_by": created_by, "status": "open", "token_hash": _hash(token),
         "expected": [{k: e.get(k) for k in ("outcome", "unit", "stakeholder", "reach", "p10", "p50", "p90",
                                             "evidence_quality")} for e in expected],
-        "questions": _questions(company, period, expected), "reminders": [],
+        "questions": _questions(company, period, expected), "reminders": [], "history": history,
     }
     _store().put("default", KIND, key, request)
     raw_state_store().put(INDEX_TENANT, INDEX_KIND, _hash(token), {"tenant": current_tenant(), "key": key})
@@ -161,6 +174,7 @@ def annual_submissions(company: str) -> list[dict[str, Any]]:
                 "period": r["period"], "answers": f.get("answers") or {}, "submitted_at": f.get("submitted_at") or "",
                 "submitted_by": f.get("submitted_by") or r.get("contact_email") or "",
                 "assessment_id": str(f.get("assessment_id") or ""), "checks": f.get("checks") or [],
+                "asked": [q["id"] for q in f.get("questions") or r.get("questions") or []],
                 "stakeholder": next((e.get("stakeholder") or "" for e in f.get("expected") or r.get("expected") or []
                                      if e.get("outcome") == "people"), "") or "people",
             })
@@ -174,7 +188,7 @@ def adverse_results(company: str) -> list[dict[str, Any]]:
     latest = {s["period"]: s for s in annual_submissions(company)}
     out = []
     for period, s in sorted(latest.items()):
-        measure, depth = str(s["answers"].get("depth_measure") or "").strip(), _num(s["answers"], "depth_pct")
+        measure, depth = str(s["answers"].get("depth_measure") or "").strip(), number_or_none(s["answers"], "depth_pct")
         if _is_adverse_depth(measure, depth):
             out.append({"period": period, "change_pct": depth, "measure": measure,
                         "measure_status": status_of(company, f"measure {period}", measure)})
@@ -203,9 +217,20 @@ def _num(answers: dict[str, Any], key: str) -> float | None:
     if not raw:
         return None
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError as exc:
         raise ValueError(f"{key}: {raw!r} is not a number") from exc
+    if not math.isfinite(value):  # float() accepts "nan" and "inf"
+        raise ValueError(f"{key}: {raw!r} is not a number")
+    return value
+
+
+def number_or_none(answers: dict[str, Any], key: str) -> float | None:
+    """A stored answer as a number; blank or unreadable is None, never zero."""
+    try:
+        return _num(answers, key)
+    except ValueError:
+        return None
 
 
 _BURDEN_WORDS = re.compile(
@@ -312,7 +337,7 @@ def submit_response(token: str, answers: dict[str, Any], *, submitted_by: str = 
             add_event(request["company"], "comment", author=submitted_by or request["contact_email"] or "investee",
                       text=clean["variance"], target=f"variance {request['period']}", assessment_id=assessment_id)
         request.update(status="submitted", submitted_at=_now(), answers=clean, assessment_id=assessment_id,
-                       statement=text)
+                       statement=text, submitted_by=submitted_by or request["contact_email"] or "investee")
         _store().put("default", KIND, request["key"], request)
         explanations = variance_explanations(request["company"])
     return {"company": request["company"], "period": request["period"], "assessment_id": assessment_id,
@@ -460,4 +485,4 @@ def render_portal(request: dict[str, Any], *, values: dict[str, Any] | None = No
 
 
 __all__ = ["render_portal", "EVIDENCE_CHOICES", "create_request", "due_reminders", "list_requests", "resolve_token",
-           "results_statement", "send_reminders", "submit_response", "variance_explanations", "vsme_datapoints"]
+           "annual_submissions", "adverse_results", "number_or_none", "results_statement", "send_reminders", "submit_response", "variance_explanations", "vsme_datapoints"]

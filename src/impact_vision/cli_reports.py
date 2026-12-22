@@ -87,4 +87,66 @@ def company_review_text(
     print(f"{'Withdrawn' if withdraw else 'Cleared for external use'}: {text}")
 
 
+@company_app.command("indicators")
+@_user_errors
+def company_indicators_cmd(
+    company: str = typer.Argument(..., help="Company name as on the record"),
+    out: Path = typer.Option(Path("indicators.html"), "--out", "-o", help="HTML file to write"),
+    edition: str = _EDITION,
+    lang: str = _LANG,
+) -> None:
+    """Write one page with every indicator: baseline, target, each period, gap, source, owner, evidence."""
+    from impact_vision.impact.company_indicators import indicator_view, render_indicator_page
+
+    _write(out, render_indicator_page(indicator_view(company, edition=edition, lang=lang)))
+
+
+@company_app.command("define-indicator")
+@_user_errors
+def company_define_indicator(
+    company: str = typer.Argument(..., help="Company name as on the record"),
+    metric: str = typer.Argument(..., help="Short ID, e.g. PI4060 or water_saved"),
+    label: str = typer.Option("", help="Name shown on the page"),
+    unit: str = typer.Option("", help="Unit, e.g. m3, USD, %; use 'count' for people or things"),
+    population: str = typer.Option("", help="Who or what is counted, e.g. smallholders"),
+    baseline: float | None = typer.Option(None, help="Value before the investment"),
+    baseline_period: str = typer.Option("", help="e.g. 2023"),
+    target: float | None = typer.Option(None, help="Value to reach"),
+    target_period: str = typer.Option("", help="e.g. 2027"),
+    owner: str = typer.Option("", help="Who is responsible for the figure"),
+    reason: str = typer.Option("", help="Needed when a baseline or target changes"),
+    author: str = typer.Option("", help="Who is changing it"),
+) -> None:
+    """Set an indicator's unit, population, baseline, target and owner. Omitted fields stay as they are."""
+    from impact_vision.impact.company_indicators import define_indicator
+
+    define_indicator(company, metric, label=label, unit=unit, population=population, baseline=baseline,
+                     baseline_period=baseline_period, target=target, target_period=target_period, owner=owner,
+                     reason=reason, author=author)
+    print(f"Saved {metric} for {company}.")
+
+
+@company_app.command("file-figure")
+@_user_errors
+def company_file_figure(
+    company: str = typer.Argument(..., help="Company name as on the record"),
+    metric: str = typer.Argument(..., help="Indicator ID"),
+    value: float = typer.Argument(..., help="Reported value (put -- before a negative number)"),
+    period: str = typer.Option(..., help="2026, FY2026, 2026-Q1, 2026-H1 or an ISO date"),
+    unit: str = typer.Option("", help="Default: the indicator's unit"),
+    population: str = typer.Option("", help="Default: the indicator's population"),
+    source: str = typer.Option("", help="Where the figure comes from"),
+    owner: str = typer.Option("", help="Who is responsible for it"),
+    evidence: str = typer.Option("", help="estimate, records, before_after, comparison or third_party"),
+    reason: str = typer.Option("", help="Needed when the figure replaces an earlier one"),
+    author: str = typer.Option("", help="Who is filing it"),
+) -> None:
+    """File one reported figure. An earlier figure for the period is kept in the correction log."""
+    from impact_vision.impact.company_indicators import file_figure
+
+    done = file_figure(company, metric, value, period, unit=unit, population=population, source=source, owner=owner,
+                       evidence=evidence, reason=reason, author=author)
+    print(f"Filed {metric} {done['period']}: {done['value']:,g} {done['unit']}")
+
+
 __all__ = ["company_app", "portfolio_app"]

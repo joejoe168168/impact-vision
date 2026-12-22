@@ -170,6 +170,7 @@ _STATUS_KEYS = {
     "missing P50": "rpt_st_no_p50", "non-positive baseline; no percentage": "rpt_st_no_pct",
     "expected range unavailable": "rpt_st_no_range", "below the expected range": "rpt_st_below",
     "above the expected range": "rpt_st_above", "within the expected range": "rpt_st_within",
+    "measure changed": "rpt_st_measure_changed",
 }
 _CHANGED_KEYS = {"unit": "rpt_st_unit_changed", "stakeholder": "rpt_st_who_changed",
                  "period basis": "rpt_st_period_changed"}
@@ -476,6 +477,26 @@ def _material_negatives(company_name: str) -> dict[str, Any]:
     }
 
 
+def _with_history(comparisons: list[dict[str, Any]], timeline: dict[str, Any]) -> list[dict[str, Any]]:
+    """Attach what the latest actual replaced, and the comparable result of the period before it."""
+    from impact_vision.impact.company_indicators import corrections
+
+    log = [c for c in corrections(timeline["company"], timeline=timeline) if c["what"] == "figure"]
+    out = []
+    for cmp in comparisons:
+        act, row = cmp["actual"], {**cmp, "restated": [], "prior": None}
+        if act:
+            row["restated"] = [{k: c[k] for k in ("old", "old_unit", "reason", "author", "at")} for c in log
+                               if c["metric"] == f"model_{cmp['outcome']}"
+                               and _period_key(c["period"]) == _period_key(act.get("period"))]
+            earlier = [r for r in timeline["outcomes"] if r["record_kind"] == "actual" and r["outcome"] == act["outcome"]
+                       and not break_reason(r, act, need_who=act["outcome"] == "people")
+                       and _period_key(r["period"]) < _period_key(act["period"])]
+            row["prior"], _ = _latest(earlier)
+        out.append(row)
+    return out
+
+
 _PUBLIC_LEVEL = ("outcome", "unit", "stakeholder", "p10", "p50", "p90", "period")
 
 
@@ -488,7 +509,9 @@ def _external_company(row: dict[str, Any]) -> dict[str, Any]:
     out["comparisons"] = [
         {**{k: c[k] for k in ("outcome", "unit", "status", "variance_pct", "expected_period_type",
                               "actual_period_type") if k in c},
-         "expected": level(c["expected"]), "actual": level(c["actual"])} for c in row["comparisons"]]
+         "expected": level(c["expected"]), "actual": level(c["actual"]), "prior": level(c["prior"]),
+         "restated": [{k: r[k] for k in ("old", "old_unit", "at")} for r in c["restated"]]}
+        for c in row["comparisons"]]
     decision = row["ic_decision"]
     out["ic_decision"] = {k: decision[k] for k in ("kind", "created_at")} if decision else None
     out["variance"] = [
@@ -549,7 +572,7 @@ def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", l
                         agg["matched"] += 1
         rows.append({"company": c["company"], "stage": c["stage"], "sector": c["sector"],
                      "geography": c["geography"], "evidence_quality": c["evidence_quality"],
-                     "comparisons": t["expected_vs_actual"], "ic_decision": t["ic_decision"],
+                     "comparisons": _with_history(t["expected_vs_actual"], t), "ic_decision": t["ic_decision"],
                      "variance": variance_explanations(c["company"], timeline=t, lang=lang),
                      "negatives": _material_negatives(c["company"])})
     for agg in totals.values():

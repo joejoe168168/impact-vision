@@ -1,0 +1,165 @@
+{% macro num(value, i) %}{{ rounded(value) if i.modelled else exact(value) }}{% endmacro %}
+{% macro unit(u, who='') %}{% if u == 'count' %}{{ loc(who) or t('rpt_unit_count') }}{% else %}{{ loc(u) }}{% endif %}{% endmacro %}
+{% macro name(metric, label) %}{{ label or (t('rpt_m_' ~ metric) if metric in ('reach', 'depth_pct', 'tco2e', 'model_people', 'model_climate') else metric) }}{% endmacro %}
+{% macro diff(d, i) %}{% if d.points %}{{ '%+g' % (d.abs | round(2)) }} {{ t('rpt_points') }}{% else %}{{ '+' if d.abs > 0 else '' }}{{ '0' if d.abs == 0 else ('-' ~ num(-d.abs, i) if d.abs < 0 else num(d.abs, i)) }}{% if d.pct is not none %} ({{ '%+d' % d.pct if d.pct else '0' }}%){% endif %}{% endif %}{% endmacro %}
+<!DOCTYPE html>
+<html lang="{{ lang }}"{% if theme %} data-theme="{{ theme }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ v.company }} — {{ t('rpt_ind_title') }}</title>
+<style>{{ css | safe }}
+.doc { max-width: 1100px; }
+.edition { border-left: 4px solid var(--warning); background: var(--warning-wash); padding: 10px 14px; margin: 0 0 20px; font-size: 0.9rem; }
+.card .kpis { margin: 14px 0; }
+.card .tile { background: var(--surface-2); }
+.tile .value { font-size: 1.45rem; overflow-wrap: anywhere; }
+.tile .value.none { font-size: 1.05rem; color: var(--ink-2); font-weight: 500; }
+table.ind td, table.ind th { vertical-align: top; }
+table.ind .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+table.ind .track { position: relative; height: 12px; min-width: 110px; border-left: 1px solid var(--axis); margin-top: 5px; }
+table.ind .track .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--series-1); border-radius: 0 3px 3px 0; }
+table.ind .track .fill.zero { width: 3px; background: var(--ink); border-radius: 0; }
+table.ind .track .bench { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-2); }
+table.ind .track.missing { border: 1px dashed var(--muted); height: 14px;
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--grid) 5px 7px); }
+tr.break td { background: var(--warning-wash); color: var(--ink); font-size: 0.86rem; border-top: 2px solid var(--warning); }
+tr.missing td { color: var(--ink-2); }
+.restated { display: block; margin-top: 4px; font-size: 0.8rem; font-weight: 400; color: var(--warning-ink); white-space: normal; }
+table.ind .own { min-width: 12em; overflow-wrap: anywhere; }
+.note { display: block; margin-top: 4px; font-size: 0.8rem; color: var(--ink-2); font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+.legend .key.miss { border: 1px dashed var(--muted); border-radius: 0; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--grid) 3px 5px); }
+.legend .key.zero { width: 3px; background: var(--ink); border-radius: 0; }
+@media (max-width: 640px) {
+  table.ind thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.ind, table.ind tbody, table.ind tr, table.ind td, table.ind th { display: block; }
+  table.ind tr { border-bottom: 1px solid var(--grid); padding: 10px 0; }
+  table.ind td, table.ind tbody th { border: 0; padding: 3px 0; }
+  table.ind tr.break td { padding: 8px 10px; }
+  table.ind td[data-l] { display: grid; grid-template-columns: 38% 1fr; gap: 8px; }
+  table.ind td[data-l]::before { content: attr(data-l); color: var(--ink-2); font-size: 0.8rem; font-weight: 400; }
+  table.ind td.na { display: none !important; }
+  table.ind .v { overflow-wrap: anywhere; }
+  table.ind tbody th { font-weight: 650; font-size: 1rem; }
+}
+@media print { table.ind .track .fill, table.ind .track.missing, tr.break td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main class="doc">
+<header class="masthead">
+  <div class="ident">
+    <div class="monogram" aria-hidden="true">{{ monogram }}</div>
+    <div>
+      <p class="eyebrow">{{ t('rpt_ind_title') }}</p>
+      <h1>{{ v.company }}</h1>
+      <p class="meta">{{ [t('rpt_as_of', date=v.as_of), sector(v.sector), v.geography, t('rpt_ind_count', n=v.indicators | length)] | select | join(' · ') }}</p>
+    </div>
+  </div>
+  <span class="pill{{ '' if v.edition == 'external' else ' warning' }}">{{ t('rpt_edition_external' if v.edition == 'external' else 'rpt_edition_internal') }}</span>
+</header>
+{% if v.edition != 'external' %}<p class="edition">{{ t('rpt_internal_note') }}</p>{% endif %}
+
+<section aria-label="{{ t('rpt_ind_how') }}">
+  <p class="muted small" style="margin:0">{{ t('rpt_ind_lede') }}</p>
+  <p class="legend" style="margin:8px 0 20px"><span><span class="key"></span>{{ t('rpt_actual') }}</span><span><span class="key bench"></span>{{ t('rpt_target') }}</span><span><span class="key zero"></span>{{ t('rpt_zero') }}</span><span><span class="key miss"></span>{{ t('rpt_missing') }}</span></p>
+</section>
+
+{% if not v.indicators %}<section class="card"><p class="muted">{{ t('rpt_ind_none') }}</p></section>{% endif %}
+{% for i in v.indicators if i.reported or i.baseline or i.target %}
+<section class="card" id="ind-{{ i.metric }}" aria-labelledby="h-{{ i.metric }}">
+  <h2 id="h-{{ i.metric }}">{{ name(i.metric, i.label) }}</h2>
+  <p class="lede">{{ t('rpt_unit') }}: {{ unit(i.unit, i.population) }}{% if i.population and i.unit != 'count' %} · {{ t('rpt_population') }}: {{ loc(i.population) }}{% endif %}{% if i.owner %} · {{ t('rpt_owner') }}: {{ i.owner }}{% endif %}{% if i.modelled %} · {{ t('rpt_modelled') }}{% endif %}</p>
+  {% set gap = i.latest.gap if i.latest else none %}
+  <div class="kpis">
+    <div class="tile"><p class="label">{{ t('rpt_baseline') }}</p>
+      {% if i.baseline %}<p class="value">{{ num(i.baseline.value, i) }}</p><p class="sub">{{ i.baseline.period }} · {{ unit(i.baseline.unit, i.baseline.population) }}</p>
+      {% else %}<p class="value none">{{ t('rpt_not_set') }}</p>{% endif %}</div>
+    <div class="tile"><p class="label">{{ t('rpt_plan' if i.target and i.target.plan else 'rpt_target') }}</p>
+      {% if i.target %}<p class="value">{{ num(i.target.value, i) }}</p><p class="sub">{{ i.target.period or t('rpt_unknown_period') }} · {{ unit(i.target.unit, i.target.population) }}</p>
+      {% else %}<p class="value none">{{ t('rpt_not_set') }}</p>{% endif %}</div>
+    <div class="tile"><p class="label">{{ t('rpt_latest') }}</p>
+      {% if i.latest %}<p class="value">{{ num(i.latest.value, i) }}</p><p class="sub">{{ i.latest.period or t('rpt_unknown_period') }}{% if i.latest.since_baseline %} · {{ t('rpt_since_baseline', diff=diff(i.latest.since_baseline, i)) }}{% endif %}</p>
+      {% else %}<p class="value none">{{ t('rpt_missing') }}</p>{% endif %}</div>
+    <div class="tile"><p class="label">{{ t('rpt_gap') }}</p>
+      {% if gap and not gap.reason %}<p class="value">{{ diff(gap, i) }}</p><p class="sub">{{ t('rpt_gap_sub', actual=i.latest.period, target=i.target.period or '—') }}</p>
+      {% elif gap %}<p class="value none">{{ t('rpt_not_comparable') }}</p><p class="sub">{{ st(gap.reason) }}</p>
+      {% else %}<p class="value none">—</p>{% endif %}</div>
+  </div>
+  {% if i.runs %}
+  <table class="ind">
+    <caption class="sr-only">{{ name(i.metric, i.label) }}</caption>
+    <thead><tr><th scope="col">{{ t('rpt_period') }}</th><th scope="col">{{ t('rpt_reported_col') }}</th><th scope="col"><span class="sr-only">{{ t('rpt_chart') }}</span></th><th scope="col">{{ t('rpt_vs_last') }}</th><th scope="col">{{ t('rpt_gap') }}</th><th scope="col">{{ t('rpt_evidence') }}</th><th scope="col">{{ t('rpt_source') }}</th>{% if v.edition != 'external' %}<th scope="col">{{ t('rpt_owner') }}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for run in i.runs %}
+      {% if run.reason %}<tr class="break"><td colspan="8"><strong>{{ t('rpt_break') }}</strong> {{ st(run.reason) }}{{ t('rpt_break_note') }}</td></tr>{% endif %}
+      {% for p in run.points %}
+      <tr{% if p.value is none %} class="missing"{% endif %}>
+        <th scope="row">{{ p.period or t('rpt_unknown_period') }}</th>
+        {% if p.value is none %}
+        <td data-l="{{ t('rpt_reported_col') }}"><span>{{ t('rpt_unfiled' if p.unfiled else 'rpt_missing') }}
+          {% for r in p.restated %}<span class="restated">{{ t('rpt_restated_from', old=num(r.old, i), unit=unit(r.old_unit, p.population)) }}{% if v.edition != 'external' %} {{ r.reason or t('rpt_no_reason') }}{% endif %}</span>{% endfor %}</span></td>
+        <td><div class="track missing" role="img" aria-label="{{ t('rpt_missing') }}"></div></td>
+        <td class="na" data-l="{{ t('rpt_vs_last') }}">—</td><td class="na" data-l="{{ t('rpt_gap') }}">—</td><td class="na" data-l="{{ t('rpt_evidence') }}">—</td><td data-l="{{ t('rpt_source') }}">{{ p.source or '—' }}</td>{% if v.edition != 'external' %}<td class="own" data-l="{{ t('rpt_owner') }}">{{ p.owner or '—' }}</td>{% endif %}
+        {% else %}
+        <td class="v" data-l="{{ t('rpt_reported_col') }}"><span>{{ num(p.value, i) }} <small class="muted">{{ unit(p.unit, p.population) }}</small>
+          {% for r in p.restated %}<span class="restated">{{ t('rpt_restated_from', old=num(r.old, i), unit=unit(r.old_unit, p.population)) }}{% if v.edition != 'external' %} {{ r.reason or t('rpt_no_reason') }}{% if r.author %} ({{ r.author }}){% endif %}{% endif %}</span>{% endfor %}
+          {% for c in p.checks or [] if 'restated' not in c.codes %}<span class="note">{{ t('rpt_confirmed') }} {{ c.reason }}</span>{% endfor %}
+          {% if p.measure %}<span class="note">{{ p.measure }}</span>{% endif %}</span></td>
+        <td>{% if run.scale %}<div class="track" aria-hidden="true"><span class="fill{{ ' zero' if p.value == 0 }}"{% if p.value %} style="width:{{ '%.1f' % (p.value / run.scale * 100) }}%"{% endif %}></span>{% if run.target is not none %}<span class="bench" style="left:{{ '%.1f' % (run.target / run.scale * 100) }}%"></span>{% endif %}</div>{% endif %}</td>
+        <td data-l="{{ t('rpt_vs_last') }}"><span>{% if p.change %}{{ diff(p.change, i) }} <small class="muted">{{ t('rpt_since', period=p.change.since) }}</small>{% else %}<span class="muted">{{ t('rpt_first') }}</span>{% endif %}</span></td>
+        <td data-l="{{ t('rpt_gap') }}"><span>{% if not p.gap %}<span class="muted">{{ t('rpt_no_target') }}</span>{% elif p.gap.reason %}<span class="muted">{{ st(p.gap.reason) }}</span>{% else %}{{ diff(p.gap, i) }}{% endif %}</span></td>
+        <td data-l="{{ t('rpt_evidence') }}"><span>{% if p.evidence_score is defined and p.evidence_score is not none %}{{ p.evidence_score }}/100{% else %}{{ t('rpt_ev_' ~ (p.evidence or 'none')) }}{% endif %}{% if p.verified %}<span class="note">{{ t('rpt_ev_verified') }}</span>{% endif %}</span></td>
+        <td data-l="{{ t('rpt_source') }}"><span>{% if v.edition == 'external' %}{{ t('rpt_source_on_file' if p.source_on_file else 'rpt_no_source') }}{% else %}{{ p.source or t('rpt_no_source') }}{% endif %}</span></td>
+        {% if v.edition != 'external' %}<td data-l="{{ t('rpt_owner') }}" class="own">{{ p.owner or t('rpt_no_owner') }}</td>{% endif %}
+        {% endif %}
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">{{ t('rpt_nothing_reported') }}</p>{% endif %}
+</section>
+{% endfor %}
+
+{% set silent = v.indicators | rejectattr('reported') | rejectattr('baseline') | rejectattr('target') | list %}
+{% if silent %}
+<section class="card" id="sec-silent" aria-labelledby="h-silent">
+  <h2 id="h-silent">{{ t('rpt_silent') }}</h2>
+  <p class="lede">{{ t('rpt_silent_lede') }}</p>
+  <table class="ind">
+    <caption class="sr-only">{{ t('rpt_silent') }}</caption>
+    <thead><tr><th scope="col">{{ t('rpt_indicator') }}</th><th scope="col">{{ t('rpt_unit') }}</th><th scope="col">{{ t('rpt_missing') }}</th></tr></thead>
+    <tbody>{% for i in silent %}<tr class="missing"><th scope="row">{{ name(i.metric, i.label) }}</th><td data-l="{{ t('rpt_unit') }}">{{ unit(i.unit, i.population) }}</td>
+      <td data-l="{{ t('rpt_missing') }}">{% for run in i.runs %}{{ run.points | map(attribute='period') | join(', ') }}{% endfor %}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card" id="sec-corrections" aria-labelledby="h-corr">
+  <h2 id="h-corr">{{ t('rpt_corr') }}</h2>
+  <p class="lede">{{ t('rpt_corr_lede') }}</p>
+  {% if v.corrections %}
+  <table class="ind">
+    <caption class="sr-only">{{ t('rpt_corr') }}</caption>
+    <thead><tr><th scope="col">{{ t('rpt_indicator') }}</th><th scope="col">{{ t('rpt_period') }}</th><th scope="col">{{ t('rpt_old') }}</th><th scope="col">{{ t('rpt_new') }}</th><th scope="col">{{ t('rpt_corr_when') }}</th>{% if v.edition != 'external' %}<th scope="col">{{ t('rpt_reason') }}</th><th scope="col">{{ t('rpt_author') }}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for c in v.corrections %}
+    {% set shape = {'modelled': c.metric.startswith('model_')} %}
+    <tr><th scope="row">{{ name(c.metric, c.label) }}{% if c.what != 'figure' %} · {{ t('rpt_' ~ c.what) }}{% endif %}</th><td data-l="{{ t('rpt_period') }}">{{ c.period }}</td>
+      <td class="v" data-l="{{ t('rpt_old') }}">{{ num(c.old, shape) }}{% if c.old_unit != 'count' %} {{ loc(c.old_unit) }}{% endif %}</td><td class="v" data-l="{{ t('rpt_new') }}">{% if c.new is none %}{{ t('rpt_withdrawn') }}{% else %}{{ num(c.new, shape) }}{% if c.new_unit != 'count' %} {{ loc(c.new_unit) }}{% endif %}{% endif %}</td>
+      <td data-l="{{ t('rpt_corr_when') }}">{{ c.at[:10] }}</td>
+      {% if v.edition != 'external' %}<td data-l="{{ t('rpt_reason') }}">{{ c.reason or t('rpt_no_reason') }}</td><td data-l="{{ t('rpt_author') }}" class="own">{{ c.author or '—' }}</td>{% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">{{ t('rpt_corr_none') }}</p>{% endif %}
+</section>
+
+<footer class="footer">
+  <p style="margin:0 0 4px">{{ t('rpt_ind_foot') }}</p>
+  <p style="margin:0">{{ t('rpt_foot_made') }}</p>
+</footer>
+</main>
+</body>
+</html>
