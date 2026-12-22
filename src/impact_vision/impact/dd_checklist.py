@@ -47,6 +47,9 @@ class DDChecklistResult(BaseModel):
     total_questions: int
     addressed: list[DDQuestionMatch] = Field(default_factory=list)
     unanswered: list[DDQuestion] = Field(default_factory=list)
+    mentioned: list[DDQuestionMatch] = Field(
+        default_factory=list,
+        description="Unanswered questions whose subject comes up in passing; not counted as coverage")
     fund_questions: list[DDQuestion] = Field(
         default_factory=list, description="Questions for the investment team, not the company")
     coverage_pct: float = 0.0
@@ -83,8 +86,30 @@ _KEYWORD_SYNONYMS: dict[str, tuple[str, ...]] = {
     "control group": ("matched control", "randomized", "randomised"),
     "grievance": ("complaint",),
     "underserved": ("off-grid", "unbanked", "rural", "low-income"),
+    "increase": ("higher", "rose", "grew by"),
+    "reduction": ("lower", "fell", "dropped", "reduced"),
+    "co-design": ("advisory board",),
+    "co-create": ("advisory board",),
     "greenhouse gas": ("ghg", "co2e", "tco2", "carbon emissions"),
 }
+
+# Words that turn up in almost any company document. One of them alone says nothing about
+# the question ("permanent staff" is not how long outcomes last; "affordable credit" is
+# not the interest rate), so it needs a second term of the question in the same passage.
+_GENERIC_KEYWORDS = frozenset("""
+    access accessible adapt affected affordable alternative annual appropriate assessment background
+    barrier before board capability capacity carbon change collection community context control cost
+    customer client clients data demand depth design diverse duration embedded employee employment
+    energy environmental equity evidence execution expand experience external fit forecast founder
+    framework free gender goal governance government grade grant growth importance improve improvement
+    inclusion increase independent infrastructure input language lasting leadership learn legal
+    license local long-term management mandate margin meaningful measure mechanism mission negative
+    network operational organic performance permanent plan policy political portfolio pricing privacy
+    profitability projection proof protection public publish purpose quality reach recovery reduction
+    regular regulation regulatory report reporting resource result rural safety savings scale security
+    served significant skill standard storage strategy study support sustain sustainability sustainable
+    target team temporary tiered total track transparent un unique user users vision voice welfare who without
+""".split())
 
 _SUFFIXES = ("ments", "ment", "ings", "ing", "ions", "ion", "ies", "ed", "es", "s")
 
@@ -102,6 +127,8 @@ def _phrase_pattern(phrase: str) -> re.Pattern[str]:
     for token in phrase.split():
         if token.isalpha() and len(token) >= 4:
             parts.append(re.escape(_stem(token)) + r"\w*")
+        elif token.isalpha() and len(token) == 3:
+            parts.append(re.escape(token) + "s?")  # SDGs, KPIs
         else:
             parts.append(re.escape(token))
     return re.compile(r"\b" + r"[\s-]+".join(parts) + r"\b")
@@ -269,13 +296,15 @@ def analyze_document_coverage(
     questions = [q for q in questions if q.ask != "fund"]
 
     text_lower = document_text.lower()
-    sentences = _rough_sentences(text_lower)
+    sentences = _rough_sentences(document_text)
 
     addressed: list[DDQuestionMatch] = []
     unanswered: list[DDQuestion] = []
+    mentioned: list[DDQuestionMatch] = []
 
     for q in questions:
         matched_kw: list[str] = []
+        terms_in: dict[int, set[str]] = {}  # sentence index -> the question's terms it contains
         snippets: list[str] = []
 
         for kw in q.keywords:
@@ -291,8 +320,11 @@ def analyze_document_coverage(
             if not match or pattern is None:
                 continue
             matched_kw.append(kw)
-            for sent in sentences:
-                if pattern.search(sent) and len(sent) > 30:
+            for i, sent in enumerate(sentences):
+                if not pattern.search(sent.lower()):
+                    continue
+                terms_in.setdefault(i, set()).add(kw_lower)
+                if len(sent) > 30:
                     snippet = sent.strip()[:200]
                     if snippet not in snippets:
                         snippets.append(snippet)
@@ -313,17 +345,25 @@ def analyze_document_coverage(
         # 0.25 and never count — a clear solar pitch scored 0% DD coverage.
         hits = len(matched_kw)
         confidence = min(1.0, hits / max(len(q.keywords), 1) * 1.5 + 0.15 * min(hits, 2))
-        if confidence >= min_confidence:
-            ev_level = _assess_evidence_level(snippets)
-            addressed.append(DDQuestionMatch(
-                question=q,
-                matched_keywords=matched_kw,
-                confidence=round(confidence, 2),
-                relevant_text_snippets=snippets[:3],
-                evidence_level=ev_level,
-                evidence_label=EVIDENCE_LEVELS.get(ev_level, ""),
-            ))
+        specific = {k for k in matched_kw if k.lower().strip() not in _GENERIC_KEYWORDS}
+        on_topic = bool(specific) or any(len(terms) >= 2 for terms in terms_in.values())
+        # Quote the passage that says most about the question first.
+        best = sorted(terms_in, key=lambda i: (-len(terms_in[i] & {k.lower().strip() for k in specific}),
+                                               -len(terms_in[i]), i))
+        quotes = [sentences[i][:200] for i in best if len(sentences[i]) > 30]
+        ev_level = _assess_evidence_level(snippets)
+        hit = DDQuestionMatch(
+            question=q,
+            matched_keywords=matched_kw,
+            confidence=round(confidence, 2),
+            relevant_text_snippets=(quotes or snippets)[:3],
+            evidence_level=ev_level,
+            evidence_label=EVIDENCE_LEVELS.get(ev_level, ""),
+        )
+        if confidence >= min_confidence and on_topic:
+            addressed.append(hit)
         else:
+            mentioned.append(hit)
             unanswered.append(q)
 
     total = len(questions)
@@ -335,6 +375,7 @@ def analyze_document_coverage(
         total_questions=total,
         addressed=addressed,
         unanswered=unanswered,
+        mentioned=mentioned,
         fund_questions=fund_questions,
         coverage_pct=coverage,
         high_priority_gaps=high_gaps,

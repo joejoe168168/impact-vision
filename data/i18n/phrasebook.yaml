@@ -896,6 +896,9 @@ labels:
   'Founder response:': 创始人回复：
   High-priority gaps: 高优先缺口
   Keywords: 关键词
+  Passage in the document: 文件中的段落
+  Mentioned, not answered: 有提及但未回应
+  The subject comes up only in passing, so these questions stay open and do not count as coverage.: 文件只是顺带提及这些主题，因此问题仍待回应，亦不计入覆盖率。
   Level: 等级
   Question: 问题
   Questions to send: 待发出的问题

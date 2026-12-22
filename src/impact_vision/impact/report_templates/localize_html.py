@@ -190,6 +190,10 @@ DD_LABELS_ZH_HK: dict[str, str] = {
     "Founder response:": "創辦人回覆：",
     "High-priority gaps": "高優先缺口",
     "Keywords": "關鍵詞",
+    "Passage in the document": "文件中的段落",
+    "Mentioned, not answered": "有提及但未回應",
+    "The subject comes up only in passing, so these questions stay open and do not count as coverage.":
+        "文件只是順帶提及這些主題，因此問題仍待回應，亦不計入覆蓋率。",
     "Level": "等級",
     "Question": "問題",
     "Questions to send": "待發出的問題",
