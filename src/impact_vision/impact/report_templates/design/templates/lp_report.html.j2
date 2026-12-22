@@ -90,6 +90,7 @@ dl.gaps dt { font-weight: 600; } dl.gaps dd { color: var(--ink-2); }
           {% if loop.first %}<br><small class="muted">{{ sig(level.p10) }} – {{ sig(level.p90) }}</small>{% endif %}
           <br><small class="muted">{{ level.period or t('rpt_unknown_period') }}{% if r.outcome == 'people' %} · {{ loc(level.stakeholder) or t('rpt_unknown_who') }}{% endif %}</small>
           {% if not loop.first %}
+          {% if v.show_investor_share %}<br><small>{% if c.investor_share %}{{ t('rpt_share') }}: <strong>{{ sig(level.p50 * c.investor_share.factor) if level.p50 is not none else '—' }}</strong> ({{ '%.4g' % (c.investor_share.factor * 100) }}%){% else %}<span class="muted">{{ t('rpt_share_none') }}</span>{% endif %}</small>{% endif %}
           {% if r.prior %}<br><small class="muted">{{ r.prior.period }}: {{ sig(r.prior.p50) }}</small>{% endif %}
           {% for x in r.restated %}<span class="restated">{{ t('rpt_restated_from', old=sig(x.old), unit=loc(x.old_unit)) }}{% if v.edition != 'external' %} {{ x.reason or t('rpt_no_reason') }}{% if x.author %} ({{ x.author }}){% endif %}{% endif %}</span>{% endfor %}
           {% endif %}
@@ -192,6 +193,7 @@ dl.gaps dt { font-weight: 600; } dl.gaps dd { color: var(--ink-2); }
 {% endif %}
 
 <footer class="footer">
+  {% if v.show_investor_share %}<p style="margin:0 0 4px">{% for c in v.companies if c.investor_share %}{{ c.company }}: {{ t('rpt_share_by_' ~ c.investor_share.method, pct='%.4g' % (c.investor_share.factor * 100), date=c.investor_share.as_of or t('rpt_share_no_date')) }} {% endfor %}{{ t('rpt_share_limit') }}</p>{% endif %}
   <p style="margin:0 0 4px">{{ t('rpt_foot_method') }}</p>
   <p style="margin:0 0 4px">{{ t('rpt_foot_totals') }}</p>
   <p style="margin:0">{{ t('rpt_foot_made') }}</p>

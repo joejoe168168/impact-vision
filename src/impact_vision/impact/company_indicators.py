@@ -355,10 +355,6 @@ def _approx_year(period: str) -> float:
     return number / 365.2425 + 1 if kind else 0.0
 
 
-def _is_ratio(unit: str) -> bool:
-    return unit.strip() == "%" or bool(re.search(r"percent|ratio|score|index|\bper\b|/|rate", unit, re.IGNORECASE))
-
-
 def _difference(value: float, base: float, unit: str) -> dict[str, Any]:
     """Absolute difference, with a percentage only where one means something."""
     out: dict[str, Any] = {"abs": value - base, "pct": None, "points": unit.strip() == "%"}
@@ -430,7 +426,7 @@ def _external_point(company: str, p: dict[str, Any]) -> dict[str, Any]:
     from impact_vision.impact.text_review import REVIEWED, status_of
 
     keep = ("metric", "period", "value", "unit", "population", "evidence", "evidence_score", "verified", "unfiled",
-            "change", "gap", "since_baseline")
+            "change", "gap", "since_baseline", "investor_share")
     out = {k: p[k] for k in keep if k in p}
     measure = str(p.get("measure") or "")
     out["measure"] = measure if status_of(company, f"measure {p['period']}", measure) == REVIEWED else ""
@@ -439,8 +435,13 @@ def _external_point(company: str, p: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def indicator_view(company: str, *, edition: str = "internal", lang: str = "en") -> dict[str, Any]:
-    """Everything the page shows. The external edition has no names, reasons or source labels."""
+def indicator_view(company: str, *, edition: str = "internal", lang: str = "en",
+                   show_investor_share: bool = False) -> dict[str, Any]:
+    """Everything the page shows. The external edition has no names, reasons or source labels.
+
+    ``show_investor_share`` adds the pro-rata share under each reported amount.
+    The investee total stays first, and there is no share without terms on file.
+    """
     if edition not in EDITIONS:
         raise ValueError(f"edition must be one of {', '.join(EDITIONS)}")
     entry = require_company(company)
@@ -467,6 +468,15 @@ def indicator_view(company: str, *, edition: str = "internal", lang: str = "en")
     view = {"company": company, "stage": entry.get("pipeline_stage", ""), "sector": entry.get("sector", ""),
             "geography": entry.get("geography", ""), "edition": edition, "lang": lang,
             "as_of": datetime.now(timezone.utc).date().isoformat(), "indicators": indicators, "corrections": log}
+    if show_investor_share:
+        from impact_vision.impact.portfolio_rollup import investment_terms, investor_factor, investor_share, is_additive
+
+        terms = investment_terms(company)
+        view["investor_share"] = investor_factor(terms) or {"factor": None}
+        for i in indicators:
+            for p in (p for run in i["runs"] for p in run["points"] if p["value"] is not None):
+                share = investor_share(p["value"], terms) if is_additive(p["unit"]) else None
+                p["investor_share"] = share["investor_share"] if share else None
     if edition == "external":
         for i in indicators:
             i["owner"] = ""

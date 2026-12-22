@@ -16,8 +16,11 @@ Outputs:
 
 from __future__ import annotations
 
+import math
+import re
 from collections import defaultdict
-from typing import Iterable
+from datetime import date
+from typing import Any, Iterable
 
 from pydantic import BaseModel, Field
 
@@ -135,6 +138,81 @@ def rollup_portfolio(
         companies=company_rows,
         notes=notes,
     )
+
+
+# ---------------------------------------------------------------- investor share
+# A pro-rata of the investee's own total. It is never called attribution: owning
+# 60% of a company does not mean having caused 60% of what it achieved.
+
+SHARE_KIND = "investment_terms"
+
+
+def investor_factor(terms: dict[str, Any] | None) -> dict[str, Any] | None:
+    """``{"factor", "method", "as_of"}`` or None when nothing supports a share.
+
+    Either the ownership percentage, or investment / (equity + debt) for lenders
+    and mixed instruments. One basis at a time: two could disagree silently.
+    """
+    if not terms:
+        return None
+    ownership = terms.get("ownership_pct")
+    parts = [terms.get(k) for k in ("investment", "equity", "debt")]
+    if ownership is not None and any(p is not None for p in parts):
+        raise ValueError("Give the ownership percentage or the investment, equity and debt, not both")
+    if ownership is not None:
+        if not math.isfinite(ownership) or not 0 <= ownership <= 100:
+            raise ValueError("Ownership must be between 0 and 100%")
+        if ownership == 0:
+            return None
+        factor, method = ownership / 100, "ownership"
+    elif parts[0] is not None:
+        investment, equity, debt = parts[0], parts[1], parts[2] or 0.0
+        if equity is None or not all(math.isfinite(x) for x in (investment, equity, debt)):
+            raise ValueError("The investment method needs the investment, the total equity and the total debt")
+        if investment <= 0 or debt < 0 or equity + debt <= 0:
+            raise ValueError("Investment and equity plus debt must be above zero")
+        factor, method = investment / (equity + debt), "capital"
+        if factor > 1:
+            raise ValueError("The investment is larger than equity plus debt. Check the currency and the units")
+    else:
+        return None
+    return {"factor": factor, "method": method, "as_of": str(terms.get("as_of") or "")}
+
+
+def investor_share(total: float | None, terms: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The investee total and, after it, the investor's pro-rata share. No basis, no share."""
+    basis = investor_factor(terms)
+    if basis is None or total is None or not math.isfinite(total):
+        return None
+    return {"investee_total": total, "investor_share": total * basis["factor"], **basis}
+
+
+def is_additive(unit: str) -> bool:
+    """Only amounts can be pro-rated: 60% of a rate, score or percentage means nothing."""
+    return not re.search(r"%|percent|ratio|score|index|average|\bper\b|/|\brate\b", unit, re.IGNORECASE)
+
+
+def set_investment_terms(company: str, *, ownership_pct: float | None = None, investment: float | None = None,
+                         equity: float | None = None, debt: float | None = None, as_of: str = "",
+                         source: str = "") -> dict[str, Any]:
+    from impact_vision.impact.company_record import require_company
+    from impact_vision.impact.state_store import get_state_store
+
+    require_company(company)
+    if as_of:
+        date.fromisoformat(as_of)
+    terms = {"company": company, "ownership_pct": ownership_pct, "investment": investment, "equity": equity,
+             "debt": debt, "as_of": as_of, "source": source.strip()}
+    if investor_factor(terms) is None and ownership_pct != 0:
+        raise ValueError("Give --ownership-pct, or --investment with --equity and --debt")
+    get_state_store().put("default", SHARE_KIND, company, terms)
+    return terms
+
+
+def investment_terms(company: str) -> dict[str, Any] | None:
+    from impact_vision.impact.state_store import get_state_store
+
+    return get_state_store().get("default", SHARE_KIND, company)
 
 
 def build_portfolio_report(

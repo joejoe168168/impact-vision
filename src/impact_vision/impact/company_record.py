@@ -555,19 +555,25 @@ def _external_company(row: dict[str, Any]) -> dict[str, Any]:
         "material": [{k: r[k] for k in ("impact", "stakeholder", "score", "controlled")} for r in neg["material"]],
     }
     out["surveys"] = row["surveys"]
+    if "investor_share" in row:
+        out["investor_share"] = row["investor_share"]
     out["lessons"] = [{"text": x["text"], "status": x["status"]} for x in row["lessons"] if x["status"] == "reviewed"]
     return out
 
 
-def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", lang: str = "en") -> dict[str, Any]:
+def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", lang: str = "en",
+                   show_investor_share: bool = False) -> dict[str, Any]:
     """Show all reported levels separately from matched-company variance.
 
     ``edition="external"`` leaves out reviewer and author names, source labels
     and every company-supplied text that nobody has reviewed. They are removed
     from the view itself, so no renderer or export can bring them back.
+    ``show_investor_share`` adds each company's pro-rata factor; the investee
+    total always comes first and fund totals are never pro-rated.
     """
     from impact_vision.impact.annual_monitoring import variance_explanations
     from impact_vision.impact.lp_self_check import self_check
+    from impact_vision.impact.portfolio_rollup import investment_terms, investor_factor
 
     if edition not in EDITIONS:
         raise ValueError(f"edition must be one of {', '.join(EDITIONS)}")
@@ -607,6 +613,8 @@ def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", l
                      "variance": variance_explanations(c["company"], timeline=t, lang=lang),
                      "negatives": _material_negatives(c["company"]), "surveys": _survey_lines(c["company"]),
                      "lessons": lessons(c["company"], timeline=t)})
+        if show_investor_share:
+            rows[-1]["investor_share"] = investor_factor(investment_terms(c["company"]))
     for agg in totals.values():
         if agg["matched"]:
             baseline = agg["expected_matched"]
@@ -614,7 +622,7 @@ def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", l
     if edition == "external":
         rows = [_external_company(r) for r in rows]
     view = {"fund_name": fund_name, "as_of": date.today().isoformat(), "edition": edition, "lang": lang,
-            "companies": rows,
+            "companies": rows, "show_investor_share": show_investor_share,
             "totals": list(totals.values()),
             "pipeline": sum(1 for c in all_companies if not c["portfolio"])}
     return {**view, "self_check": self_check(view)}

@@ -1383,6 +1383,19 @@ REPORTS_031: dict[str, tuple[str, str, str]] = {
     "rpt_gap_no_stakeholders": ("No stakeholder views", "沒有持份者意見", "没有利益相关方意见"),
     "rpt_gap_no_negatives": ("No negative impact shown", "沒有列出負面影響", "没有列出负面影响"),
     "rpt_gap_no_lessons": ("No lessons shown", "沒有列出經驗教訓", "没有列出经验教训"),
+    # investor share
+    "rpt_share": ("Investor share", "投資者份額", "投资者份额"),
+    "rpt_share_none": ("No investor share: no ownership on file", "沒有投資者份額：未有持股記錄", "没有投资者份额：无持股记录"),
+    "rpt_share_no_date": ("date not given", "未註明日期", "未注明日期"),
+    "rpt_share_by_ownership": ("Investor share = investee total × {pct}% ownership ({date}).",
+                               "投資者份額 = 被投公司總數 × {pct}% 持股（{date}）。", "投资者份额 = 被投公司总数 × {pct}% 持股（{date}）。"),
+    "rpt_share_by_capital": ("Investor share = investee total × {pct}%, the investment divided by equity plus debt ({date}).",
+                             "投資者份額 = 被投公司總數 × {pct}%，即投資額除以股本加債務（{date}）。",
+                             "投资者份额 = 被投公司总数 × {pct}%，即投资额除以股本加债务（{date}）。"),
+    "rpt_share_limit": (
+        "It is an accounting split of the investee total and does not show what the investor caused. Don't add it to the total, or to shares calculated with another method or date.",
+        "這是對被投公司總數的會計分攤，並不證明由投資者促成。請勿與總數相加，亦勿與以其他方法或日期計算的份額相加。",
+        "这是对被投公司总数的会计分摊，并不证明由投资者促成。请勿与总数相加，也勿与以其他方法或日期计算的份额相加。"),
 }
 # ------------------------------------------------------------ end 0.31 reports
 

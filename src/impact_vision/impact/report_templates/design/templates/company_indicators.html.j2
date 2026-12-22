@@ -103,6 +103,7 @@ table.ind .own { min-width: 12em; overflow-wrap: anywhere; }
         <td class="na" data-l="{{ t('rpt_vs_last') }}">—</td><td class="na" data-l="{{ t('rpt_gap') }}">—</td><td class="na" data-l="{{ t('rpt_evidence') }}">—</td><td data-l="{{ t('rpt_source') }}">{{ p.source or '—' }}</td>{% if v.edition != 'external' %}<td class="own" data-l="{{ t('rpt_owner') }}">{{ p.owner or '—' }}</td>{% endif %}
         {% else %}
         <td class="v" data-l="{{ t('rpt_reported_col') }}"><span>{{ num(p.value, i) }} <small class="muted">{{ unit(p.unit, p.population) }}</small>
+          {% if p.investor_share is defined and p.investor_share is not none %}<span class="note">{{ t('rpt_share') }}: <strong>{{ num(p.investor_share, i) }}</strong></span>{% endif %}
           {% for r in p.restated %}<span class="restated">{{ t('rpt_restated_from', old=num(r.old, i), unit=unit(r.old_unit, p.population)) }}{% if v.edition != 'external' %} {{ r.reason or t('rpt_no_reason') }}{% if r.author %} ({{ r.author }}){% endif %}{% endif %}</span>{% endfor %}
           {% for c in p.checks or [] if 'restated' not in c.codes %}<span class="note">{{ t('rpt_confirmed') }} {{ c.reason }}</span>{% endfor %}
           {% if p.measure %}<span class="note">{{ p.measure }}</span>{% endif %}</span></td>
@@ -157,6 +158,7 @@ table.ind .own { min-width: 12em; overflow-wrap: anywhere; }
 </section>
 
 <footer class="footer">
+  {% if v.investor_share %}<p style="margin:0 0 4px">{% if v.investor_share.factor %}{{ t('rpt_share_by_' ~ v.investor_share.method, pct='%.4g' % (v.investor_share.factor * 100), date=v.investor_share.as_of or t('rpt_share_no_date')) }} {{ t('rpt_share_limit') }}{% else %}{{ t('rpt_share_none') }}.{% endif %}</p>{% endif %}
   <p style="margin:0 0 4px">{{ t('rpt_ind_foot') }}</p>
   <p style="margin:0">{{ t('rpt_foot_made') }}</p>
 </footer>

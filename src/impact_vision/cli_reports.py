@@ -20,6 +20,7 @@ survey_app = typer.Typer(name="survey", help="Customer survey results from a CSV
 
 F = TypeVar("F", bound=Callable[..., Any])
 _EDITION = typer.Option("internal", help="internal (fund team) or external (for limited partners)")
+_SHARE = typer.Option(False, "--investor-share", help="Add the pro-rata investor share under each investee total")
 _LANG = typer.Option("en", "--lang", help="en, zh-HK or zh-CN")
 
 
@@ -48,11 +49,12 @@ def portfolio_lp_report(
     fund_name: str = typer.Option("Portfolio", help="Fund name for the title"),
     edition: str = _EDITION,
     lang: str = _LANG,
+    investor_share: bool = _SHARE,
 ) -> None:
     """Write the LP impact report: totals, variance and its explanations, negative impacts."""
     from impact_vision.impact.company_record import lp_report_view, render_lp_report
 
-    view = lp_report_view(fund_name, edition=edition, lang=lang)
+    view = lp_report_view(fund_name, edition=edition, lang=lang, show_investor_share=investor_share)
     _write(out, render_lp_report(view))
     if edition == "internal":
         print("Internal edition: contains names and unreviewed company text. "
@@ -74,6 +76,25 @@ def portfolio_self_check(edition: str = _EDITION, lang: str = _LANG) -> None:
         print(f"- {t('rpt_gap_' + g['code'])}: {', '.join(g['companies'])}")
     if not gaps:
         print(t("rpt_check_clean"))
+
+
+@company_app.command("set-terms")
+@_user_errors
+def company_set_terms(
+    company: str = typer.Argument(..., help="Company name as on the record"),
+    ownership_pct: float | None = typer.Option(None, help="Ownership in %, e.g. 60 (0 removes the share)"),
+    investment: float | None = typer.Option(None, help="Your investment, for loans and mixed instruments"),
+    equity: float | None = typer.Option(None, help="The company's total equity, same currency"),
+    debt: float | None = typer.Option(None, help="The company's total debt, same currency"),
+    as_of: str = typer.Option("", help="Date of these terms (ISO)"),
+    source: str = typer.Option("", help="Where they come from (internal)"),
+) -> None:
+    """Store the basis for the investor share: ownership, or investment / (equity + debt)."""
+    from impact_vision.impact.portfolio_rollup import investor_factor, set_investment_terms
+
+    basis = investor_factor(set_investment_terms(company, ownership_pct=ownership_pct, investment=investment,
+                                                 equity=equity, debt=debt, as_of=as_of, source=source))
+    print(f"Investor share for {company}: {basis['factor'] * 100:.4g}%" if basis else f"No investor share for {company}.")
 
 
 @company_app.command("add-lesson")
@@ -126,11 +147,13 @@ def company_indicators_cmd(
     out: Path = typer.Option(Path("indicators.html"), "--out", "-o", help="HTML file to write"),
     edition: str = _EDITION,
     lang: str = _LANG,
+    investor_share: bool = _SHARE,
 ) -> None:
     """Write one page with every indicator: baseline, target, each period, gap, source, owner, evidence."""
     from impact_vision.impact.company_indicators import indicator_view, render_indicator_page
 
-    _write(out, render_indicator_page(indicator_view(company, edition=edition, lang=lang)))
+    view = indicator_view(company, edition=edition, lang=lang, show_investor_share=investor_share)
+    _write(out, render_indicator_page(view))
 
 
 @company_app.command("define-indicator")
