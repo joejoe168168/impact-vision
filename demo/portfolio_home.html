@@ -281,7 +281,6 @@ table.factors td.num { white-space: nowrap; font-variant-numeric: tabular-nums; 
 .drivers .track span { display: block; height: 100%; background: var(--warning); }
 .drivers b { text-align: right; font-variant-numeric: tabular-nums; }
 .outcome .quote { color: var(--ink-2); margin-top: 10px; }
-@media print { .range .band, .range .mid, .drivers .track span { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .mref small { display: block; color: var(--ink-2); font-size: 0.8rem; line-height: 1.3; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -385,20 +384,6 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   .stage:not(:last-child)::after { display: none; }
 }
 @media (max-width: 480px) { .pathway { grid-template-columns: 1fr; } }
-@media print {
-  .glance-top { grid-template-columns: 190px 1fr; }
-  body { font-size: 9.8pt; }
-  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .tile { padding: 10px 12px; }
-  .tile .value { font-size: 1.45rem; }
-  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .stage:not(:last-child)::after { display: block; }
-  .stage li { font-size: 8.4pt; padding: 6px 8px; }
-  .bars .bl .note { font-size: 7.6pt; }
-  .pathway, .stage li, .wheel { break-inside: avoid; }
-  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path {
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
 
 .footer { color: var(--ink-2); font-size: 0.8rem; border-top: 1px solid var(--grid); padding-top: 12px; margin-top: 28px; }
 
@@ -416,21 +401,77 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 @media print {
   @page { size: A4; margin: 16mm 14mm 18mm; }
-  body { background: #fff; font-size: 10.5pt; }
+  body { background: #fff; font-size: 10pt; }
   .doc { max-width: none; padding: 0; }
   .card { border-color: #d0d0d0; padding: 12px 14px; margin-bottom: 12px; }
+  .glance-top { grid-template-columns: 190px 1fr; }
+  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { padding: 10px 12px; }
+  .tile .value { font-size: 1.45rem; }
+  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stage:not(:last-child)::after { display: block; }
+  .stage li { font-size: 8.4pt; padding: 6px 8px; }
+  .bars .bl .note { font-size: 7.6pt; }
+  thead { display: table-header-group; }
+  .pathway, .stage li, .wheel { break-inside: avoid; }
   .tile, .mind li, tr, .verdict { break-inside: avoid; }
   .card > h2, .card > .lede, h3 { break-after: avoid; }
   .no-print, .skip-link, details.twin { display: none !important; }
-  details > summary { display: none; }
+  details.twin > summary { display: none; }
   a { color: inherit; text-decoration: none; }
   .verdict { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before {
+  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before,
+  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path,
+  .range .band, .range .mid, .drivers .track span {
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (forced-colors: active) {
   .bars .fill { background: CanvasText; }
   .bars .bench { background: Highlight; }
+}
+
+/* Phones: tables ----------------------------------------------------------
+ * Screen only, so print and wider layouts are untouched. The header row uses
+ * the same grid as the body rows, so labels keep their place in any language. */
+@media screen and (max-width: 640px) {
+  .card { padding: 18px 14px; }
+  th, td { padding: 8px 6px; }
+
+  table.claims, table.claims thead, table.claims tbody, table.claims caption,
+  table.neg, table.neg thead, table.neg tbody,
+  #sec-5d .twin table, #sec-5d .twin thead, #sec-5d .twin tbody, #sec-5d .twin caption,
+  #sec-greenwashing table, #sec-greenwashing thead, #sec-greenwashing tbody { display: block; min-width: 0; }
+  table.claims colgroup { display: none; }
+  table.claims tr, table.neg tr, #sec-5d .twin tr, #sec-greenwashing tr { display: grid; gap: 4px 10px;
+    padding: 10px 6px; border-bottom: 1px solid var(--grid); }
+  table.claims thead tr, table.neg thead tr, #sec-5d .twin thead tr, #sec-greenwashing thead tr {
+    background: var(--surface-2); padding-block: 8px; }
+  table.claims :is(th, td), table.neg :is(th, td), #sec-5d .twin :is(th, td), #sec-greenwashing :is(th, td) {
+    padding: 0; border: 0; min-width: 0; text-align: left; background: none; overflow-wrap: anywhere; }
+
+  table.claims tr { grid-template-columns: 1fr 0.8fr 1.3fr; }        /* claim / type, level, signals / metric */
+  table.neg tr { grid-template-columns: 0.8fr 0.8fr 1.4fr; }         /* impact / severity, likelihood, band / control */
+  #sec-5d .twin tr { grid-template-columns: 0.8fr 1fr 1.2fr; }       /* dimension / score, benchmark, basis / notes */
+  #sec-greenwashing tr { grid-template-columns: 4.5rem 1fr; }        /* claim / risk, why / fix */
+  table.claims :is(th, td):is(:first-child, :last-child),
+  table.neg :is(th, td):is(:first-child, :last-child),
+  #sec-5d .twin :is(th, td):is(:first-child, :last-child),
+  #sec-greenwashing :is(th, td):is(:first-child, :last-child) { grid-column: 1 / -1; }
+  table.claims .sig, table.neg .pill { white-space: normal; }
+  .sig svg { flex: none; }
+
+  /* Tables that stay wide scroll sideways: edge shadows and a scrollbar show there is more. */
+  .table-wrap { padding-bottom: 6px; scrollbar-color: var(--muted) var(--surface-2);
+    background:
+      linear-gradient(to right, var(--surface) 40%, transparent) left / 32px 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 40%, transparent) right / 32px 100% no-repeat local,
+      linear-gradient(to right, var(--axis), transparent) left / 12px 100% no-repeat scroll,
+      linear-gradient(to left, var(--axis), transparent) right / 12px 100% no-repeat scroll; }
+  .table-wrap:focus-visible { outline-offset: -2px; }
+  /* Keep the company in view while its figures scroll. */
+  .table-wrap table.heat :is(th.co, td.co), .table-wrap table.lp :is(th, td):first-child { position: sticky; left: 0; z-index: 1;
+    background: var(--surface); }
+  .table-wrap table.heat td.co { white-space: normal; min-width: 96px; max-width: 120px; }
 }
 
 .doc { max-width: 1180px; }
@@ -476,13 +517,17 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
 .q { font-size: 0.9rem; }
 .q blockquote { margin: 2px 0 0; color: var(--ink); font-style: normal; }
 .co-link { color: inherit; }
+.heat-tools { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; flex-wrap: wrap; }
+.heat-tools input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.86rem; min-width: 240px; }
+table.heat th[data-sort] { cursor: pointer; user-select: none; }
+table.heat th[data-sort]:hover { color: var(--ink); text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 </style>
-<meta name="generator" content="Impact Vision 0.20.0">
+<meta name="generator" content="Impact Vision 0.31.0">
 <meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
-<meta name="ai-disclosure" content="Machine-generated document: produced automatically from the supplied inputs; it may contain automatically extracted or estimated figures. Review before relying on it.">
+<meta name="ai-disclosure" content="Machine-generated by rules and deterministic scoring; no generative AI. Review before relying on it.">
 <meta name="ai-human-review" content="no">
-<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.20.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Machine-generated document: produced automatically from the supplied inputs; it may contain automatically extracted or estimated figures. Review before relying on it."}</script>
+<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.31.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Machine-generated by rules and deterministic scoring; no generative AI. Review before relying on it."}</script>
 </head>
 <body>
 <main class="doc">
@@ -492,7 +537,7 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
     <div>
       <p class="eyebrow">Portfolio home</p>
       <h1>Meridian Impact Partners (fictional)</h1>
-      <p class="meta">As of 2026-11-10 · 3 companies · deadlines for HK</p>
+      <p class="meta">As of 2026-12-22 · 3 companies · deadlines for HK</p>
     </div>
   </div>
 </header>
@@ -505,8 +550,8 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
   </div>
   <div class="tile kpi">
     <p class="label">Expected impact</p>
-    <p class="value">22,000</p>
-    <p class="sub muted">depth-weighted person-years · sum of pipeline P50s</p>
+    <p class="value">2,000</p>
+    <p class="sub muted">depth-weighted stakeholder-years · sum of pipeline P50s</p>
   </div>
   <div class="tile kpi">
     <p class="label">IC-ready</p>
@@ -539,44 +584,48 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
     <h2 id="h-attention">Needs attention</h2>
     <p class="lede">Stale assessments, missing data and greenwashing flags.</p>
     <ul class="list">
-<li><span class="pill warning" style="flex:none">BrightPath Finance</span><span class="what">Evidence plan required: held back by missing data, not a negative finding</span></li><li><span class="pill warning" style="flex:none">SunPath Energy Ltd</span><span class="what">Evidence plan required: held back by missing data, not a negative finding</span></li>    </ul>
+<li><span class="pill warning" style="flex:none"><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html" target="_blank" rel="noopener">BrightPath Finance</a></span><span class="what">Evidence plan required: held back by missing data, not a negative finding</span></li><li><span class="pill warning" style="flex:none"><a class="co-link" href="sunpath_energy_ltd/sunpath_energy_ltd_impact_report.html" target="_blank" rel="noopener">SunPath Energy Ltd</a></span><span class="what">Evidence plan required: held back by missing data, not a negative finding</span></li>    </ul>
   </section>
 </div>
 
 <section class="card" id="sec-heatmap" aria-labelledby="h-heat">
   <h2 id="h-heat">Impact heat-map</h2>
   <p class="lede">Stage, expected impact (P50, natural units) and evidence quality, then 5 Dimensions (1–5) and material SDG scores (0–100). Darker means stronger.</p>
+  <div class="heat-tools no-print">
+    <input id="heatFilter" type="search" placeholder="Filter companies, sectors, geographies or stages…" aria-label="Filter companies">
+    <span id="heatCount" class="small muted"></span>
+  </div>
   <div class="table-wrap">
-  <table class="heat">
+  <table class="heat" id="heatTable">
     <caption class="sr-only">5 Dimensions and SDG scores per company</caption>
     <thead><tr>
-      <th scope="col" class="co">Company</th><th scope="col">Stage</th><th scope="col">Gate</th>
-      <th scope="col" title="Expected impact, P50">Impact P50</th><th scope="col" title="Evidence quality (0–100)">Evidence</th>
+      <th scope="col" class="co" data-sort="name">Company</th><th scope="col" data-sort="stage">Stage</th><th scope="col" data-sort="gate">Gate</th>
+      <th scope="col" data-sort="impact" title="Expected impact, P50">Impact P50</th><th scope="col" data-sort="eq" title="Evidence quality (0–100)">Evidence</th>
 <th scope="col">What</th><th scope="col">Who</th><th scope="col">How much</th><th scope="col">Contribution</th><th scope="col">Risk</th>      <th class="gap" aria-hidden="true"></th>
 <th scope="col" title="SDG 1 — No Poverty"><span class="sdg-h" style="background:#E5243B;color:#0b0b0b">1</span><span class="sr-only"> SDG 1 No Poverty</span></th><th scope="col" title="SDG 2 — Zero Hunger"><span class="sdg-h" style="background:#DDA63A;color:#0b0b0b">2</span><span class="sr-only"> SDG 2 Zero Hunger</span></th><th scope="col" title="SDG 5 — Gender Equality"><span class="sdg-h" style="background:#FF3A21;color:#0b0b0b">5</span><span class="sr-only"> SDG 5 Gender Equality</span></th><th scope="col" title="SDG 7 — Affordable and Clean Energy"><span class="sdg-h" style="background:#FCC30B;color:#0b0b0b">7</span><span class="sr-only"> SDG 7 Affordable and Clean Energy</span></th><th scope="col" title="SDG 8 — Decent Work and Economic Growth"><span class="sdg-h" style="background:#A21942;color:#ffffff">8</span><span class="sr-only"> SDG 8 Decent Work and Economic Growth</span></th><th scope="col" title="SDG 13 — Climate Action"><span class="sdg-h" style="background:#3F7E44;color:#ffffff">13</span><span class="sr-only"> SDG 13 Climate Action</span></th>    </tr></thead>
     <tbody>
-      <tr>
-        <td class="co"><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html">BrightPath Finance</a><small>fintech · Sub-Saharan Africa</small></td>
+      <tr data-name="brightpath finance" data-stage="" data-gate="evidence plan" data-impact="2035.1765302753724" data-eq="40" data-search="brightpath finance fintech · sub-saharan africa  evidence plan">
+        <td class="co"><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html" target="_blank" rel="noopener">BrightPath Finance</a><small>fintech · Sub-Saharan Africa</small></td>
         <td style="background:none">—</td>
         <td style="background:none"><span class="pill warning">Evidence plan</span></td>
-        <td style="background:none" class="num" title="depth-weighted person-years">17</td>
+        <td style="background:none" class="num" title="depth-weighted stakeholder-years">2,000</td>
         <td style="background:none" class="num">40</td>
 <td class="l2">1.5</td><td class="l3">2.5</td><td class="l2">2.0</td><td class="l2">1.5</td><td class="l2">1.2</td>        <td class="gap" aria-hidden="true"></td>
-<td class="l2">38</td><td class="l2">35</td><td class="l2">38</td><td class="l1">15</td><td class="l2">37</td><td class="l2">20</td>      </tr>
-      <tr>
-        <td class="co"><a class="co-link" href="kampung_makmur_sdn_bhd/kampung_makmur_sdn_bhd_impact_report.html">Kampung Makmur Sdn Bhd</a><small>agriculture · Malaysia</small></td>
+<td class="l2">38</td><td class="l2">32</td><td class="l2">38</td><td class="l1">15</td><td class="l2">37</td><td class="l2">20</td>      </tr>
+      <tr data-name="kampung makmur sdn bhd" data-stage="" data-gate="ic-ready" data-impact="46.895556041164284" data-eq="63" data-search="kampung makmur sdn bhd agriculture · malaysia  ic-ready">
+        <td class="co"><a class="co-link" href="kampung_makmur_sdn_bhd/kampung_makmur_sdn_bhd_impact_report.html" target="_blank" rel="noopener">Kampung Makmur Sdn Bhd</a><small>agriculture · Malaysia</small></td>
         <td style="background:none">—</td>
         <td style="background:none"><span class="pill good">IC-ready</span></td>
-        <td style="background:none" class="num" title="depth-weighted person-years">61</td>
+        <td style="background:none" class="num" title="depth-weighted household-years">47</td>
         <td style="background:none" class="num">63</td>
 <td class="l3">2.3</td><td class="l3">2.5</td><td class="l2">1.7</td><td class="l2">1.9</td><td class="l2">1.3</td>        <td class="gap" aria-hidden="true"></td>
 <td class="l2">25</td><td class="l2">39</td><td class="l2">28</td><td class="l3">43</td><td class="l2">27</td><td class="l2">37</td>      </tr>
-      <tr>
-        <td class="co"><a class="co-link" href="sunpath_energy_ltd/sunpath_energy_ltd_impact_report.html">SunPath Energy Ltd</a><small>energy · Kenya</small></td>
+      <tr data-name="sunpath energy ltd" data-stage="" data-gate="evidence plan" data-impact="19878.707829975872" data-eq="50" data-search="sunpath energy ltd energy · kenya  evidence plan">
+        <td class="co"><a class="co-link" href="sunpath_energy_ltd/sunpath_energy_ltd_impact_report.html" target="_blank" rel="noopener">SunPath Energy Ltd</a><small>energy · Kenya</small></td>
         <td style="background:none">—</td>
         <td style="background:none"><span class="pill warning">Evidence plan</span></td>
-        <td style="background:none" class="num" title="depth-weighted person-years">21,000</td>
-        <td style="background:none" class="num">57</td>
+        <td style="background:none" class="num" title="depth-weighted household-years">20,000</td>
+        <td style="background:none" class="num">50</td>
 <td class="l3">2.5</td><td class="l3">2.5</td><td class="l2">1.7</td><td class="l3">2.1</td><td class="l1">1.0</td>        <td class="gap" aria-hidden="true"></td>
 <td class="l2">30</td><td class="l1">18</td><td class="l2">30</td><td class="l3">42</td><td class="l2">27</td><td class="l2">37</td>      </tr>
     </tbody>
@@ -591,13 +640,16 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
 <p class="lede">Next 180 days for HK (calendar-year reporting) — the fund's domicile plus where its companies operate. Confirm applicability per fund.</p>    <ul class="list">
       <li><span class="when">2027-04-30</span>
         <span class="what">HKEX ESG report with climate disclosures<small>HKEX climate requirements · HK</small></span>
-        <span class="days upcoming">in 171 d</span></li>
+        <span class="days upcoming">in 129 d</span></li>
       <li><span class="when">2027-04-30</span>
         <span class="what">Climate transition plan (TPT / ISSB-aligned)<small>HKFRS S2 / TPT · HK</small></span>
-        <span class="days upcoming">in 171 d</span></li>
+        <span class="days upcoming">in 129 d</span></li>
       <li><span class="when">2027-04-30</span>
         <span class="what">Hong Kong Taxonomy alignment screen<small>Hong Kong Taxonomy · HK</small></span>
-        <span class="days upcoming">in 171 d</span></li>
+        <span class="days upcoming">in 129 d</span></li>
+      <li><span class="when">2027-05-30</span>
+        <span class="what">Sustainability assurance readiness (HKSSA 5000)<small>HKSSA 5000 · HK</small></span>
+        <span class="days upcoming">in 159 d</span></li>
     </ul>
   </section>
 
@@ -606,26 +658,59 @@ table.heat .gap { width: 10px; min-width: 10px; padding: 0; background: none; }
     <p class="lede">AI-extracted claims below 50% confidence, plus pending items in the review queues — confirm or correct before they reach LPs. Showing 8 of 23.</p>
     <ul class="list">
       <li class="q"><span class="days">25%</span>
-        <span class="what"><strong>SunPath Energy Ltd</strong> · output · NESTA 3<blockquote>“Our carbon methodology is verified by a third-party auditor under Gold Standard rules.”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="sunpath_energy_ltd/sunpath_energy_ltd_impact_report.html" target="_blank" rel="noopener">SunPath Energy Ltd</a></strong> · output · NESTA 3<blockquote>“Our carbon methodology is verified by a third-party auditor under Gold Standard rules.”</blockquote></span></li>
       <li class="q"><span class="days">30%</span>
-        <span class="what"><strong>BrightPath Finance</strong> · outcome · NESTA 2<blockquote>“We serve 45,000 clients (PI4060: 45,000), 68% of them women.”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html" target="_blank" rel="noopener">BrightPath Finance</a></strong> · outcome · NESTA 2<blockquote>“We serve 45,000 clients (PI4060: 45,000), 68% of them women.”</blockquote></span></li>
       <li class="q"><span class="days">30%</span>
-        <span class="what"><strong>BrightPath Finance</strong> · outcome · NESTA 2<blockquote>“We employ 180 permanent staff (OI8869: 180), including 85 women (OI6213: 85) and 12 female managers (OI1571: 12).”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html" target="_blank" rel="noopener">BrightPath Finance</a></strong> · outcome · NESTA 2<blockquote>“We employ 180 permanent staff (OI8869: 180), including 85 women (OI6213: 85) and 12 female managers (OI1571: 12).”</blockquote></span></li>
       <li class="q"><span class="days">30%</span>
-        <span class="what"><strong>BrightPath Finance</strong> · outcome · NESTA 2<blockquote>“Revenue grew 32% last year (FP4761: 32%).”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html" target="_blank" rel="noopener">BrightPath Finance</a></strong> · outcome · NESTA 2<blockquote>“Revenue grew 32% last year (FP4761: 32%).”</blockquote></span></li>
       <li class="q"><span class="days">30%</span>
-        <span class="what"><strong>BrightPath Finance</strong> · outcome · NESTA 2<blockquote>“Portfolio at risk over 30 days is 3.1%.”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html" target="_blank" rel="noopener">BrightPath Finance</a></strong> · outcome · NESTA 2<blockquote>“Portfolio at risk over 30 days is 3.1%.”</blockquote></span></li>
       <li class="q"><span class="days">30%</span>
-        <span class="what"><strong>BrightPath Finance</strong> · outcome · NESTA 2<blockquote>“Our own footprint is 120 tCO2e (OI1479: 120 tCO2e), of which 80 tCO2e are direct Scope 1 emissions (OI4112: 80 tCO2e).”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="brightpath_finance/brightpath_finance_impact_report.html" target="_blank" rel="noopener">BrightPath Finance</a></strong> · outcome · NESTA 2<blockquote>“Our own footprint is 120 tCO2e (OI1479: 120 tCO2e), of which 80 tCO2e are direct Scope 1 emissions (OI4112: 80 tCO2e).”</blockquote></span></li>
       <li class="q"><span class="days">30%</span>
-        <span class="what"><strong>Kampung Makmur Sdn Bhd</strong> · outcome · NESTA 2<blockquote>“Since 2022 we have reduced antibiotic use by 62% through vaccination and group-housing, and replaced 100% of conventional slatted housing with deep-litter, enrichment-enabled pens…”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="kampung_makmur_sdn_bhd/kampung_makmur_sdn_bhd_impact_report.html" target="_blank" rel="noopener">Kampung Makmur Sdn Bhd</a></strong> · outcome · NESTA 2<blockquote>“Since 2022 we have reduced antibiotic use by 62% through vaccination and group-housing, and replaced 100% of conventional slatted housing with deep-litter, enrichment-enabled pens…”</blockquote></span></li>
       <li class="q"><span class="days">30%</span>
-        <span class="what"><strong>Kampung Makmur Sdn Bhd</strong> · outcome · NESTA 2<blockquote>“Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting our grid electricity…”</blockquote></span></li>
+        <span class="what"><strong><a class="co-link" href="kampung_makmur_sdn_bhd/kampung_makmur_sdn_bhd_impact_report.html" target="_blank" rel="noopener">Kampung Makmur Sdn Bhd</a></strong> · outcome · NESTA 2<blockquote>“Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting our grid electricity…”</blockquote></span></li>
     </ul>
   </section>
 </div>
 
 <footer class="footer"><p style="margin:0">Generated by Impact Vision · scores are screening estimates, not assurance. Machine-generated by rules and deterministic scoring; no generative AI. Review before relying on it.</p></footer>
 </main>
+<script>
+(function () {
+  var inp = document.getElementById("heatFilter"), tbl = document.getElementById("heatTable"), cnt = document.getElementById("heatCount");
+  if (!inp || !tbl) return;
+  var tbody = tbl.querySelector("tbody"), asc = true, lastCol = "";
+  function updateCount() {
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+    var shown = rows.filter(function (r) { return !r.hidden; }).length;
+    if (cnt) cnt.textContent = inp.value.trim() ? (shown + " of " + rows.length + " shown") : "";
+  }
+  inp.addEventListener("input", function () {
+    var q = inp.value.trim().toLowerCase();
+    Array.prototype.forEach.call(tbody.querySelectorAll("tr"), function (r) {
+      r.hidden = !!(q && (r.getAttribute("data-search") || "").indexOf(q) === -1);
+    });
+    updateCount();
+  });
+  Array.prototype.forEach.call(tbl.querySelectorAll("th[data-sort]"), function (th) {
+    th.addEventListener("click", function () {
+      var col = th.getAttribute("data-sort");
+      asc = (lastCol === col) ? !asc : (col === "name" || col === "stage" || col === "gate");
+      lastCol = col;
+      var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+      rows.sort(function (a, b) {
+        var av = a.getAttribute("data-" + col) || "", bv = b.getAttribute("data-" + col) || "";
+        if (col === "impact" || col === "eq") { return (asc ? 1 : -1) * (parseFloat(av) - parseFloat(bv)); }
+        return (asc ? 1 : -1) * av.localeCompare(bv);
+      });
+      rows.forEach(function (r) { tbody.appendChild(r); });
+    });
+  });
+})();
+</script>
 </body>
 </html>

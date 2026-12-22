@@ -841,10 +841,14 @@ def build_reports_router(*, auth_dependency: Any = None) -> Any:
                 "variance": await asyncio.to_thread(variance_explanations, name)}
 
     @router.get("/portfolio/lp-report", dependencies=deps, response_class=HTMLResponse)
-    async def lp_report(fund_name: str = "Portfolio", theme: str = "") -> HTMLResponse:
-        from impact_vision.impact.company_record import lp_report_view, render_lp_report
+    async def lp_report(fund_name: str = "Portfolio", theme: str = "", edition: str = "internal",
+                        lang: str = "en", investor_share: bool = False) -> HTMLResponse:
+        from impact_vision.impact.company_record import EDITIONS, lp_report_view, render_lp_report
 
-        view = await asyncio.to_thread(lp_report_view, fund_name[:120] or "Portfolio")
+        if edition not in EDITIONS:
+            raise HTTPException(status_code=400, detail=f"edition must be one of {', '.join(EDITIONS)}")
+        view = await asyncio.to_thread(lp_report_view, fund_name[:120] or "Portfolio", edition=edition, lang=lang,
+                                       show_investor_share=investor_share)
         return HTMLResponse(keyboard_scroll(render_lp_report(view, theme=theme)))
 
     @router.post("/companies/{name}/events", dependencies=deps)

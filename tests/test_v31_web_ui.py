@@ -194,3 +194,17 @@ def test_wide_portfolio_table_scrolls_from_the_keyboard(browser, report):
     page.keyboard.press("ArrowRight")
     page.wait_for_function("document.querySelector('.table-wrap').scrollLeft > 0")
     page.close()
+
+
+def test_lp_report_viewer_offers_edition_and_language(chat):
+    chat.goto("http://iv.test/")
+    chat.evaluate("openLpReport()")
+    edition, lang = chat.locator("#vLpEdition"), chat.locator("#vLang")
+    assert edition.is_visible() and lang.is_visible() and not chat.locator("#vAudience").is_visible()
+    assert "edition=internal" in chat.evaluate("viewerUrl()")
+    edition.select_option("external")
+    lang.select_option("zh-HK")
+    url = chat.evaluate("viewerUrl()")
+    assert "/portfolio/lp-report?" in url and "edition=external" in url and "lang=zh-HK" in url
+    chat.evaluate("closeViewer(); openPortfolio()")
+    assert not edition.is_visible() and "edition" not in chat.evaluate("viewerUrl()")

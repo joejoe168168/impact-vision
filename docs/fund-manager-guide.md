@@ -117,9 +117,54 @@ impact-vision monitoring remind --dry-run     # who would be reminded today
 ### LP report for the portfolio
 
 In the **Portfolio** panel, **Open LP report** shows expected and reported impact
-for every invested company. The button appears once one company is invested. From
-the viewer's **More** menu you can download the HTML or print to PDF. The
-page names each company, so check it before it leaves the fund.
+for every invested company, why results differ from the plan, material negative
+impacts, restated figures and a list of what the report leaves out. The button
+appears once one company is invested.
+
+Choose the **edition** before you download or print:
+
+- **Internal** is the default. It holds names, reasons and company text nobody has cleared.
+- **External** is for limited partners. It leaves out names, and any company
+  text until someone clears that exact wording. It still names each
+  company, so read it before it leaves the fund.
+
+```bash
+impact-vision portfolio lp-report --edition external --lang zh-HK --out lp-report.html
+impact-vision company texts "SunPath Energy Ltd"          # what is waiting for review
+impact-vision company review-text "SunPath Energy Ltd" "variance 2026" --reviewer "Your name"
+impact-vision portfolio self-check                         # gaps in the report; not verification
+```
+
+`--investor-share` adds your pro-rata share under each company total, once
+ownership is on file (`company set-terms`). It is not attribution.
+
+### Indicators, corrections and lessons
+
+`company indicators` writes one page per company: baseline, target, every
+reported period, gap, source, owner and evidence. If the unit or population
+changes, the series breaks and nothing is compared across it. When a figure for
+the same period changes, the old value is kept with the reason and author.
+
+```bash
+impact-vision company indicators "SunPath Energy Ltd" --out indicators.html
+impact-vision company corrections "SunPath Energy Ltd"
+impact-vision company add-lesson --help
+```
+
+The annual-results form asks for a reason when a figure looks unusual: a large
+change from last year, a likely ×1,000 slip or an impossible percentage. It never
+changes the figure.
+
+### Customer survey report
+
+Turn a CSV with one row per respondent into a page with Net Promoter Score, first
+access, quality of life, challenges and how many are unresolved, each with its
+sample size. Small groups are hidden. A benchmark appears only if you supply and cite one.
+
+```bash
+impact-vision survey report answers.csv --company "SunPath Energy Ltd" \
+  --segment Gender --invited 480 --sampling random --out survey.html
+```
 
 ### Exit assessment
 

@@ -282,7 +282,6 @@ table.factors td.num { white-space: nowrap; font-variant-numeric: tabular-nums; 
 .drivers .track span { display: block; height: 100%; background: var(--warning); }
 .drivers b { text-align: right; font-variant-numeric: tabular-nums; }
 .outcome .quote { color: var(--ink-2); margin-top: 10px; }
-@media print { .range .band, .range .mid, .drivers .track span { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .mref small { display: block; color: var(--ink-2); font-size: 0.8rem; line-height: 1.3; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -386,20 +385,6 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   .stage:not(:last-child)::after { display: none; }
 }
 @media (max-width: 480px) { .pathway { grid-template-columns: 1fr; } }
-@media print {
-  .glance-top { grid-template-columns: 190px 1fr; }
-  body { font-size: 9.8pt; }
-  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .tile { padding: 10px 12px; }
-  .tile .value { font-size: 1.45rem; }
-  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .stage:not(:last-child)::after { display: block; }
-  .stage li { font-size: 8.4pt; padding: 6px 8px; }
-  .bars .bl .note { font-size: 7.6pt; }
-  .pathway, .stage li, .wheel { break-inside: avoid; }
-  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path {
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
 
 .footer { color: var(--ink-2); font-size: 0.8rem; border-top: 1px solid var(--grid); padding-top: 12px; margin-top: 28px; }
 
@@ -417,28 +402,84 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 @media print {
   @page { size: A4; margin: 16mm 14mm 18mm; }
-  body { background: #fff; font-size: 10.5pt; }
+  body { background: #fff; font-size: 10pt; }
   .doc { max-width: none; padding: 0; }
   .card { border-color: #d0d0d0; padding: 12px 14px; margin-bottom: 12px; }
+  .glance-top { grid-template-columns: 190px 1fr; }
+  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { padding: 10px 12px; }
+  .tile .value { font-size: 1.45rem; }
+  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stage:not(:last-child)::after { display: block; }
+  .stage li { font-size: 8.4pt; padding: 6px 8px; }
+  .bars .bl .note { font-size: 7.6pt; }
+  thead { display: table-header-group; }
+  .pathway, .stage li, .wheel { break-inside: avoid; }
   .tile, .mind li, tr, .verdict { break-inside: avoid; }
   .card > h2, .card > .lede, h3 { break-after: avoid; }
   .no-print, .skip-link, details.twin { display: none !important; }
-  details > summary { display: none; }
+  details.twin > summary { display: none; }
   a { color: inherit; text-decoration: none; }
   .verdict { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before {
+  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before,
+  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path,
+  .range .band, .range .mid, .drivers .track span {
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (forced-colors: active) {
   .bars .fill { background: CanvasText; }
   .bars .bench { background: Highlight; }
 }
+
+/* Phones: tables ----------------------------------------------------------
+ * Screen only, so print and wider layouts are untouched. The header row uses
+ * the same grid as the body rows, so labels keep their place in any language. */
+@media screen and (max-width: 640px) {
+  .card { padding: 18px 14px; }
+  th, td { padding: 8px 6px; }
+
+  table.claims, table.claims thead, table.claims tbody, table.claims caption,
+  table.neg, table.neg thead, table.neg tbody,
+  #sec-5d .twin table, #sec-5d .twin thead, #sec-5d .twin tbody, #sec-5d .twin caption,
+  #sec-greenwashing table, #sec-greenwashing thead, #sec-greenwashing tbody { display: block; min-width: 0; }
+  table.claims colgroup { display: none; }
+  table.claims tr, table.neg tr, #sec-5d .twin tr, #sec-greenwashing tr { display: grid; gap: 4px 10px;
+    padding: 10px 6px; border-bottom: 1px solid var(--grid); }
+  table.claims thead tr, table.neg thead tr, #sec-5d .twin thead tr, #sec-greenwashing thead tr {
+    background: var(--surface-2); padding-block: 8px; }
+  table.claims :is(th, td), table.neg :is(th, td), #sec-5d .twin :is(th, td), #sec-greenwashing :is(th, td) {
+    padding: 0; border: 0; min-width: 0; text-align: left; background: none; overflow-wrap: anywhere; }
+
+  table.claims tr { grid-template-columns: 1fr 0.8fr 1.3fr; }        /* claim / type, level, signals / metric */
+  table.neg tr { grid-template-columns: 0.8fr 0.8fr 1.4fr; }         /* impact / severity, likelihood, band / control */
+  #sec-5d .twin tr { grid-template-columns: 0.8fr 1fr 1.2fr; }       /* dimension / score, benchmark, basis / notes */
+  #sec-greenwashing tr { grid-template-columns: 4.5rem 1fr; }        /* claim / risk, why / fix */
+  table.claims :is(th, td):is(:first-child, :last-child),
+  table.neg :is(th, td):is(:first-child, :last-child),
+  #sec-5d .twin :is(th, td):is(:first-child, :last-child),
+  #sec-greenwashing :is(th, td):is(:first-child, :last-child) { grid-column: 1 / -1; }
+  table.claims .sig, table.neg .pill { white-space: normal; }
+  .sig svg { flex: none; }
+
+  /* Tables that stay wide scroll sideways: edge shadows and a scrollbar show there is more. */
+  .table-wrap { padding-bottom: 6px; scrollbar-color: var(--muted) var(--surface-2);
+    background:
+      linear-gradient(to right, var(--surface) 40%, transparent) left / 32px 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 40%, transparent) right / 32px 100% no-repeat local,
+      linear-gradient(to right, var(--axis), transparent) left / 12px 100% no-repeat scroll,
+      linear-gradient(to left, var(--axis), transparent) right / 12px 100% no-repeat scroll; }
+  .table-wrap:focus-visible { outline-offset: -2px; }
+  /* Keep the company in view while its figures scroll. */
+  .table-wrap table.heat :is(th.co, td.co), .table-wrap table.lp :is(th, td):first-child { position: sticky; left: 0; z-index: 1;
+    background: var(--surface); }
+  .table-wrap table.heat td.co { white-space: normal; min-width: 96px; max-width: 120px; }
+}
 </style>
-<meta name="generator" content="Impact Vision 0.20.0">
+<meta name="generator" content="Impact Vision 0.31.0">
 <meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
-<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.">
+<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 12 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.">
 <meta name="ai-human-review" content="no">
-<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.20.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
+<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.31.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 12 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to report</a>
@@ -451,9 +492,9 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <p class="eyebrow">Impact assessment</p>
     <h1>BrightPath Finance</h1>
     <p class="meta">
-      fintech · Sub-Saharan Africa · <span class="nw">Generated 2026-11-10</span> · <span class="nw">IRIS+ 5.3c</span> · Source: brightpath_microfinance.pdf    </p>
+      fintech · Sub-Saharan Africa · <span class="nw">Generated 2026-12-22</span> · <span class="nw">IRIS+ 5.3c</span> · Source: brightpath_microfinance.pdf    </p>
     <p class="notice">Confidential — prepared for internal investment and LP use.</p>
-    <p class="ai-badges" aria-label="AI &amp; automation disclosure"><span class="chip ai"><span class="dot" aria-hidden="true"></span>Extracted by rules</span> <span class="chip ai"><span class="dot" aria-hidden="true"></span>2/21 scores estimated</span> </p>
+    <p class="ai-badges" aria-label="AI &amp; automation disclosure"><span class="chip ai"><span class="dot" aria-hidden="true"></span>Extracted by rules</span> <span class="chip ai"><span class="dot" aria-hidden="true"></span>12/21 scores estimated</span> </p>
   </div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
@@ -471,14 +512,14 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke-width="1.6"/><path d="M12 7v6" /><path d="M12 16.5v.5" /></svg>
     <strong>Evidence plan required</strong>
   </p>
-<p style="margin:0">Not a negative finding: the evidence plan below lists what to collect, biggest effect on the answer first.</p>  <ul class="why" aria-label="Why"><li>evidence quality moderate (40/100, needs 60)</li><li>the range is too wide to decide on (x10.6 from P10 to P90, needs x8 or less)</li></ul>
+<p style="margin:0">Not a negative finding: the evidence plan below lists what to collect, biggest effect on the answer first.</p>  <ul class="why" aria-label="Why"><li>provisional estimate: no measured change linked to the headline cohort</li><li>evidence quality moderate (40/100, needs 60)</li><li>the range is too wide to decide on (x26.1 from P10 to P90, needs x8 or less)</li></ul>
 <p class="confidence">Evidence quality: 40/100 · moderate</p></section>
 
 <section class="kpis" aria-label="Headline numbers">
   <div class="tile">
     <p class="label">Expected impact</p>
-    <p class="value">17</p>
-    <p class="sub">depth-weighted person-years · P10 5 – P90 54</p>
+    <p class="value">2,000</p>
+    <p class="sub">depth-weighted stakeholder-years · P10 410 – P90 11,000</p>
   </div>
   <div class="tile">
     <p class="label">Evidence quality</p>
@@ -500,7 +541,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 <section id="sec-mind" class="card" aria-labelledby="h-mind">
   <h2 id="h-mind"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/><path d="M9.5 19h5M10.5 21.5h3"/></svg></span>What would change our mind</h2>
   <p class="lede">The evidence that would narrow the range most, in order.</p>
-  <ol class="mind"><li><span class="what">Compare with a group that did not get the product (a comparison group or a credible baseline), ideally run by someone independent.</span><span class="why">Moves evidence from level 2 to 3, nets out deadweight and narrows the range (now ×10.6 from P10 to P90).</span></li><li><span class="what">Have the headline reach figure (85 women) verified by a third party.</span><span class="why">Reach drives most of the remaining uncertainty.</span></li><li><span class="what">Back the main figures with data: monitoring records, surveys or audited accounts.</span><span class="why">Evidence quality is moderate (40/100).</span></li></ol>
+  <ol class="mind"><li><span class="what">Measure how much life changes for the clients (before/after on the outcome that matters, e.g. income, cost, health or learning).</span><span class="why">Depth of change is assumed, and it carries 62% of the uncertainty.</span></li><li><span class="what">Compare with a group that did not get the product (a comparison group or a credible counterfactual), ideally run by someone independent.</span><span class="why">Verification of a figure does not establish what would have happened anyway.</span></li><li><span class="what">Back the main figures with data: monitoring records, surveys or audited accounts.</span><span class="why">Evidence quality is moderate (40/100).</span></li></ol>
 </section>
 
 <section id="sec-impact" class="card" aria-labelledby="h-impact">
@@ -510,37 +551,38 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <div class="eq"><p class="label">Evidence quality</p><p class="value">40<small>/100</small></p><p class="sub">moderate · NESTA 2</p></div>
 <div class="eq"><p class="label">Data completeness</p><p class="value">47<small>%</small></p><p class="sub">of the sector&#39;s core metrics reported</p></div>  </div>
   <div class="outcome">
-    <h3>People · women</h3>
-    <p class="headline"><b>17</b> depth-weighted person-years</p>
-    <div class="range" role="img" aria-label="P10 5 · P50 17 · P90 54">
-      <span class="band" style="left:20.3%;width:59.400000000000006%"></span>
-      <span class="mid" style="left:51.1%"></span>
+    <h3>Stakeholder outcome · clients</h3>
+    <p class="headline"><b>2,000</b> depth-weighted stakeholder-years</p>
+    <p class="small muted">1 unit = one of the clients whose outcome is fully changed for one year. It counts depth as well as numbers, so it is far below the number reached.</p>
+    <div class="range" role="img" aria-label="P10 410 · P50 2,000 · P90 11,000">
+      <span class="band" style="left:16.5%;width:67.0%"></span>
+      <span class="mid" style="left:49.5%"></span>
     </div>
-    <p class="range-labels"><span>P10 5</span><span>P50 17</span><span>P90 54</span></p>
-    <p class="small muted">wide uncertainty: P90 is ×10.6 the P10</p>
+    <p class="range-labels"><span>P10 410</span><span>P50 2,000</span><span>P90 11,000</span></p>
+    <p class="small muted">wide uncertainty: P90 is ×26.1 the P10</p>
     <div class="two-col">
       <div>
         <h4>What goes into it</h4>
         <table class="small factors"><caption class="sr-only">What goes into it</caption>
-          <tbody><tr><th scope="row">Reach</th><td class="num">85</td><td class="muted">85 women reported (NESTA 2); also reported, not the headline: 45,000 clients</td></tr><tr><th scope="row">Depth of change</th><td class="num">32%</td><td class="muted">32% change reported (NESTA 2)</td></tr><tr><th scope="row">Duration (years)</th><td class="num">2</td><td class="muted">typical for fintech</td></tr><tr><th scope="row">Without deadweight</th><td class="num">70%</td><td class="muted">no comparison group: ~30% would have happened anyway</td></tr><tr><th scope="row">Attribution</th><td class="num">70%</td><td class="muted">share credited to the enterprise</td></tr><tr><th scope="row">Probability of success</th><td class="num">65%</td><td class="muted">evidence level 2</td></tr></tbody>
+          <tbody><tr><th scope="row">Reach</th><td class="num">45,000</td><td class="muted">45,000 clients reported (NESTA 2)</td></tr><tr><th scope="row">Depth of change</th><td class="num">10%</td><td class="muted">no change measured: an assumed 10%</td></tr><tr><th scope="row">Duration (years)</th><td class="num">2</td><td class="muted">typical for fintech</td></tr><tr><th scope="row">Without deadweight</th><td class="num">70%</td><td class="muted">no comparison group: ~30% would have happened anyway</td></tr><tr><th scope="row">Attribution</th><td class="num">70%</td><td class="muted">share credited to the enterprise</td></tr><tr><th scope="row">Probability of success</th><td class="num">50%</td><td class="muted">evidence level 1</td></tr></tbody>
         </table>
       </div>
       <div>
         <h4>What drives the uncertainty</h4>
-        <ul class="drivers"><li><span>Reach</span><span class="track" aria-hidden="true"><span style="width:30%"></span></span><b>30%</b></li><li><span>Duration (years)</span><span class="track" aria-hidden="true"><span style="width:29%"></span></span><b>29%</b></li><li><span>Depth of change</span><span class="track" aria-hidden="true"><span style="width:29%"></span></span><b>29%</b></li></ul>
-        <p class="quote small">“We employ 180 permanent staff (OI8869: 180), including 85 women (OI6213: 85) and 12 female managers (OI1571: 12).”<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></p>
+        <ul class="drivers"><li><span>Depth of change</span><span class="track" aria-hidden="true"><span style="width:62%"></span></span><b>62%</b></li><li><span>Duration (years)</span><span class="track" aria-hidden="true"><span style="width:16%"></span></span><b>16%</b></li><li><span>Reach</span><span class="track" aria-hidden="true"><span style="width:15%"></span></span><b>15%</b></li></ul>
+        <p class="quote small">“We serve 45,000 clients (PI4060: 45,000), 68% of them women.”<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></p>
       </div>
     </div>
   </div>
-</section>
+<h4>Targets stated (to compare with actual results later)</h4><ul class="small"><li>We set 3 social and 2 environmental targets each year (OD4091) and publish an annual impact report (OI4732).</li></ul></section>
 
 <section id="sec-glance" class="card" aria-labelledby="h-glance">
   <h2 id="h-glance"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg></span>Impact at a glance</h2>
   <p class="lede">Material SDGs and how the company&#39;s activities lead to outcomes, from the claims in the documents.</p>
   <div class="glance">
     <div class="glance-top">
-      <svg class="wheel" viewBox="0 0 260 260" role="img" aria-label="SDG alignment"><path d="M131.44,10.01 A120.0,120.0 0 0 1 172.00,17.59 L153.10,68.18 A66.0,66.0 0 0 0 130.79,64.00 Z" fill="#E5243B"><title>SDG 1 · No Poverty · 38/100</title></path><text x="147.1" y="38.6" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">1</text><path d="M174.69,18.63 A120.0,120.0 0 0 1 209.77,40.36 L173.88,80.70 A66.0,66.0 0 0 0 154.58,68.75 Z" fill="#DDA63A"><title>SDG 2 · Zero Hunger · 35/100</title></path><text x="179.0" y="50.9" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">2</text><path d="M211.90,42.30 A120.0,120.0 0 0 1 236.77,75.23 L188.72,99.87 A66.0,66.0 0 0 0 175.05,81.76 Z" fill="var(--grid)"><title>SDG 3</title></path><text x="204.2" y="74.0" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">3</text><path d="M238.05,77.80 A120.0,120.0 0 0 1 249.35,117.49 L195.64,123.12 A66.0,66.0 0 0 0 189.43,101.29 Z" fill="var(--grid)"><title>SDG 4</title></path><text x="219.4" y="104.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">4</text><path d="M249.61,120.36 A120.0,120.0 0 0 1 245.80,161.45 L193.69,147.30 A66.0,66.0 0 0 0 195.79,124.70 Z" fill="#FF3A21"><title>SDG 5 · Gender Equality · 38/100</title></path><text x="222.6" y="138.6" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">5</text><path d="M245.02,164.22 A120.0,120.0 0 0 1 226.62,201.16 L183.14,169.14 A66.0,66.0 0 0 0 193.26,148.82 Z" fill="var(--grid)"><title>SDG 6</title></path><text x="213.3" y="171.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">6</text><path d="M224.89,203.46 A120.0,120.0 0 0 1 194.39,231.26 L165.42,185.69 A66.0,66.0 0 0 0 182.19,170.40 Z" fill="var(--grid)"><title>SDG 7</title></path><text x="192.7" y="198.7" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">7</text><path d="M191.94,232.78 A120.0,120.0 0 0 1 153.46,247.68 L142.91,194.73 A66.0,66.0 0 0 0 164.07,186.53 Z" fill="#A21942"><title>SDG 8 · Decent Work and Economic Growth · 37/100</title></path><text x="163.6" y="216.7" text-anchor="middle" dominant-baseline="central" style="fill:#ffffff" aria-hidden="true">8</text><path d="M150.63,248.21 A120.0,120.0 0 0 1 109.37,248.21 L118.65,195.02 A66.0,66.0 0 0 0 141.35,195.02 Z" fill="#FD6925"><title>SDG 9 · Industry, Innovation and Infrastructure · 36/100</title></path><text x="130.0" y="223.0" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">9</text><path d="M106.54,247.68 A120.0,120.0 0 0 1 68.06,232.78 L95.93,186.53 A66.0,66.0 0 0 0 117.09,194.73 Z" fill="#DD1367"><title>SDG 10 · Reduced Inequalities · 33/100</title></path><text x="96.4" y="216.7" text-anchor="middle" dominant-baseline="central" style="fill:#ffffff" aria-hidden="true">10</text><path d="M65.61,231.26 A120.0,120.0 0 0 1 35.11,203.46 L77.81,170.40 A66.0,66.0 0 0 0 94.58,185.69 Z" fill="var(--grid)"><title>SDG 11</title></path><text x="67.3" y="198.7" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">11</text><path d="M33.38,201.16 A120.0,120.0 0 0 1 14.98,164.22 L66.74,148.82 A66.0,66.0 0 0 0 76.86,169.14 Z" fill="var(--grid)"><title>SDG 12</title></path><text x="46.7" y="171.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">12</text><path d="M14.20,161.45 A120.0,120.0 0 0 1 10.39,120.36 L64.21,124.70 A66.0,66.0 0 0 0 66.31,147.30 Z" fill="var(--grid)"><title>SDG 13</title></path><text x="37.4" y="138.6" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">13</text><path d="M10.65,117.49 A120.0,120.0 0 0 1 21.95,77.80 L70.57,101.29 A66.0,66.0 0 0 0 64.36,123.12 Z" fill="var(--grid)"><title>SDG 14</title></path><text x="40.6" y="104.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">14</text><path d="M23.23,75.23 A120.0,120.0 0 0 1 48.10,42.30 L84.95,81.76 A66.0,66.0 0 0 0 71.28,99.87 Z" fill="var(--grid)"><title>SDG 15</title></path><text x="55.8" y="74.0" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">15</text><path d="M50.23,40.36 A120.0,120.0 0 0 1 85.31,18.63 L105.42,68.75 A66.0,66.0 0 0 0 86.12,80.70 Z" fill="var(--grid)"><title>SDG 16</title></path><text x="81.0" y="50.9" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">16</text><path d="M88.00,17.59 A120.0,120.0 0 0 1 128.56,10.01 L129.21,64.00 A66.0,66.0 0 0 0 106.90,68.18 Z" fill="var(--grid)"><title>SDG 17</title></path><text x="112.9" y="38.6" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">17</text><text class="center-num" x="130.0" y="124.0" text-anchor="middle" dominant-baseline="central">6</text><text class="center-lbl" x="130.0" y="148.0" text-anchor="middle">material goals</text></svg>
-<ul class="wheel-legend"><li class="lbar"><span><span class="sdg-chip" style="background:#FF3A21" aria-hidden="true"></span>SDG 5 · Gender Equality</span><span class="track" aria-hidden="true"><span style="width:37.8%"></span></span><b>38</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#E5243B" aria-hidden="true"></span>SDG 1 · No Poverty</span><span class="track" aria-hidden="true"><span style="width:37.7%"></span></span><b>38</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#A21942" aria-hidden="true"></span>SDG 8 · Decent Work and Economic Growth</span><span class="track" aria-hidden="true"><span style="width:37.3%"></span></span><b>37</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#FD6925" aria-hidden="true"></span>SDG 9 · Industry, Innovation and Infrastructure</span><span class="track" aria-hidden="true"><span style="width:35.5%"></span></span><b>36</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#DDA63A" aria-hidden="true"></span>SDG 2 · Zero Hunger</span><span class="track" aria-hidden="true"><span style="width:35.2%"></span></span><b>35</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#DD1367" aria-hidden="true"></span>SDG 10 · Reduced Inequalities</span><span class="track" aria-hidden="true"><span style="width:32.7%"></span></span><b>33</b></li></ul>    </div>
+      <svg class="wheel" viewBox="0 0 260 260" role="img" aria-label="SDG alignment"><path d="M131.44,10.01 A120.0,120.0 0 0 1 172.00,17.59 L153.10,68.18 A66.0,66.0 0 0 0 130.79,64.00 Z" fill="#E5243B"><title>SDG 1 · No Poverty · 38/100</title></path><text x="147.1" y="38.6" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">1</text><path d="M174.69,18.63 A120.0,120.0 0 0 1 209.77,40.36 L173.88,80.70 A66.0,66.0 0 0 0 154.58,68.75 Z" fill="#DDA63A"><title>SDG 2 · Zero Hunger · 32/100</title></path><text x="179.0" y="50.9" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">2</text><path d="M211.90,42.30 A120.0,120.0 0 0 1 236.77,75.23 L188.72,99.87 A66.0,66.0 0 0 0 175.05,81.76 Z" fill="var(--grid)"><title>SDG 3</title></path><text x="204.2" y="74.0" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">3</text><path d="M238.05,77.80 A120.0,120.0 0 0 1 249.35,117.49 L195.64,123.12 A66.0,66.0 0 0 0 189.43,101.29 Z" fill="var(--grid)"><title>SDG 4</title></path><text x="219.4" y="104.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">4</text><path d="M249.61,120.36 A120.0,120.0 0 0 1 245.80,161.45 L193.69,147.30 A66.0,66.0 0 0 0 195.79,124.70 Z" fill="#FF3A21"><title>SDG 5 · Gender Equality · 38/100</title></path><text x="222.6" y="138.6" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">5</text><path d="M245.02,164.22 A120.0,120.0 0 0 1 226.62,201.16 L183.14,169.14 A66.0,66.0 0 0 0 193.26,148.82 Z" fill="var(--grid)"><title>SDG 6</title></path><text x="213.3" y="171.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">6</text><path d="M224.89,203.46 A120.0,120.0 0 0 1 194.39,231.26 L165.42,185.69 A66.0,66.0 0 0 0 182.19,170.40 Z" fill="var(--grid)"><title>SDG 7</title></path><text x="192.7" y="198.7" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">7</text><path d="M191.94,232.78 A120.0,120.0 0 0 1 153.46,247.68 L142.91,194.73 A66.0,66.0 0 0 0 164.07,186.53 Z" fill="#A21942"><title>SDG 8 · Decent Work and Economic Growth · 37/100</title></path><text x="163.6" y="216.7" text-anchor="middle" dominant-baseline="central" style="fill:#ffffff" aria-hidden="true">8</text><path d="M150.63,248.21 A120.0,120.0 0 0 1 109.37,248.21 L118.65,195.02 A66.0,66.0 0 0 0 141.35,195.02 Z" fill="#FD6925"><title>SDG 9 · Industry, Innovation and Infrastructure · 36/100</title></path><text x="130.0" y="223.0" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">9</text><path d="M106.54,247.68 A120.0,120.0 0 0 1 68.06,232.78 L95.93,186.53 A66.0,66.0 0 0 0 117.09,194.73 Z" fill="#DD1367"><title>SDG 10 · Reduced Inequalities · 33/100</title></path><text x="96.4" y="216.7" text-anchor="middle" dominant-baseline="central" style="fill:#ffffff" aria-hidden="true">10</text><path d="M65.61,231.26 A120.0,120.0 0 0 1 35.11,203.46 L77.81,170.40 A66.0,66.0 0 0 0 94.58,185.69 Z" fill="var(--grid)"><title>SDG 11</title></path><text x="67.3" y="198.7" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">11</text><path d="M33.38,201.16 A120.0,120.0 0 0 1 14.98,164.22 L66.74,148.82 A66.0,66.0 0 0 0 76.86,169.14 Z" fill="var(--grid)"><title>SDG 12</title></path><text x="46.7" y="171.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">12</text><path d="M14.20,161.45 A120.0,120.0 0 0 1 10.39,120.36 L64.21,124.70 A66.0,66.0 0 0 0 66.31,147.30 Z" fill="var(--grid)"><title>SDG 13</title></path><text x="37.4" y="138.6" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">13</text><path d="M10.65,117.49 A120.0,120.0 0 0 1 21.95,77.80 L70.57,101.29 A66.0,66.0 0 0 0 64.36,123.12 Z" fill="var(--grid)"><title>SDG 14</title></path><text x="40.6" y="104.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">14</text><path d="M23.23,75.23 A120.0,120.0 0 0 1 48.10,42.30 L84.95,81.76 A66.0,66.0 0 0 0 71.28,99.87 Z" fill="var(--grid)"><title>SDG 15</title></path><text x="55.8" y="74.0" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">15</text><path d="M50.23,40.36 A120.0,120.0 0 0 1 85.31,18.63 L105.42,68.75 A66.0,66.0 0 0 0 86.12,80.70 Z" fill="var(--grid)"><title>SDG 16</title></path><text x="81.0" y="50.9" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">16</text><path d="M88.00,17.59 A120.0,120.0 0 0 1 128.56,10.01 L129.21,64.00 A66.0,66.0 0 0 0 106.90,68.18 Z" fill="var(--grid)"><title>SDG 17</title></path><text x="112.9" y="38.6" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">17</text><text class="center-num" x="130.0" y="124.0" text-anchor="middle" dominant-baseline="central">6</text><text class="center-lbl" x="130.0" y="148.0" text-anchor="middle">material goals</text></svg>
+<ul class="wheel-legend"><li class="lbar"><span><span class="sdg-chip" style="background:#FF3A21" aria-hidden="true"></span>SDG 5 · Gender Equality</span><span class="track" aria-hidden="true"><span style="width:37.8%"></span></span><b>38</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#E5243B" aria-hidden="true"></span>SDG 1 · No Poverty</span><span class="track" aria-hidden="true"><span style="width:37.7%"></span></span><b>38</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#A21942" aria-hidden="true"></span>SDG 8 · Decent Work and Economic Growth</span><span class="track" aria-hidden="true"><span style="width:37.3%"></span></span><b>37</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#FD6925" aria-hidden="true"></span>SDG 9 · Industry, Innovation and Infrastructure</span><span class="track" aria-hidden="true"><span style="width:35.5%"></span></span><b>36</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#DD1367" aria-hidden="true"></span>SDG 10 · Reduced Inequalities</span><span class="track" aria-hidden="true"><span style="width:32.7%"></span></span><b>33</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#DDA63A" aria-hidden="true"></span>SDG 2 · Zero Hunger</span><span class="track" aria-hidden="true"><span style="width:32.5%"></span></span><b>32</b></li></ul>    </div>
     <div class="pathway">
       <div class="stage">
         <h3>What they do</h3>
@@ -548,11 +590,11 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
       </div>
       <div class="stage">
         <h3>Outputs</h3>
-<p class="empty">Nothing reported yet</p>      </div>
+        <ul><li>We serve 45,000 clients (PI4060: 45,000), 68% of them women.<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li></ul>
+      </div>
       <div class="stage">
         <h3>Outcomes</h3>
-        <ul><li>We serve 45,000 clients (PI4060: 45,000), 68% of them women.<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>We employ 180 permanent staff (OI8869: 180), including 85 women (OI6213: 85) and 12 female managers (OI1571: 12).<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>Revenue grew 32% last year (FP4761: 32%).<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li></ul>
-      </div>
+<p class="empty">Nothing reported yet</p>      </div>
       <div class="stage">
         <h3>Targets</h3>
 <p class="empty">Nothing reported yet</p>      </div>
@@ -574,7 +616,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
       <div class="fill" style="width:50.0%"></div>
 <div class="bench" style="left:calc(70.0% - 1px)"></div>    </div>
     <div class="bv">2.5</div>
-    <div class="bl">How much<span class="note">OI4724 (Workers Earning a Living Wage or Higher)</span></div>
+    <div class="bl">How much<span class="note">Not reported yet: OI4724 (Workers Earning a Living Wage or Higher)</span></div>
     <div class="track" title="How much: 2.0/5 · Benchmark 2.8">
       <div class="fill" style="width:40.0%"></div>
 <div class="bench" style="left:calc(55.99999999999999% - 1px)"></div>    </div>
@@ -596,7 +638,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <div class="table-wrap"><table>
       <caption>Five Dimensions of Impact</caption>
       <thead><tr><th scope="col">Dimension</th><th scope="col" class="num">Score</th><th scope="col" class="num">Benchmark</th><th scope="col">Evidence</th><th scope="col">Notes</th></tr></thead>
-      <tbody><tr><th scope="row">What</th><td class="num">1.5</td><td class="num">3.2</td><td>partial evidence</td><td>2 metrics reported · 0 of 14 reference metrics</td></tr><tr><th scope="row">Who</th><td class="num">2.5</td><td class="num">3.5</td><td>evidence-based</td><td>5 metrics reported · 0 of 6 reference metrics</td></tr><tr><th scope="row">How much</th><td class="num">2.0</td><td class="num">2.8</td><td>partial evidence</td><td>OI4724 (Workers Earning a Living Wage or Higher)</td></tr><tr><th scope="row">Contribution</th><td class="num">1.5</td><td class="num">2.5</td><td>estimated</td><td></td></tr><tr><th scope="row">Risk</th><td class="num">1.2</td><td class="num">2.8</td><td>estimated</td><td>Estimated from sector/description · 4 reference metrics to track</td></tr></tbody>
+      <tbody><tr><th scope="row">What</th><td class="num">1.5</td><td class="num">3.2</td><td>partial evidence</td><td>2 metrics reported · 0 of 14 reference metrics</td></tr><tr><th scope="row">Who</th><td class="num">2.5</td><td class="num">3.5</td><td>evidence-based</td><td>5 metrics reported · 0 of 6 reference metrics</td></tr><tr><th scope="row">How much</th><td class="num">2.0</td><td class="num">2.8</td><td>partial evidence</td><td>Not reported yet: OI4724 (Workers Earning a Living Wage or Higher)</td></tr><tr><th scope="row">Contribution</th><td class="num">1.5</td><td class="num">2.5</td><td>estimated</td><td></td></tr><tr><th scope="row">Risk</th><td class="num">1.2</td><td class="num">2.8</td><td>estimated</td><td>Estimated from sector/description · 4 reference metrics to track</td></tr></tbody>
     </table></div>
   </details>
   <h3 style="margin-top:20px">Contribution: enterprise and investor</h3>
@@ -612,7 +654,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 <section id="sec-sdg" class="card" aria-labelledby="h-sdg">
   <h2 id="h-sdg"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg></span>SDG alignment</h2>
   <p class="lede">Material goals only (claimed, inferred from the business, or evidenced by a goal-specific metric), scored 0–100.</p>
-  <div class="bars" role="img" aria-label="SDG alignment: SDG 5 38, SDG 1 38, SDG 8 37, SDG 9 36, SDG 2 35, SDG 10 33">
+  <div class="bars" role="img" aria-label="SDG alignment: SDG 5 38, SDG 1 38, SDG 8 37, SDG 9 36, SDG 10 33, SDG 2 32">
     <div class="bl"><span class="sdg-chip" style="background:#FF3A21" aria-hidden="true"></span>SDG 5 · Gender Equality<span class="note">medium confidence</span></div>
     <div class="track" title="SDG 5: 38/100"><div class="fill" style="width:37.8%"></div></div>
     <div class="bv">38</div>
@@ -625,19 +667,19 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <div class="bl"><span class="sdg-chip" style="background:#FD6925" aria-hidden="true"></span>SDG 9 · Industry, Innovation and Infrastructure<span class="note">medium confidence</span></div>
     <div class="track" title="SDG 9: 36/100"><div class="fill" style="width:35.5%"></div></div>
     <div class="bv">36</div>
-    <div class="bl"><span class="sdg-chip" style="background:#DDA63A" aria-hidden="true"></span>SDG 2 · Zero Hunger<span class="note">medium confidence</span></div>
-    <div class="track" title="SDG 2: 35/100"><div class="fill" style="width:35.2%"></div></div>
-    <div class="bv">35</div>
     <div class="bl"><span class="sdg-chip" style="background:#DD1367" aria-hidden="true"></span>SDG 10 · Reduced Inequalities<span class="note">medium confidence</span></div>
     <div class="track" title="SDG 10: 33/100"><div class="fill" style="width:32.7%"></div></div>
     <div class="bv">33</div>
+    <div class="bl"><span class="sdg-chip" style="background:#DDA63A" aria-hidden="true"></span>SDG 2 · Zero Hunger<span class="note">medium confidence</span></div>
+    <div class="track" title="SDG 2: 32/100"><div class="fill" style="width:32.5%"></div></div>
+    <div class="bv">32</div>
   </div>
   <div class="axis-row" aria-hidden="true"><span></span><span class="ticks"><span style="left:0%">0</span><span style="left:20%">20</span><span style="left:40%">40</span><span style="left:60%">60</span><span style="left:80%">80</span><span style="left:100%">100</span></span><span></span></div>
 <p class="small muted" style="margin:12px 0 0">Other goals (context only): 3, 4, 6, 7, 11, 12, 13, 14, 15, 16</p>  <details class="twin"><summary>Show as table</summary>
     <div class="table-wrap"><table>
       <caption>SDG alignment</caption>
       <thead><tr><th scope="col">Goal</th><th scope="col" class="num">Score</th><th scope="col">Confidence</th><th scope="col">Matched metrics</th></tr></thead>
-      <tbody><tr><th scope="row">SDG 5 · Gender Equality</th><td class="num">38</td><td>medium confidence</td><td>OI1571, OI6213</td></tr><tr><th scope="row">SDG 1 · No Poverty</th><td class="num">38</td><td>medium confidence</td><td>PI4060</td></tr><tr><th scope="row">SDG 8 · Decent Work and Economic Growth</th><td class="num">37</td><td>medium confidence</td><td>OI6213, OI8869</td></tr><tr><th scope="row">SDG 9 · Industry, Innovation and Infrastructure</th><td class="num">36</td><td>medium confidence</td><td>OI8869, PI4060</td></tr><tr><th scope="row">SDG 2 · Zero Hunger</th><td class="num">35</td><td>medium confidence</td><td>PI4060</td></tr><tr><th scope="row">SDG 10 · Reduced Inequalities</th><td class="num">33</td><td>medium confidence</td><td>PI4060</td></tr></tbody>
+      <tbody><tr><th scope="row">SDG 5 · Gender Equality</th><td class="num">38</td><td>medium confidence</td><td>OI1571, OI6213</td></tr><tr><th scope="row">SDG 1 · No Poverty</th><td class="num">38</td><td>medium confidence</td><td>PI4060</td></tr><tr><th scope="row">SDG 8 · Decent Work and Economic Growth</th><td class="num">37</td><td>medium confidence</td><td>OI6213, OI8869</td></tr><tr><th scope="row">SDG 9 · Industry, Innovation and Infrastructure</th><td class="num">36</td><td>medium confidence</td><td>OI8869, PI4060</td></tr><tr><th scope="row">SDG 10 · Reduced Inequalities</th><td class="num">33</td><td>medium confidence</td><td>PI4060</td></tr><tr><th scope="row">SDG 2 · Zero Hunger</th><td class="num">32</td><td>medium confidence</td><td>—</td></tr></tbody>
     </table></div>
   </details>
 </section>
@@ -648,7 +690,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   <div class="table-wrap"><table class="claims"><colgroup><col class="c-claim"><col class="c-type"><col class="c-level"><col class="c-sig"><col class="c-metric"></colgroup>
     <caption>Claims (5)</caption>
     <thead><tr><th scope="col">Claim</th><th scope="col">Type</th><th scope="col" class="num">NESTA level</th><th scope="col">Evidence</th><th scope="col">Metric</th></tr></thead>
-    <tbody><tr><td>We serve 45,000 clients (PI4060: 45,000), 68% of them women. <small class="cite">p. 3</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>PI4060</b> <small>Client Individuals: Total</small></span></td></tr><tr><td>We employ 180 permanent staff (OI8869: 180), including 85 women (OI6213: 85) and 12 female managers (OI1571: 12). <small class="cite">p. 4</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI8869</b> <small>Permanent Employees: Total</small></span></td></tr><tr><td>Revenue grew 32% last year (FP4761: 32%). <small class="cite">p. 5</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>Portfolio at risk over 30 days is 3.1%. <small class="cite">p. 5</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>Our own footprint is 120 tCO2e (OI1479: 120 tCO2e), of which 80 tCO2e are direct Scope 1 emissions (OI4112: 80 tCO2e). <small class="cite">p. 5</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI1479</b> <small>Greenhouse Gas Emissions: Total</small></span><span class="mref"><b>OI4112</b> <small>Greenhouse Gas Emissions: Direct (Scope 1)</small></span></td></tr></tbody>
+    <tbody><tr><td>We serve 45,000 clients (PI4060: 45,000), 68% of them women. <small class="cite">p. 3</small></td><td>output</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>PI4060</b> <small>Client Individuals: Total</small></span></td></tr><tr><td>We employ 180 permanent staff (OI8869: 180), including 85 women (OI6213: 85) and 12 female managers (OI1571: 12). <small class="cite">p. 4</small></td><td>company figure</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI8869</b> <small>Permanent Employees: Total</small></span></td></tr><tr><td>Revenue grew 32% last year (FP4761: 32%). <small class="cite">p. 5</small></td><td>company figure</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>Portfolio at risk over 30 days is 3.1%. <small class="cite">p. 5</small></td><td>company figure</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>Our own footprint is 120 tCO2e (OI1479: 120 tCO2e), of which 80 tCO2e are direct Scope 1 emissions (OI4112: 80 tCO2e). <small class="cite">p. 5</small></td><td>own footprint</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI1479</b> <small>Greenhouse Gas Emissions: Total</small></span><span class="mref"><b>OI4112</b> <small>Greenhouse Gas Emissions: Direct (Scope 1)</small></span></td></tr></tbody>
   </table></div>
   <div class="table-wrap" style="margin-top:16px"><table>
     <caption>Metrics (8)</caption>
@@ -709,16 +751,16 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   <p class="lede">De-duplicated next steps, most important first.</p>
   <div class="table-wrap"><table>
     <thead><tr><th scope="col" class="num">#</th><th scope="col">Action plan</th><th scope="col">Area</th></tr></thead>
-    <tbody><tr><td class="num"><span class="prio top">1</span></td><td>Coverage is below 60%. Focus on closing gaps in the IRIS+ Core Metric Set to achieve baseline compliance.</td><td>Metrics</td></tr><tr><td class="num"><span class="prio top">2</span></td><td>Priority missing metrics: FP2635 (Non-Performing Loans (Portfolio at Risk): 30 Days), OD8350 (Client Model), OI4753 (Client Protection Policy), OI5049 (Client Feedback System), PI9319 (Client Retention Rate)</td><td>Metrics</td></tr><tr><td class="num"><span class="prio top">3</span></td><td>Strengthen outcome measurement: define WHAT outcomes you contribute to with specific metrics</td><td>Impact</td></tr><tr><td class="num"><span class="prio">4</span></td><td>Assess CONTRIBUTION: establish counterfactual or benchmark comparison</td><td>Impact</td></tr><tr><td class="num"><span class="prio">5</span></td><td>Evaluate RISK: assess evidence risk, execution risk, and external risk factors</td><td>Impact</td></tr><tr><td class="num"><span class="prio">6</span></td><td>Report the negative impacts that matter for fintech, e.g. Effective Interest Rate (EIR) (PI7467); Repayment Capacity Analysis (PI4733); Client Protection Policy (OI4753)</td><td>Evidence quality</td></tr><tr><td class="num"><span class="prio">7</span></td><td>Include risk-oriented and negative-impact metrics alongside positive outcomes</td><td>Evidence quality</td></tr><tr><td class="num"><span class="prio">8</span></td><td>Obtain third-party verification or implement a recognized measurement framework</td><td>Evidence quality</td></tr><tr><td class="num"><span class="prio">9</span></td><td>Report Non-Performing Loans (Portfolio at Risk): 30 Days (FP2635); Board of Directors: Female (OI8118); Product Targeted to Women (PD5677) to strengthen SDG 5 evidence (2/168 currently tracked)</td><td>SDGs</td></tr><tr><td class="num"><span class="prio">10</span></td><td>Add impact themes: Diversity And Inclusion, Employment</td><td>SDGs</td></tr></tbody>
+    <tbody><tr><td class="num"><span class="prio top">1</span></td><td>Measure how much life changes for the clients (before/after on the outcome that matters, e.g. income, cost, health or learning).</td><td>Impact estimate</td></tr><tr><td class="num"><span class="prio top">2</span></td><td>Compare with a group that did not get the product (a comparison group or a credible counterfactual), ideally run by someone independent.</td><td>Impact estimate</td></tr><tr><td class="num"><span class="prio top">3</span></td><td>Back the main figures with data: monitoring records, surveys or audited accounts.</td><td>Impact estimate</td></tr><tr><td class="num"><span class="prio">4</span></td><td>Priority missing metrics: FP2635 (Non-Performing Loans (Portfolio at Risk): 30 Days), PI9319 (Client Retention Rate), OI4724 (Workers Earning a Living Wage or Higher)</td><td>Metrics</td></tr><tr><td class="num"><span class="prio">5</span></td><td>Report the negative impacts that matter for fintech, e.g. Effective Interest Rate (EIR) (PI7467); Repayment Capacity Analysis (PI4733); Non-Performing Loans (Portfolio at Risk): 30 Days (FP2635)</td><td>Evidence quality</td></tr><tr><td class="num"><span class="prio">6</span></td><td>Include risk-oriented and negative-impact metrics alongside positive outcomes</td><td>Evidence quality</td></tr><tr><td class="num"><span class="prio">7</span></td><td>Obtain third-party verification or implement a recognized measurement framework</td><td>Evidence quality</td></tr><tr><td class="num"><span class="prio">8</span></td><td>Report Non-Performing Loans (Portfolio at Risk): 30 Days (FP2635); Board of Directors: Female (OI8118); Product Targeted to Women (PD5677) to strengthen SDG 5 evidence (2/168 currently tracked)</td><td>SDGs</td></tr><tr><td class="num"><span class="prio">9</span></td><td>Add impact themes: Diversity And Inclusion, Employment</td><td>SDGs</td></tr><tr><td class="num"><span class="prio">10</span></td><td>Add specific outcome descriptions related to &#34;Zero Hunger&#34; targets in company documentation</td><td>SDGs</td></tr></tbody>
   </table></div>
 </section>
 
 <section id="sec-appendix" class="card" aria-labelledby="h-appendix">
   <h2 id="h-appendix"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></span>Methodology and definitions</h2>
   <h3 class="small">How this report was produced</h3>
-  <ul class="small"><li>Claims are extracted from the documents and graded on the NESTA standards of evidence; quantities are mapped to IRIS+ metric IDs only when unit and context are unambiguous.</li><li>Five Dimensions scores (1–5) come from reported metrics where available and from document text otherwise; the evidence label says which.</li><li>SDG scores (0–100) combine goal-specific metric coverage, inference from the business and impact themes; cross-cutting metrics count at reduced weight.</li><li>Greenwashing risk weights claim–metric gaps (30%), missing negative impacts (20%), vague language (20%), selective reporting (15%) and lack of verification (15%).</li><li>The IC gate applies the fund thesis thresholds; failures caused by missing data are reported as insufficient evidence, not as a negative finding.</li><li>Scores use methodology v1.2.0 (config e0d5e058eba0); reports are comparable only when both match.</li><li>Expected impact (methodology 2.2.0, illustrative): reach × depth × duration × (1 − deadweight) × attribution × probability of success; each factor&#39;s spread follows its NESTA evidence level; 4000 seeded Monte Carlo draws give P10/P50/P90. Evidence quality and data completeness are reported separately, never multiplied in.</li></ul>
+  <ul class="small"><li>Claims are extracted from the documents and graded on the NESTA standards of evidence; quantities are mapped to IRIS+ metric IDs only when unit and context are unambiguous.</li><li>Five Dimensions scores (1–5) come from reported metrics where available and from document text otherwise; the evidence label says which.</li><li>SDG scores (0–100) combine goal-specific metric coverage, inference from the business and impact themes; cross-cutting metrics count at reduced weight.</li><li>Greenwashing risk weights claim–metric gaps (30%), missing negative impacts (20%), vague language (20%), selective reporting (15%) and lack of verification (15%).</li><li>The IC gate applies the fund thesis thresholds; failures caused by missing data are reported as insufficient evidence, not as a negative finding.</li><li>Scores use methodology v1.3.0 (config e2b9fbaee20b); reports are comparable only when both match.</li><li>Expected impact (methodology 2.4.0, illustrative): reach × depth × duration × (1 − deadweight) × attribution × probability of success; each factor&#39;s spread follows its NESTA evidence level; 4000 seeded Monte Carlo draws give P10/P50/P90. Evidence quality and data completeness are reported separately, never multiplied in.</li></ul>
   <h3 class="small" id="ai-disclosure">AI &amp; automation disclosure</h3>
-  <p class="small">Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.</p>
+  <p class="small">Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 12 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.</p>
   <div class="table-wrap"><table class="small">
     <caption class="sr-only">AI &amp; automation disclosure</caption>
     <tbody><tr><th scope="row">Claim extraction</th><td>rules</td></tr><tr><th scope="row">Score calculation</th><td>deterministic model</td></tr><tr><th scope="row">Metric / SDG tagging</th><td>rules</td></tr><tr><th scope="row">Narrative drafting</th><td>not used</td></tr></tbody>
@@ -729,7 +771,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 <footer class="footer">
 <p style="margin:0 0 4px"><a href="#ai-disclosure">AI &amp; automation disclosure</a></p>
-  <p style="margin:0 0 4px">Methodology v2.2.0 (expected impact, IC gate) · v1.2.0 (5D, SDG, greenwashing) · config e0d5e058eba0</p>
+  <p style="margin:0 0 4px">Methodology v2.4.0 (expected impact, IC gate) · v1.3.0 (5D, SDG, greenwashing) · config e2b9fbaee20b</p>
 <p style="margin:0">Generated by Impact Vision — open-source impact measurement.</p></footer>
 </main>
 <script>

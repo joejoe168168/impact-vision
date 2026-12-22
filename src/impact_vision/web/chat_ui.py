@@ -1308,6 +1308,7 @@ function viewerParams() {
 function viewerUrl() {
   if (S.viewing.portfolio || S.viewing.engagements || S.viewing.lp) {
     const p = new URLSearchParams(); if ($('#vTheme').value) p.set('theme', $('#vTheme').value);
+    if (S.viewing.lp) { p.set('edition', $('#vLpEdition').value); p.set('lang', $('#vLang').value); }
     const page = S.viewing.engagements ? 'engagements/view' : S.viewing.lp ? 'portfolio/lp-report' : 'portfolio/view';
     return '/api/v1/chat/' + page + '?' + p.toString();
   }
@@ -1384,6 +1385,9 @@ function openViewer(rep, mode = 'report') {
   S.viewKind = mode === 'technical' ? 'technical' : 'report';
   $('#app').inert = true;
   $$('.report-only').forEach((el) => { el.hidden = !rep.id || S.viewKind === 'technical'; });
+  $('#vLpEdition').closest('label').hidden = !rep.lp;
+  $('#vLpEdition').value = 'internal';
+  if (rep.lp) $('#vLang').closest('label').hidden = false;
   $('.theme-control', $('#viewer')).hidden = S.viewKind === 'technical';
   $('#vMore').open = false;
   $('#vAudience').value = mode === 'share' ? 'public' : 'full';
@@ -1430,7 +1434,7 @@ async function downloadViewerHtml() {
       const blob = new Blob([html], {type: 'text/html'});
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = (rep.engagements ? 'engagements' : rep.lp ? 'lp_impact_report' : 'portfolio_home') + '.html';
+      a.download = (rep.engagements ? 'engagements' : rep.lp ? 'lp_impact_report_' + $('#vLpEdition').value : 'portfolio_home') + '.html';
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       return;
     }
@@ -2147,7 +2151,7 @@ async function boot() {
     if (S.analyzeNext) analyzeFiles(e.target.files); else uploadFiles(e.target.files);
     S.analyzeNext = false; e.target.value = '';
   };
-  $('#vAudience').onchange = $('#vLang').onchange = $('#vTheme').onchange = changeViewerSelection;
+  $('#vAudience').onchange = $('#vLang').onchange = $('#vLpEdition').onchange = $('#vTheme').onchange = changeViewerSelection;
   $('#vClose').onclick = closeViewer; $('#vOpen').onclick = openViewerTab;
   $('#vDownload').onclick = downloadViewerHtml; $('#vPrint').onclick = printViewer;
   $('#vShare').onclick = openShareOptions; $('#vSign').onclick = signOff;
@@ -2392,6 +2396,9 @@ _HTML = r"""<!DOCTYPE html>
       <option value="full">Full · internal</option><option value="ic">IC · internal</option>
       <option value="lp">LP · confidential</option><option value="regulator">Regulator · confidential</option>
       <option value="public">Public</option>
+    </select></label>
+    <label hidden>Edition <select id="vLpEdition">
+      <option value="internal">Internal</option><option value="external">External · for LPs</option>
     </select></label>
     <label class="report-only"><span>Language</span><select id="vLang">
       <option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option>

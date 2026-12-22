@@ -196,3 +196,10 @@ def test_engine_snapshots_are_per_person(home):
         assert other.load_by_id(cwd, "s1") is None and not other.list_snapshots(cwd)
     assert ana.load_by_id(cwd, "x/../session-s1") is None
     assert _session_backend("default", "local") is DEFAULT_SESSION_BACKEND
+
+
+def test_lp_report_route_passes_the_edition(home):
+    client = _client(ANA)
+    assert "External edition" in client.get("/api/v1/chat/portfolio/lp-report?edition=external").text
+    assert "Internal edition" in client.get("/api/v1/chat/portfolio/lp-report").text
+    assert client.get("/api/v1/chat/portfolio/lp-report?edition=draft").status_code == 400

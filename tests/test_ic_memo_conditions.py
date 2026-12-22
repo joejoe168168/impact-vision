@@ -115,7 +115,7 @@ def test_assess_cli_takes_a_thesis(tmp_path) -> None:
     summary = json.loads(out.output[out.output.index("{"):])
     thesis = summary["fund_thesis"]
     assert {k: thesis[k] for k in ("name", "example")} == {"name": "Harbour Inclusion Fund II", "example": False}
-    assert thesis["found_via"] == "explicit" and thesis["path"].endswith("thesis.yaml")
+    assert thesis["found_via"] == "explicit" and thesis["path"] == "thesis.yaml"
     assert summary["suggested_conditions"]
     missing = runner.invoke(app, ["assess", deck, "-o", str(tmp_path / "b"), "--thesis", str(tmp_path / "nope.yaml")])
     assert missing.exit_code == 1

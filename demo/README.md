@@ -34,7 +34,7 @@ deliverables, checklist progress and due dates; dates are relative to the day
 the demo was generated).
 
 Every report carries an **AI & automation disclosure** and the **scoring
-methodology version** (currently 1.1.0) with a config hash.
+methodology version** with a config hash.
 
 Regenerate everything (PDFs need the `[pdf]` extra or `IMPACT_VISION_CHROMIUM`):
 

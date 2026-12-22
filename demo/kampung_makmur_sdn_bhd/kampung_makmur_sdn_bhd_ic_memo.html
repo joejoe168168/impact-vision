@@ -403,13 +403,206 @@ summary:focus-visible, .toc a:focus-visible {
   aside.toc { display: none; }
   .skip-link { display: none; }
   .report-hero { border-color: #ccc; }
-  section.card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; page-break-inside: avoid; }
-  .kpi-tile { box-shadow: none; break-inside: avoid; }
-  h2.section-title { break-after: avoid; }
+  section.card { box-shadow: none; border: 1px solid #ccc; }
+  .kpi-tile, tr { box-shadow: none; break-inside: avoid; }
+  thead { display: table-header-group; }
+  h2.section-title, h3 { break-after: avoid; }
+  .bar-fill, .pill, .callout, .evidence-badge {
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
 }
-</style><meta name="generator" content="Impact Vision 0.20.0">
+</style><style>/* Internal review papers: report_v2 provides the base components, including the skip link. */
+:root {
+  --page:#eef3f5; --surface:#fff; --surface-2:#eff5f6; --border:#d3dee2;
+  --ink:#112e43; --ink-2:#385568; --muted:#506978; --brand:#08665e; --link:#08665e;
+  --good:#087568; --good-ink:#075c51; --good-wash:#e5f4ef;
+  --warning:#ae6617; --warning-ink:#814408; --warning-wash:#fcf3e3;
+  --critical:#99372b; --critical-ink:#923128; --critical-wash:#fcece8;
+  --radius:6px; --radius-sm:4px; --accent:#0b776d;
+  --display:Georgia,"Noto Serif","Times New Roman",serif;
+}
+html:lang(zh-HK) { --font:"Noto Sans CJK HK","PingFang HK","Microsoft JhengHei",sans-serif;
+  --display:"Noto Serif CJK HK","Songti TC",serif; }
+html:lang(zh-CN) { --font:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --display:"Noto Serif CJK SC","Songti SC",serif; }
+@media screen and (prefers-color-scheme:dark) {
+  :root { --page:#0b1822; --surface:#132737; --surface-2:#1d3444; --border:#365366;
+    --ink:#f1f7fa; --ink-2:#cbdce5; --muted:#afc8d5; --link:#78e2cf; --brand:#78e2cf;
+    --accent:#7ee3d5; --good:#68d2b8; --good-ink:#93e9d1; --good-wash:#123a37;
+    --warning:#efb75e; --warning-ink:#ffd59a; --warning-wash:#3c3022;
+    --critical:#f4a793; --critical-ink:#ffb3a0; --critical-wash:#442723; }
+}
+body { font-size:15px; font-variant-numeric:tabular-nums; }
+a { color:var(--link); }
+.page { grid-template-columns:206px minmax(0,1fr); max-width:1230px; gap:24px; }
+.memo-main { background:var(--surface); border:1px solid var(--border); overflow-wrap:anywhere; }
+table.data { overflow-wrap:break-word; }  /* "anywhere" lets columns shrink until words split */
+aside.toc { border:0; border-top:3px solid var(--primary); border-radius:0; padding:18px 0;
+  background:none; max-height:calc(100vh - 48px); overflow-y:auto; }
+aside.toc h4 { font-size:.88em; }
+aside.toc a { padding:7px 8px; border-radius:0; }
+aside.toc a:hover { background:var(--surface); }
+.report-hero { background:#112e43; color:white; padding:30px 34px 24px; border:0; margin:0; border-radius:0; }
+.report-hero .eyebrow { color:#a5e1d6; letter-spacing:.13em; font-size:.81em; }
+.report-hero h1 { font:600 clamp(1.8rem,3vw,2.45rem)/1.16 var(--display); letter-spacing:-.02em; }
+.report-hero .subtitle,.report-hero .meta-row b { color:white; }
+.report-hero .meta-row { color:#dfebf0; gap:6px 24px; border-top:1px solid #476375; padding-top:12px; }
+.report-hero .tag-row { gap:4px 14px; margin-top:8px; }
+.report-hero .tag { padding:0; color:#b1e3da; border:0; background:none; }
+.memo-main .review-strip { --stripe:var(--primary); background:var(--surface-2); border:0;
+  border-left:5px solid var(--stripe); padding:19px 30px; margin:0; border-radius:0; }
+.review-strip.warn { --stripe:var(--warning); background:var(--warning-light); }
+.review-strip.danger { --stripe:var(--critical); background:var(--danger-light); }
+.review-strip.ok { --stripe:var(--success); background:var(--success-light); }
+.review-strip h2 { font-size:.8em; font-weight:700; text-transform:uppercase; letter-spacing:.1em; }
+.decision { font-size:1.42em; line-height:1.25; font-weight:700; margin:.2em 0; }
+.drivers,.verdict-note { margin-top:8px; font-size:.94em; }
+.drivers ul { padding-left:1.25em; }
+.muted,.scope-note { color:var(--text-secondary); }
+.scope-note { font-size:.91em; margin-top:6px; }
+.kpi-strip { display:flex; flex-wrap:wrap; margin:0; gap:0; border-bottom:1px solid var(--border); }
+.kpi-strip .kpi-tile { flex:1 1 27%; min-width:0; border:0; border-radius:0; padding:17px 22px;
+  background:var(--surface); border-top:1px solid var(--border); border-inline-end:1px solid var(--border); }
+.dd-paper .kpi-strip .kpi-tile { flex-basis:25%; }
+.kpi-tile::before { display:none; }
+.kpi-tile .kpi-label { display:flex; align-items:center; gap:5px; flex-wrap:wrap; font-size:.79em;
+  color:var(--text-secondary); letter-spacing:.025em; text-transform:none; margin-bottom:4px; }
+.kpi-tile .kpi-value { font-size:1.6em; line-height:1.2; color:var(--ink); }
+.kpi-tile .kpi-sub { font-size:.84em; margin-top:4px; }
+.kpi-tile .kpi-badge,.pill { font-size:.82em; border-radius:3px; padding:2px 7px; white-space:normal; }
+.kpi-tile .kpi-badge { font-size:.9em; }
+section.card { padding:23px 32px 22px; margin:0; border:0; border-radius:0; border-bottom:1px solid var(--border); }
+section[id],.q-card { scroll-margin-top:18px; }
+h2.section-title { color:var(--ink); font:600 1.45em/1.23 var(--display); margin:0 0 10px; }
+h2.section-title::before { display:none; }
+h3 { color:var(--primary); font-size:1em; margin:14px 0 6px; }
+.section-lede { margin-bottom:12px; }
+.card .score-card { display:flex; align-items:center; gap:12px; padding:12px 18px; text-align:left; }
+.score-card .value { font-size:1.6em; }
+.score-card .label { margin:0; letter-spacing:.025em; }
+.bar-track,.bar-fill { border-radius:2px; }
+.bar-track { height:6px; background:var(--border); }
+.callout { margin:12px 0 0; padding:12px 15px; border-left-width:3px; }
+.card p + p { margin-top:6px; }
+table.data { font-size:.92em; border:none; border-radius:0; margin:12px 0 3px; }
+table.data th { text-transform:none; font-weight:650; font-size:.92em; letter-spacing:0; overflow-wrap:normal;
+  color:var(--ink); background:var(--surface-2); padding:9px 11px; border-top:1px solid var(--border); }
+table.data td { padding:10px 11px; vertical-align:top; line-height:1.45; }
+table.data tbody tr:last-child td { border-bottom:1px solid var(--border); }
+table.data tbody tr:hover td { background:var(--surface-2); }
+table .num { text-align:right; }
+#gate td:nth-child(2) .pill,#impact2 td:nth-child(2),#impact2 td:nth-child(3) { white-space:nowrap; }
+#gate td:nth-child(3) { min-width:4.7em; }
+#target-conditions td:first-child,#target-conditions td:nth-child(3) { overflow-wrap:break-word; }
+.worklist { list-style:none; counter-reset:work; }
+.worklist > li { display:grid; grid-template-columns:2.5em 1fr; padding:11px 0;
+  border-top:1px solid var(--border); counter-increment:work; }
+.worklist > li::before { content:counter(work,decimal-leading-zero); color:var(--primary);
+  font:600 1.14em/1.35 var(--display); }
+.worklist a { color:var(--ink); text-decoration-color:var(--primary); text-underline-offset:.2em; }
+.worklist .muted { display:block; font-size:.91em; margin-top:3px; }
+.worklist .topic { font-size:.81em; font-weight:650; color:var(--primary); margin-bottom:4px; }
+.topic code { margin-left:10px; color:var(--text-secondary); }
+.footer { text-align:left; margin:0; padding:20px 32px; background:var(--surface-2); }
+/* DD workpaper. Each open item keeps its source ID in addition to the running number. */
+.dd-paper .area-name { width:38%; }
+.dd-paper td .bar-track { margin-top:4px; }
+.dd-paper .q-band { margin:20px 0 6px; padding-bottom:7px; border-bottom:2px solid var(--primary); }
+.q-cat { margin:0 0 12px; }
+.q-cat > summary,#addressed summary { cursor:pointer; color:var(--ink); font-weight:650; }
+.q-cat > summary { background:var(--surface-2); padding:9px 13px; }
+.q-cat-count { margin-left:10px; font-weight:500; font-size:.91em; }
+.q-card { border-bottom:1px solid var(--border); padding:16px 13px; }
+.q-card:target { background:var(--surface-2); }
+.q-head { display:flex; align-items:center; gap:8px; font-size:.83em; color:var(--text-secondary); flex-wrap:wrap; }
+.q-head .pill { margin-left:auto; }
+.q-id { font-family:var(--font-mono); color:var(--primary); font-weight:650; }
+.q-text { font-weight:650; margin:5px 0; }
+.q-followup,.q-evidence,.q-answer,.questionnaire-footer { font-size:.89em; color:var(--text-secondary); }
+.q-evidence { margin:6px 0; }
+.q-evidence ul { margin-left:1.3em; }
+.q-answer { display:flex; align-items:baseline; gap:1em; }
+.q-answer-slot { flex:1; border-bottom:1px dotted var(--muted); }
+.questionnaire-footer { margin-top:12px; }
+#evidence-gaps td label { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+#evidence-gaps input { accent-color:var(--primary); }
+@media screen and (max-width:900px) {
+  .page { grid-template-columns:minmax(0,1fr); gap:0; padding:12px; }
+  aside.toc { display:flex; position:static; gap:0 12px; padding:4px 0 8px; overflow-x:auto; }
+  aside.toc h4 { display:none; }
+  aside.toc a { white-space:nowrap; padding:6px; }
+}
+@media screen and (max-width:680px) {
+  .page { padding:0; }
+  .report-hero,section.card,.footer { padding:18px 16px; }
+  .memo-main .review-strip { padding:15px; }
+  .memo-main .kpi-strip .kpi-tile { flex-basis:50%; padding:13px; }
+  .kpi-tile .kpi-value { font-size:1.35em; }
+  table.data th,table.data td { padding:8px; }
+  table.data { overflow-wrap:normal; }
+  .dd-paper .area-name { min-width:125px; }
+  .q-card { padding:13px 4px; }
+  .worklist > li { grid-template-columns:2em 1fr; }
+}
+/* Tables and the contents strip scroll sideways on phones: edge shadows and a scrollbar show there is more. */
+@media screen and (max-width:760px) {
+  section.card table.data,aside.toc { scrollbar-color:var(--muted) var(--surface-2); --edge:var(--surface);
+    --edge-shadow:color-mix(in srgb,var(--muted) 45%,transparent);
+    background:
+      linear-gradient(to right,var(--edge) 40%,transparent) left/32px 100% no-repeat local,
+      linear-gradient(to left,var(--edge) 40%,transparent) right/32px 100% no-repeat local,
+      linear-gradient(to right,var(--edge-shadow),transparent) left/10px 100% no-repeat scroll,
+      linear-gradient(to left,var(--edge-shadow),transparent) right/10px 100% no-repeat scroll; }
+  aside.toc { --edge:var(--page); }
+  table.data:focus-visible,aside.toc:focus-visible { outline:2px solid var(--link); outline-offset:-2px; }
+}
+@page { size:A4; margin:16mm 14mm 18mm; }
+@media print {
+  :root { color-scheme:light; }
+  body { font-size:10pt; line-height:1.37; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  .memo-main { border:0; }
+  .report-hero { padding:0 0 7pt; border-top:3pt solid var(--brand); background:white; color:var(--ink); }
+  .report-hero .eyebrow { color:var(--primary); margin:7pt 0 4pt; }
+  .report-hero h1 { font-size:21pt; margin-bottom:3pt; }
+  .report-hero .meta-row,.report-hero .tag-row { color:var(--ink-2); border:0; gap:3pt 12pt; margin-top:4pt; padding:0; }
+  .report-hero .meta-row b,.report-hero .tag,.report-hero .subtitle { color:var(--ink); }
+  .memo-main .review-strip { padding:8pt 10pt; }
+  .decision { font-size:13pt; }
+  .scope-note,.drivers,.verdict-note { margin-top:3pt; }
+  .kpi-strip .kpi-tile { padding:6pt 8pt; }
+  .kpi-tile .kpi-value { font-size:13pt; }
+  .kpi-tile .kpi-sub,.kpi-tile .kpi-label { font-size:8.5pt; margin:2pt 0; }
+  section.card { margin:0; padding:11pt 0 7pt; }
+  h2.section-title { font-size:13.5pt; margin-bottom:5pt; }
+  h3,.cards-row,.callout { margin:6pt 0 3pt; }
+  .callout,.card .score-card { padding:6pt 8pt; }
+  .section-lede { margin:0 0 6pt; }
+  section.card table.data { display:table; width:100%; overflow:visible; font-size:9.3pt; margin:6pt 0 3pt; }
+  table.data th,table.data td { padding:5pt; }
+  .ic-paper section.card { padding:9pt 0 5pt; }
+  .ic-paper table.data td,.ic-paper table.data th { padding:4pt 5pt; }
+  #five-d td:first-child { overflow-wrap:normal; }
+  #gate td:nth-child(3) { min-width:7.5em; }
+  .ic-paper #sdg { break-inside:avoid; break-after:avoid; }
+  table.data td[style] { min-width:0!important; font-size:9pt!important; }
+  #five-d td:nth-child(3),#categories td:nth-child(3) { width:15%; }
+  .worklist > li { padding:5pt 0; }
+  .q-cat > summary { padding:5pt; }
+  .q-card { padding:6pt 5pt 8pt; }
+  .q-text,.q-evidence { margin:3pt 0; }
+  .q-answer { margin-top:4pt; }
+  .footer { padding:8pt; }
+  details::details-content { display:block; content-visibility:visible; }
+  thead { display:table-header-group; }
+  h2,h3,summary,.section-lede,thead { break-after:avoid; break-inside:avoid; }
+  .report-hero,.review-strip,.kpi-strip,.worklist > li,.q-card,.cards-row,#thesis-fit,.callout,
+  tr,.footer { break-inside:avoid; }
+  /* The information request can be printed on its own without the internal review. */
+  .dd-paper #follow-up + #questionnaire { break-before:page; break-after:page; }
+}
+</style><meta name="generator" content="Impact Vision 0.31.0">
 <meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
-<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.">
+<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.">
 <meta name="ai-human-review" content="no">
-<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.20.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
-</head><body><a class="skip-link" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><div class="page"><aside class="toc"><h4>On this page</h4><a href="#impact2">Expected impact</a><a href="#thesis-fit">1. Thesis fit</a><a href="#five-d">2. 5-Dimension</a><a href="#sdg">3. SDG alignment</a><a href="#dd-gw">4. DD & greenwashing</a><a href="#gate">5. IC gate detail</a><a href="#target-conditions">6. Impact target conditions</a><a href="#rec">7. Recommendation</a></aside><div class="memo-main"><div class="report-hero">  <div class="eyebrow">Investment Committee Memo</div>  <h1>Kampung Makmur Sdn Bhd</h1>  <p class="subtitle">Expected impact is quantified and the evidence is good enough for the investment committee.</p>  <div class="meta-row"><span><b>Date:</b> 2026-11-10</span><span><b>Fund:</b> Example Climate Fund I (bundled example thesis)</span><span><b>Sector:</b> agriculture</span><span><b>Geography:</b> Malaysia</span><span><b>IC gate:</b> Ready for IC</span></div>  <div class="tag-row"><span class="tag">Smallholder Agriculture</span><span class="tag">Food Security</span><span class="tag">Renewable Energy</span><span class="tag">Water</span><span class="tag">Sustainable Water Management</span><span class="tag">Climate Mitigation</span></div></div><div class="kpi-strip"><div class="kpi-tile pass">  <div class="kpi-label">IC Gate</div>  <div class="kpi-value">READY</div>  <div class="kpi-sub">evidence quality 63/100 · thesis checks: insufficient evidence</div></div><div class="kpi-tile neutral">  <div class="kpi-label">Expected impact</div>  <div class="kpi-value">61</div>  <div class="kpi-sub">depth-weighted person-years · P10 26 – P90 140</div></div><div class="kpi-tile neutral">  <div class="kpi-label">5D Overall</div>  <div class="kpi-value"><span class="grade-C">1.9<span style="font-size:0.55em;color:var(--text-muted)">/5</span></span></div>  <div class="kpi-sub">Grade C · partial</div></div><div class="kpi-tile warn">  <div class="kpi-label">Top SDG</div>  <div class="kpi-value">SDG 7</div>  <div class="kpi-sub">Affordable and Clean Energy · 43/100</div></div><div class="kpi-tile warn">  <div class="kpi-label">DD Coverage</div>  <div class="kpi-value">42%</div>  <div class="kpi-sub">Checklist addressed</div></div><div class="kpi-tile pass">  <div class="kpi-label">Greenwashing risk <span class="kpi-badge pass">low risk</span></div>  <div class="kpi-value">38/100</div>  <div class="kpi-sub">Substantive with Gaps</div></div></div><section class='card' id='impact2'><h2 class='section-title'>Expected impact</h2><p>Evidence quality <b>63/100</b> (good) · data completeness <b>18%</b></p><table class='data'><thead><tr><th>Outcome</th><th>P50</th><th>P10 – P90</th><th>Unit</th><th>Uncertainty</th></tr></thead><tbody><tr><td>People · households</td><td class='num'><b>61</b></td><td class='num'>26 – 140</td><td>depth-weighted person-years</td><td>moderate</td></tr><tr><td>Climate · tCO2e</td><td class='num'><b>860</b></td><td class='num'>300 – 2,300</td><td>tCO2e</td><td>wide</td></tr></tbody></table><h3>Evidence plan</h3><ol><li><b>Report the sector&#x27;s core metrics: Payments to Supplier Individuals: Smallholder, Water Withdrawn, Waste Produced: Total.</b> <span class='muted'>Only 18% of the core set is reported.</span></li></ol></section><section class="card" id="thesis-fit"><h2 class="section-title">Impact thesis fit</h2><p class="section-lede">Fund thesis: <b>Example Climate Fund I</b> (impact_first, vintage 2024).</p><div class="callout warn"><b>Example thesis.</b> These weights and thresholds come from the bundled example thesis, not from your fund. Pass --thesis &lt;file&gt; or create data/fund_thesis.yaml to assess against your own thesis.</div><div class="cards-row"><div class="score-card"><div class="value">1.95<span style="font-size:0.45em;color:var(--text-muted)">/5</span></div><div class="label">Fund-weighted 5D</div></div><div class="score-card"><div class="value">30<span style="font-size:0.45em;color:var(--text-muted)">/100</span></div><div class="label">Fund-weighted SDG</div></div></div></section><section class="card" id="five-d"><h2 class="section-title">5-Dimension impact score</h2><table class="data"><thead><tr><th>Dimension</th><th>Score</th><th>Progress</th><th>Provenance</th><th>Notes</th></tr></thead><tbody><tr><td><b>What</b></td><td>2.3</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:46%"></div></div></td><td>partial</td><td style="font-size:0.88em;color:var(--text-secondary)">2 metrics reported · 1 of 25 reference metrics</td></tr><tr><td><b>Who</b></td><td>2.5</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:50%"></div></div></td><td>evidence-based</td><td style="font-size:0.88em;color:var(--text-secondary)">3 metrics reported · 1 of 10 reference metrics</td></tr><tr><td><b>How Much</b></td><td>1.7</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:34%"></div></div></td><td>partial</td><td style="font-size:0.88em;color:var(--text-secondary)">Scale=1.7, Depth=1.7, Duration=1.7</td></tr><tr><td><b>Contribution</b></td><td>1.9</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:38%"></div></div></td><td>estimated</td><td style="font-size:0.88em;color:var(--text-secondary)">Depth=1.9, Duration=1.9</td></tr><tr><td><b>Risk</b></td><td>1.3</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:26%"></div></div></td><td>estimated</td><td style="font-size:0.88em;color:var(--text-secondary)">Estimated from sector/description · 4 reference metrics to track</td></tr></tbody></table><div class="callout"><b>Recommendations</b><ul><li>Measure HOW MUCH: track scale (# stakeholders), depth (degree of change), and duration</li><li>Assess CONTRIBUTION: establish counterfactual or benchmark comparison</li><li>Evaluate RISK: assess evidence risk, execution risk, and external risk factors</li></ul></div></section><section class="card" id="sdg"><h2 class="section-title">SDG alignment (top 5)</h2><p class="section-lede"><span class="tag sdg-tag"><span class="sdg-dot" style="background:#FCC30B" aria-hidden="true"></span>SDG 7 · 43/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#DDA63A" aria-hidden="true"></span>SDG 2 · 39/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#3F7E44" aria-hidden="true"></span>SDG 13 · 37/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#26BDE2" aria-hidden="true"></span>SDG 6 · 30/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#FF3A21" aria-hidden="true"></span>SDG 5 · 28/100</span></p><table class="data"><thead><tr><th>SDG</th><th>Score</th><th>Targets matched</th><th>Basis</th></tr></thead><tbody><tr><td>SDG 7 — Affordable and Clean Energy</td><td>43/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core_set)</td></tr><tr><td>SDG 2 — Zero Hunger</td><td>39/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core_set)</td></tr><tr><td>SDG 13 — Climate Action</td><td>37/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core_set)</td></tr><tr><td>SDG 6 — Clean Water and Sanitation</td><td>30/100</td><td>0</td><td style="font-size:0.85em;color:var(--text-secondary)">estimated (core_set)</td></tr><tr><td>SDG 5 — Gender Equality</td><td>28/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core_set)</td></tr></tbody></table></section><section class="card" id="dd-gw"><h2 class="section-title">DD & greenwashing</h2><h3>Due-diligence checklist coverage</h3><div class="bar-track" style="height:14px"><div class="bar-fill orange" style="width:41%"></div></div><p style="margin-top:6px;font-size:0.88em;color:var(--text-secondary)">41.7% of checklist items addressed in the document.</p><h3>Greenwashing composite</h3><p>Composite risk: <b>38.0/100</b> — <span class="pill pass">Substantive with Gaps</span></p></section><section class="card" id="gate"><h2 class="section-title">IC gate detail</h2><table class="data"><thead><tr><th>Check</th><th>Status</th><th>Actual</th><th>Threshold</th><th>Note</th></tr></thead><tbody><tr><td>5D overall score</td><td><span class="pill warn">Needs data</span></td><td>1.9</td><td>2.5</td><td style="font-size:0.88em;color:var(--text-secondary)">5D overall 1.9 vs. min 2.5</td></tr><tr><td>Top SDG score</td><td><span class="pill warn">Needs data</span></td><td>43.3</td><td>60.0</td><td style="font-size:0.88em;color:var(--text-secondary)">SDG 7 (Affordable and Clean Energy): 43.3 vs. min 60.0</td></tr><tr><td>DD checklist coverage</td><td><span class="pill warn">Needs data</span></td><td>41.7</td><td>70.0</td><td style="font-size:0.88em;color:var(--text-secondary)">41.7% covered vs. min 70.0%</td></tr><tr><td>Greenwashing risk</td><td><span class="pill pass">PASS</span></td><td>38.0</td><td>40.0</td><td style="font-size:0.88em;color:var(--text-secondary)">Risk 38.0 vs. max 40.0</td></tr><tr><td>Exclusion screening</td><td><span class="pill pass">PASS</span></td><td>pass</td><td>must pass</td><td style="font-size:0.88em;color:var(--text-secondary)">All exclusions cleared</td></tr><tr><td>Forbidden sector check</td><td><span class="pill pass">PASS</span></td><td>agriculture</td><td>mining, extractives, tobacco, controversial weapons</td><td style="font-size:0.88em;color:var(--text-secondary)">Sector not on the forbidden list</td></tr></tbody></table><div class="callout warn"><b>Evidence to collect before IC</b> (missing data, not negative findings)<ul><li>5D overall 1.9 vs. min 2.5</li><li>SDG 7 (Affordable and Clean Energy): 43.3 vs. min 60.0</li><li>41.7% covered vs. min 70.0%</li></ul></div></section><section class="card" id="target-conditions"><h2 class="section-title">Impact targets as investment conditions</h2><p class="section-lede">No binding impact targets have been set yet. Suggested conditions, drawn from the evidence plan and the company&#x27;s own targets, for the committee to adopt, amend or drop:</p><table class="data"><thead><tr><th>Type</th><th>Suggested condition</th><th>When</th><th>Why</th></tr></thead><tbody><tr><td>Covenant</td><td>Report progress against the company&#x27;s own target: “Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027.”</td><td>reported every year</td><td>The company states this target; a covenant makes it binding rather than aspirational.</td></tr><tr><td>Reporting requirement</td><td>Report the sector&#x27;s core metrics: Payments to Supplier Individuals: Smallholder, Water Withdrawn, Waste Produced: Total.</td><td>in each annual report</td><td>Only 18% of the core set is reported.</td></tr></tbody></table></section><section class="card" id="rec"><h2 class="section-title">Recommendation</h2><div class="callout ok" style="font-size:1.02em"><b>Ready for IC</b> — Expected impact is quantified and the evidence is good enough for the investment committee.</div><p class="verdict-note"><b>Note:</b> Ready, with 18% of the core metric set reported.</p><p class="muted">Fund thesis checks: INSUFFICIENT EVIDENCE</p></section><div class="footer">Generated by <a href="https://github.com/joejoe168168/impact-vision">Impact Vision</a> — open-source impact measurement.<br><span>Review before submission. Not investment advice. Methodology v2.2.0 (expected impact, IC gate) · v1.2.0 (5D, SDG, greenwashing) · config e0d5e058eba0</span><br><span class="ai-disclosure">Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.</span></div></div></div></main></body></html>
+<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.31.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
+</head><body><a class="skip-link" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><div class="page ic-paper"><aside class="toc"><h4>On this page</h4><a href="#rec">1. Recommendation</a><a href="#impact2">2. Expected impact</a><a href="#thesis-fit">3. Thesis fit</a><a href="#target-conditions">4. Impact target conditions</a><a href="#gate">5. IC gate detail</a><a href="#dd-gw">6. DD &amp; greenwashing</a><a href="#five-d">7. 5-Dimension</a><a href="#sdg">8. SDG alignment</a></aside><div class="memo-main"><div class="report-hero">  <div class="eyebrow">Investment Committee Memo</div>  <h1>Kampung Makmur Sdn Bhd</h1>    <div class="meta-row"><span><b>Date:</b> 2026-12-22</span><span><b>Fund:</b> Example Climate Fund I (bundled example thesis)</span><span><b>Sector:</b> agriculture</span><span><b>Geography:</b> Malaysia</span></div>  <div class="tag-row"><span class="tag">Smallholder Agriculture</span><span class="tag">Food Security</span><span class="tag">Renewable Energy</span><span class="tag">Water</span><span class="tag">Sustainable Water Management</span><span class="tag">Climate Mitigation</span></div></div><section class="review-strip ok" id="rec"><h2>Recommendation</h2><p class="decision">Ready for IC</p><p>Expected impact is quantified and the evidence is good enough for the investment committee.</p><div class="drivers"><b>Decision drivers</b><ul><li>evidence quality good (63/100)</li><li>people impact P50 47 depth-weighted household-years</li><li>climate impact P50 859 tCO2e</li></ul></div><p class="verdict-note"><b>Note:</b> Ready, with 18% of the core metric set reported.</p><p class="scope-note">The impact assessment informs committee review. It does not authorize an investment.</p></section><div class="kpi-strip"><div class="kpi-tile ">  <div class="kpi-label">Evidence quality</div>  <div class="kpi-value">63/100</div>  <div class="kpi-sub">good</div></div><div class="kpi-tile ">  <div class="kpi-label">Data completeness</div>  <div class="kpi-value">18%</div>  </div><div class="kpi-tile neutral">  <div class="kpi-label">5D Overall</div>  <div class="kpi-value"><span class="grade-C">1.9<span style="font-size:0.55em;color:var(--text-muted)">/5</span></span></div>  <div class="kpi-sub">Grade C · partial</div></div><div class="kpi-tile warn">  <div class="kpi-label">Top SDG</div>  <div class="kpi-value">SDG 7</div>  <div class="kpi-sub">Affordable and Clean Energy · 43/100</div></div><div class="kpi-tile fail">  <div class="kpi-label">DD Coverage</div>  <div class="kpi-value">22%</div>  <div class="kpi-sub">Checklist addressed</div></div><div class="kpi-tile pass">  <div class="kpi-label">Greenwashing risk <span class="kpi-badge pass">low risk</span></div>  <div class="kpi-value">38/100</div>  <div class="kpi-sub">Substantive with Gaps</div></div></div><section class="card" id="impact2"><h2 class="section-title">Expected impact</h2><p class="section-lede">These are model estimates, not measured results. P50 is the central estimate; P10 and P90 show the range.</p><table class="data"><thead><tr><th>Outcome</th><th class="num">P50</th><th class="num">P10 – P90</th><th>Unit</th><th>Uncertainty</th></tr></thead><tbody><tr><td>Stakeholder outcome · households</td><td class='num'><b>47</b></td><td class='num'>19 – 120</td><td>depth-weighted household-years</td><td>moderate</td></tr><tr><td>Climate</td><td class='num'><b>860</b></td><td class='num'>300 – 2,300</td><td>tCO2e</td><td>wide</td></tr></tbody></table><h3>Evidence plan</h3><ol class="worklist"><li><div><b>Report the sector&#x27;s core metrics: Payments to Supplier Individuals: Smallholder, Water Withdrawn, Waste Produced: Total.</b><span class="muted">Only 18% of the core set is reported.</span></div></li></ol></section><section class="card" id="thesis-fit"><h2 class="section-title">Impact thesis fit</h2><p class="section-lede">Fund thesis: <b>Example Climate Fund I</b> (impact-first, vintage 2024).</p><div class="callout warn"><b>Example thesis.</b> These weights and thresholds come from the bundled example thesis, not from your fund. Pass --thesis &lt;file&gt; or create data/fund_thesis.yaml to assess against your own thesis.</div><div class="cards-row"><div class="score-card"><div class="value">1.95<span style="font-size:0.45em;color:var(--text-muted)">/5</span></div><div class="label">Fund-weighted 5D</div></div><div class="score-card"><div class="value">30<span style="font-size:0.45em;color:var(--text-muted)">/100</span></div><div class="label">Fund-weighted SDG</div></div></div></section><section class="card" id="target-conditions"><h2 class="section-title">Impact targets as investment conditions</h2><p class="section-lede">No binding impact targets have been set yet. Suggested conditions, drawn from the evidence plan and the company&#x27;s own targets, for the committee to adopt, amend or drop:</p><table class="data"><thead><tr><th>Type</th><th>Suggested condition</th><th>When</th><th>Why</th></tr></thead><tbody><tr><td>Covenant</td><td>Report progress against the company&#x27;s own target: “Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027.”</td><td>reported every year</td><td>The company states this target; a covenant makes it binding rather than aspirational.</td></tr><tr><td>Reporting requirement</td><td>Report the sector&#x27;s core metrics: Payments to Supplier Individuals: Smallholder, Water Withdrawn, Waste Produced: Total.</td><td>in each annual report</td><td>Only 18% of the core set is reported.</td></tr></tbody></table></section><section class="card" id="gate"><h2 class="section-title">IC gate detail</h2><p class="section-lede">The individual thesis checks below are separate from the overall impact recommendation.</p><table class="data"><thead><tr><th>Check</th><th>Status</th><th>Actual</th><th>Threshold</th><th>Note</th></tr></thead><tbody><tr><td>5D overall score</td><td><span class="pill warn">Needs data</span></td><td>1.9</td><td>2.5</td><td style="font-size:0.88em;color:var(--text-secondary)">5D overall 1.9 vs. min 2.5</td></tr><tr><td>Top SDG score</td><td><span class="pill warn">Needs data</span></td><td>43.3</td><td>60.0</td><td style="font-size:0.88em;color:var(--text-secondary)">SDG 7 (Affordable and Clean Energy): 43.3 vs. min 60.0</td></tr><tr><td>DD checklist coverage</td><td><span class="pill warn">Needs data</span></td><td>22.2</td><td>70.0</td><td style="font-size:0.88em;color:var(--text-secondary)">22.2% covered vs. min 70.0%</td></tr><tr><td>Greenwashing risk</td><td><span class="pill pass">PASS</span></td><td>38.0</td><td>40.0</td><td style="font-size:0.88em;color:var(--text-secondary)">Risk 38.0 vs. max 40.0</td></tr><tr><td>Exclusion screening</td><td><span class="pill pass">PASS</span></td><td>pass</td><td>must pass</td><td style="font-size:0.88em;color:var(--text-secondary)">All exclusions cleared</td></tr><tr><td>Forbidden sector check</td><td><span class="pill pass">PASS</span></td><td>agriculture</td><td>mining, extractives, tobacco, controversial weapons</td><td style="font-size:0.88em;color:var(--text-secondary)">Sector not on the forbidden list</td></tr></tbody></table></section><section class="card" id="dd-gw"><h2 class="section-title">DD & greenwashing</h2><h3>Due-diligence checklist coverage</h3><div class="bar-track" style="height:14px"><div class="bar-fill orange" style="width:22%"></div></div><p style="margin-top:6px;font-size:0.88em;color:var(--text-secondary)">22.2% of checklist items addressed in the document.</p><h3>Greenwashing composite</h3><p>Composite risk: <b>38.0/100</b> — <span class="pill pass">Substantive with Gaps</span></p></section><section class="card" id="five-d"><h2 class="section-title">5-Dimension impact score</h2><table class="data"><thead><tr><th>Dimension</th><th>Score</th><th>Progress</th><th>Provenance</th><th>Notes</th></tr></thead><tbody><tr><td><b>What</b></td><td>2.3</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:46%"></div></div></td><td>partial</td><td style="font-size:0.88em;color:var(--text-secondary)">2 metrics reported · 1 of 25 reference metrics</td></tr><tr><td><b>Who</b></td><td>2.5</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:50%"></div></div></td><td>evidence-based</td><td style="font-size:0.88em;color:var(--text-secondary)">3 metrics reported · 1 of 10 reference metrics</td></tr><tr><td><b>How Much</b></td><td>1.7</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:34%"></div></div></td><td>partial</td><td style="font-size:0.88em;color:var(--text-secondary)">Scale 1.7, Depth 1.7, Duration 1.7</td></tr><tr><td><b>Contribution</b></td><td>1.9</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:38%"></div></div></td><td>estimated</td><td style="font-size:0.88em;color:var(--text-secondary)">Depth 1.9, Duration 1.9</td></tr><tr><td><b>Risk</b></td><td>1.3</td><td style="min-width:160px"><div class="bar-track"><div class="bar-fill coverage" style="width:26%"></div></div></td><td>estimated</td><td style="font-size:0.88em;color:var(--text-secondary)">Estimated from sector/description · 4 reference metrics to track</td></tr></tbody></table><div class="callout"><b>Recommendations</b><ul><li>Measure HOW MUCH: track scale (# stakeholders), depth (degree of change), and duration</li><li>Assess CONTRIBUTION: establish counterfactual or benchmark comparison</li><li>Evaluate RISK: assess evidence risk, execution risk, and external risk factors</li></ul></div></section><section class="card" id="sdg"><h2 class="section-title">SDG alignment (top 5)</h2><p class="section-lede"><span class="tag sdg-tag"><span class="sdg-dot" style="background:#FCC30B" aria-hidden="true"></span>SDG 7 · 43/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#DDA63A" aria-hidden="true"></span>SDG 2 · 39/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#3F7E44" aria-hidden="true"></span>SDG 13 · 37/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#26BDE2" aria-hidden="true"></span>SDG 6 · 30/100</span> <span class="tag sdg-tag"><span class="sdg-dot" style="background:#FF3A21" aria-hidden="true"></span>SDG 5 · 28/100</span></p><table class="data"><thead><tr><th>SDG</th><th>Score</th><th>Targets matched</th><th>Basis</th></tr></thead><tbody><tr><td>SDG 7 — Affordable and Clean Energy</td><td>43/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core set)</td></tr><tr><td>SDG 2 — Zero Hunger</td><td>39/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core set)</td></tr><tr><td>SDG 13 — Climate Action</td><td>37/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core set)</td></tr><tr><td>SDG 6 — Clean Water and Sanitation</td><td>30/100</td><td>0</td><td style="font-size:0.85em;color:var(--text-secondary)">estimated (core set)</td></tr><tr><td>SDG 5 — Gender Equality</td><td>28/100</td><td>3</td><td style="font-size:0.85em;color:var(--text-secondary)">partial (core set)</td></tr></tbody></table></section><div class="footer">Generated by <a href="https://github.com/joejoe168168/impact-vision">Impact Vision</a> — open-source impact measurement.<br><span>Review before submission. Not investment advice. Methodology v2.4.0 (expected impact, IC gate) · v1.3.0 (5D, SDG, greenwashing) · config e2b9fbaee20b</span><br><span class="ai-disclosure">Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.</span></div></div></div></main></body></html>

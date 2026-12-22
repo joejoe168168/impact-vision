@@ -2,38 +2,55 @@
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font: 10.5pt/1.35 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK TC", "PingFang HK", sans-serif;
+body { font: 9.8pt/1.33 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK TC", "PingFang HK", sans-serif;
        color: #1c2128; background: #fff; }
-.page { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 14mm 15mm 12mm;
-        display: flex; flex-direction: column; gap: 5mm; overflow-wrap: anywhere; }
+.page { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 11mm 14mm 9mm;
+        display: flex; flex-direction: column; gap: 3mm; overflow-wrap: anywhere; }
 @media screen and (max-width: 210mm) {
-  .page { width: auto; min-height: 0; padding: 6mm 5mm; } .grid { grid-template-columns: 1fr; }
+  .page { width: auto; min-height: 0; padding: 6mm 5mm; } .grid, .tiles, .chain, .sign { grid-template-columns: 1fr; }
   header { flex-wrap: wrap; gap: 2mm; }
 }
 @media print {
   .page { width: 210mm; height: 297mm; min-height: 0; margin: 0; overflow: hidden;
           page-break-after: avoid; break-after: avoid; }
 }
-header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5pt solid #1c2128;
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; border-bottom: 1.5pt solid #1c2128;
          padding-bottom: 2mm; }
-h1 { font-size: 17pt; margin: 0; } h2 { font-size: 9pt; letter-spacing: .06em; text-transform: uppercase;
-     margin: 0 0 1.5mm; color: #57606a; }
+h1 { font-size: 17pt; margin: 0; } h2 { font-size: 8.5pt; letter-spacing: .04em;
+     margin: 0 0 1.2mm; color: #57606a; }
+p { margin: 0; }
 .meta { font-size: 9pt; color: #57606a; }
 .verdict { border-left: 4pt solid var(--tone); padding: 2mm 4mm; background: #f6f8fa; }
-.verdict strong { font-size: 15pt; color: var(--tone); display: block; }
-.clamp1, .clamp2, .clamp3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.verdict strong { font-size: 14pt; color: var(--tone); display: block; }
+.clamp1, .clamp2, .clamp3, .clamp4 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .clamp1 { -webkit-line-clamp: 1; } .clamp2 { -webkit-line-clamp: 2; } .clamp3 { -webkit-line-clamp: 3; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-ol, ul { margin: 0; padding-left: 5mm; } li { margin-bottom: 1.2mm; }
-.outcome { margin-bottom: 3mm; } .outcome b { font-size: 14pt; }
+.clamp4 { -webkit-line-clamp: 4; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.col { display: flex; flex-direction: column; gap: 3mm; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+.tile { border: .5pt solid #d0d7de; border-radius: 1.5mm; padding: 1.8mm 2.6mm; }
+.tile b { font-size: 13pt; display: block; line-height: 1.25; }
+ol, ul { margin: 0; padding-left: 5mm; } li { margin-bottom: 1.1mm; }
+.cond { list-style: none; padding: 0; } .cond li { border-left: 2pt solid #8fb8de; padding-left: 2.4mm; margin-bottom: 1.7mm; }
+.outcome { margin-bottom: 2mm; } .outcome b { font-size: 15pt; }
 .bar { position: relative; height: 3mm; background: #eaeef2; border-radius: 1.5mm; margin: 1mm 0; }
 .bar i { position: absolute; top: 0; height: 100%; background: #8fb8de; border-radius: 1.5mm; }
 .bar u { position: absolute; top: -0.7mm; width: 0.8mm; height: 4.4mm; background: #1c2128; }
+.chain { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 1.2mm; margin-top: 1.5mm; }
+.chain div { background: #f6f8fa; border-radius: 1mm; padding: 1.2mm 1.6mm; font-size: 8pt; line-height: 1.25; }
+.chain b { display: block; font-size: 10pt; }
+.dims { display: grid; grid-template-columns: max-content 1fr max-content; gap: 1mm 2.5mm; align-items: center; font-size: 9pt; }
+.dims span { height: 2.2mm; background: #eaeef2; border-radius: 1mm; overflow: hidden; }
+.dims span i { display: block; height: 100%; background: #2f6fb0; }
+.sign { display: grid; grid-template-columns: max-content max-content max-content 1fr; gap: 5mm; font-size: 9pt; align-items: end; }
+.sign s { text-decoration: none; display: inline-block; width: 3mm; height: 3mm; border: .8pt solid #57606a; margin-right: 1.5mm;
+          vertical-align: -0.4mm; }
+.sign em { font-style: normal; color: #57606a; border-bottom: .6pt solid #57606a; padding-bottom: .5mm; }
 small { color: #57606a; font-size: 8.5pt; }
-footer { margin-top: auto; border-top: .5pt solid #d0d7de; padding-top: 2mm; font-size: 7.5pt; color: #57606a; }
-</style><meta name="generator" content="Impact Vision 0.20.0">
+footer { margin-top: auto; border-top: .5pt solid #d0d7de; padding-top: 1.6mm; font-size: 7.5pt; color: #57606a; }
+</style><meta name="generator" content="Impact Vision 0.31.0">
 <meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
-<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.">
+<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.">
 <meta name="ai-human-review" content="no">
-<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.20.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
-</head><body><main class='page' style='--tone:#a15c00'><header><h1 class='clamp1'>SunPath Energy Ltd</h1><span class='meta'>IC one-pager · energy · Kenya · 2026-11-10</span></header><section class='verdict'><strong>Evidence plan required</strong><span class='clamp2'>Not a negative finding: the evidence plan below lists what to collect, biggest effect on the answer first.</span></section><section><h2>Expected impact</h2><div class='outcome'><b>21,000</b> depth-weighted person-years <small>· People</small><div class='bar'><i style='left:22.8%;width:54.400000000000006%'></i><u style='left:49.8%'></u></div><small class='clamp1'>P10–P90: 8,300–57,000 · wide uncertainty: P90 is ×6.8 the P10</small></div><div class='outcome'><b>32,000</b> tCO2e <small>· Climate</small><div class='bar'><i style='left:23.1%;width:53.800000000000004%'></i><u style='left:49.8%'></u></div><small class='clamp1'>P10–P90: 12,000–81,000 · wide uncertainty: P90 is ×6.5 the P10</small></div></section><div class='grid'><section><h2>Why this verdict</h2><ul><li><span class='clamp2'>evidence quality moderate (57/100, needs 60)</span></li></ul></section><section><h2>Suggested conditions</h2><ol><li><span class='clamp3'>Condition precedent: Have the headline reach figure (42,000 households) verified by a third party.</span></li><li><span class='clamp3'>Condition precedent: Show how you manage: forced or child labour in the polysilicon / mineral supply chain (affects supply-chain workers).</span></li><li><span class='clamp3'>Covenant: Report progress against the company&#x27;s own target: “Over the next three years we target 150,000 connected households and 80,000 tCO2e avoided per year, and we report against IRIS+, SDG 7/1/13 and the GOGLA impact metrics.”</span></li></ol></section></div><div class='grid'><section><h2>Top negative impact</h2><p class='clamp2'><strong>Forced or child labour in the polysilicon / mineral supply chain</strong></p><small>No control is described</small></section><section><h2>Evidence quality</h2><p><b>57/100</b> <small class='clamp1'>moderate · NESTA 2/3 · third-party verified</small></p></section></div><footer><div class='clamp1'>Methodology v2.2.0 (expected impact, IC gate) · v1.2.0 (5D, SDG, greenwashing) · config e0d5e058eba0</div><div class='clamp2'>Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.</div></footer></main></body></html>
+<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.31.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
+</head><body><main class='page' style='--tone:#a15c00'><header><h1 class='clamp1'>SunPath Energy Ltd</h1><span class='meta'>IC one-pager · energy · Kenya · 2026-12-22</span></header><section class='verdict'><strong>Evidence plan required</strong><span class='clamp2'>Not a negative finding: the evidence plan below lists what to collect, biggest effect on the answer first.</span></section><section><h2>What the company does</h2><p class='clamp2'>SunPath Energy Ltd sells pay-as-you-go solar home systems to off-grid households in rural Kenya.</p></section><section><h2>Expected impact</h2><div class='outcome'><b>20,000</b> depth-weighted household-years <small>· Stakeholder outcome</small><div class='bar'><i style='left:21.2%;width:57.599999999999994%'></i><u style='left:50.4%'></u></div><small class='clamp1'>P10–P90: 6,500–59,000 · wide uncertainty: P90 is ×9.0 the P10</small><small class='clamp2'>1 unit = one of the households whose outcome is fully changed for one year. It counts depth as well as numbers, so it is far below the number reached.</small></div><div class='outcome'><b>32,000</b> tCO2e <small>· Climate</small><div class='bar'><i style='left:23.1%;width:53.800000000000004%'></i><u style='left:49.8%'></u></div><small class='clamp1'>P10–P90: 12,000–81,000 · wide uncertainty: P90 is ×6.5 the P10</small><small class='clamp2'>Tonnes avoided over the period, after what would have happened anyway.</small></div></section><div class='tiles'><div class='tile'><h2>Evidence quality</h2><b>50/100</b><small class='clamp2'>moderate · NESTA 2 · third-party verified</small></div><div class='tile'><h2>Top SDG</h2><b>SDG 7</b><small class='clamp2'>Affordable and Clean Energy</small></div><div class='tile'><h2>Greenwashing risk</h2><b>34/100</b><small class='clamp2'>Substantive with gaps</small></div></div><div class='grid'><div class='col'><section><h2>Why this verdict</h2><ul><li><span class='clamp2'>evidence quality moderate (50/100, needs 60)</span></li><li><span class='clamp2'>the range is too wide to decide on (x9 from P10 to P90, needs x8 or less)</span></li></ul></section><section><h2>Suggested conditions</h2><ol class='cond'><li><small class='clamp1'>Condition precedent · before closing</small><span class='clamp4'>Have the headline reach figure (42,000 households) verified by a third party.</span></li><li><small class='clamp1'>Condition precedent · before first disbursement</small><span class='clamp4'>Show how you manage: forced or child labour in the polysilicon / mineral supply chain (affects supply-chain workers).</span></li><li><small class='clamp1'>Covenant · study commissioned within 18 months of closing</small><span class='clamp4'>Compare with a group that did not get the product (a comparison group or a credible counterfactual), ideally run by someone independent.</span></li></ol></section></div><div class='col'><section><h2>Five Dimensions (out of 5)</h2><div class='dims'><div>What</div><span><i style='width:50%'></i></span><b>2.5</b><div>Who</div><span><i style='width:50%'></i></span><b>2.5</b><div>How much</div><span><i style='width:34%'></i></span><b>1.7</b><div>Contribution</div><span><i style='width:42%'></i></span><b>2.1</b><div>Risk</div><span><i style='width:20%'></i></span><b>1.0</b></div></section><section><h2>Main negative impacts to test</h2><ul><li><span class='clamp2'>Forced or child labour in the polysilicon / mineral supply chain</span><small>No control is described</small></li><li><span class='clamp2'>End-of-life batteries and panels become hazardous e-waste</span><small>A control is described</small></li><li><span class='clamp2'>Pay-as-you-go customers fall into arrears or lose the asset</span><small>A control is described</small></li></ul></section></div></div><section><h2>Committee decision</h2><div class='sign'><span><s></s>Proceed</span><span><s></s>Proceed with conditions</span><span><s></s>Decline</span><em>Name, date</em></div></section><footer><div class='clamp1'>Methodology v2.4.0 (expected impact, IC gate) · v1.3.0 (5D, SDG, greenwashing) · config e2b9fbaee20b</div><div class='clamp2'>Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.</div></footer></main></body></html>

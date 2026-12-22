@@ -49,9 +49,18 @@ machine without a browser. If activation or the command fails, see
    Review notes do not silently rewrite the source report or alter its scores.
 
 Use `impact-vision compare a.pdf b.pdf` to review two assessments side by side.
-For monitoring, file investment forecasts as projections and record observed
-results through annual monitoring. See the
-[fund-manager guide](docs/fund-manager-guide.md) for the full workflow.
+
+### After you invest
+
+- **Collect annual results** through a private form that queries unusual figures.
+- **Report to limited partners (LPs):** `impact-vision portfolio lp-report --edition external`
+  shows expected and actual impact, reasons for differences, negative impacts and restatements.
+- **Track one company:** `impact-vision company indicators "Name"` shows every
+  target and reported period.
+- **Hear from customers:** `impact-vision survey report answers.csv` reports results
+  with sample sizes and hides small groups.
+
+See the [fund-manager guide](docs/fund-manager-guide.md) for the full workflow.
 
 **Decision support only.** “Ready for IC” means ready for committee review,
 not approval to invest. Modeled estimates depend on assumptions. Framework

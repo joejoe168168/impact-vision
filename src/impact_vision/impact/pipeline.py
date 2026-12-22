@@ -67,7 +67,8 @@ class AssessmentBundle:
             "thesis_gate": self.scorecard.display_status,
             "fund_thesis": {"name": getattr(self.thesis, "name", ""),
                             "example": bool(getattr(self.thesis, "is_example", False)),
-                            "path": getattr(self.thesis, "source_path", ""),
+                            # The file name only: this summary is written to disk and may be shared.
+                            "path": Path(getattr(self.thesis, "source_path", "") or "").name,
                             "found_via": getattr(self.thesis, "found_via", "")},
             "suggested_conditions": suggest_conditions(v2) if use_v2 else [],
             "exclusions": {"passed": (self.report_data.get("exclusions") or {}).get("passed", True),
@@ -958,7 +959,7 @@ def format_summary(bundle: AssessmentBundle) -> str:
         lines.append(f"  Fund thesis:      bundled example ({bundle.thesis.name}). Use --thesis <file> or "
                      "data/fund_thesis.yaml for your own.")
     elif thesis.get("path"):
-        lines.append(f"  Fund thesis:      {thesis.get('name')} — {thesis['path']} "
+        lines.append(f"  Fund thesis:      {thesis.get('name')} — {bundle.thesis.source_path} "
                      f"(via {via.get(thesis.get('found_via', ''), thesis.get('found_via', ''))})")
     else:
         lines.append("  Fund thesis:      none found (equal-weight default)")

@@ -282,7 +282,6 @@ table.factors td.num { white-space: nowrap; font-variant-numeric: tabular-nums; 
 .drivers .track span { display: block; height: 100%; background: var(--warning); }
 .drivers b { text-align: right; font-variant-numeric: tabular-nums; }
 .outcome .quote { color: var(--ink-2); margin-top: 10px; }
-@media print { .range .band, .range .mid, .drivers .track span { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .mref small { display: block; color: var(--ink-2); font-size: 0.8rem; line-height: 1.3; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -386,20 +385,6 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   .stage:not(:last-child)::after { display: none; }
 }
 @media (max-width: 480px) { .pathway { grid-template-columns: 1fr; } }
-@media print {
-  .glance-top { grid-template-columns: 190px 1fr; }
-  body { font-size: 9.8pt; }
-  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .tile { padding: 10px 12px; }
-  .tile .value { font-size: 1.45rem; }
-  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .stage:not(:last-child)::after { display: block; }
-  .stage li { font-size: 8.4pt; padding: 6px 8px; }
-  .bars .bl .note { font-size: 7.6pt; }
-  .pathway, .stage li, .wheel { break-inside: avoid; }
-  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path {
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
 
 .footer { color: var(--ink-2); font-size: 0.8rem; border-top: 1px solid var(--grid); padding-top: 12px; margin-top: 28px; }
 
@@ -417,28 +402,84 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 @media print {
   @page { size: A4; margin: 16mm 14mm 18mm; }
-  body { background: #fff; font-size: 10.5pt; }
+  body { background: #fff; font-size: 10pt; }
   .doc { max-width: none; padding: 0; }
   .card { border-color: #d0d0d0; padding: 12px 14px; margin-bottom: 12px; }
+  .glance-top { grid-template-columns: 190px 1fr; }
+  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { padding: 10px 12px; }
+  .tile .value { font-size: 1.45rem; }
+  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stage:not(:last-child)::after { display: block; }
+  .stage li { font-size: 8.4pt; padding: 6px 8px; }
+  .bars .bl .note { font-size: 7.6pt; }
+  thead { display: table-header-group; }
+  .pathway, .stage li, .wheel { break-inside: avoid; }
   .tile, .mind li, tr, .verdict { break-inside: avoid; }
   .card > h2, .card > .lede, h3 { break-after: avoid; }
   .no-print, .skip-link, details.twin { display: none !important; }
-  details > summary { display: none; }
+  details.twin > summary { display: none; }
   a { color: inherit; text-decoration: none; }
   .verdict { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before {
+  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before,
+  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path,
+  .range .band, .range .mid, .drivers .track span {
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (forced-colors: active) {
   .bars .fill { background: CanvasText; }
   .bars .bench { background: Highlight; }
 }
+
+/* Phones: tables ----------------------------------------------------------
+ * Screen only, so print and wider layouts are untouched. The header row uses
+ * the same grid as the body rows, so labels keep their place in any language. */
+@media screen and (max-width: 640px) {
+  .card { padding: 18px 14px; }
+  th, td { padding: 8px 6px; }
+
+  table.claims, table.claims thead, table.claims tbody, table.claims caption,
+  table.neg, table.neg thead, table.neg tbody,
+  #sec-5d .twin table, #sec-5d .twin thead, #sec-5d .twin tbody, #sec-5d .twin caption,
+  #sec-greenwashing table, #sec-greenwashing thead, #sec-greenwashing tbody { display: block; min-width: 0; }
+  table.claims colgroup { display: none; }
+  table.claims tr, table.neg tr, #sec-5d .twin tr, #sec-greenwashing tr { display: grid; gap: 4px 10px;
+    padding: 10px 6px; border-bottom: 1px solid var(--grid); }
+  table.claims thead tr, table.neg thead tr, #sec-5d .twin thead tr, #sec-greenwashing thead tr {
+    background: var(--surface-2); padding-block: 8px; }
+  table.claims :is(th, td), table.neg :is(th, td), #sec-5d .twin :is(th, td), #sec-greenwashing :is(th, td) {
+    padding: 0; border: 0; min-width: 0; text-align: left; background: none; overflow-wrap: anywhere; }
+
+  table.claims tr { grid-template-columns: 1fr 0.8fr 1.3fr; }        /* claim / type, level, signals / metric */
+  table.neg tr { grid-template-columns: 0.8fr 0.8fr 1.4fr; }         /* impact / severity, likelihood, band / control */
+  #sec-5d .twin tr { grid-template-columns: 0.8fr 1fr 1.2fr; }       /* dimension / score, benchmark, basis / notes */
+  #sec-greenwashing tr { grid-template-columns: 4.5rem 1fr; }        /* claim / risk, why / fix */
+  table.claims :is(th, td):is(:first-child, :last-child),
+  table.neg :is(th, td):is(:first-child, :last-child),
+  #sec-5d .twin :is(th, td):is(:first-child, :last-child),
+  #sec-greenwashing :is(th, td):is(:first-child, :last-child) { grid-column: 1 / -1; }
+  table.claims .sig, table.neg .pill { white-space: normal; }
+  .sig svg { flex: none; }
+
+  /* Tables that stay wide scroll sideways: edge shadows and a scrollbar show there is more. */
+  .table-wrap { padding-bottom: 6px; scrollbar-color: var(--muted) var(--surface-2);
+    background:
+      linear-gradient(to right, var(--surface) 40%, transparent) left / 32px 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 40%, transparent) right / 32px 100% no-repeat local,
+      linear-gradient(to right, var(--axis), transparent) left / 12px 100% no-repeat scroll,
+      linear-gradient(to left, var(--axis), transparent) right / 12px 100% no-repeat scroll; }
+  .table-wrap:focus-visible { outline-offset: -2px; }
+  /* Keep the company in view while its figures scroll. */
+  .table-wrap table.heat :is(th.co, td.co), .table-wrap table.lp :is(th, td):first-child { position: sticky; left: 0; z-index: 1;
+    background: var(--surface); }
+  .table-wrap table.heat td.co { white-space: normal; min-width: 96px; max-width: 120px; }
+}
 </style>
-<meta name="generator" content="Impact Vision 0.20.0">
+<meta name="generator" content="Impact Vision 0.31.0">
 <meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
-<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.">
+<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.">
 <meta name="ai-human-review" content="no">
-<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.20.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
+<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.31.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳至報告</a>
@@ -451,9 +492,9 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <p class="eyebrow">影響評估</p>
     <h1>Kampung Makmur Sdn Bhd</h1>
     <p class="meta">
-      農業 · Malaysia · <span class="nw">生成日期 2026-11-10</span> · <span class="nw">IRIS+ 5.3c</span> · 來源：kampung_makmur_pig_farm.pdf    </p>
+      農業 · Malaysia · <span class="nw">生成日期 2026-12-22</span> · <span class="nw">IRIS+ 5.3c</span> · 來源：kampung_makmur_pig_farm.pdf    </p>
     <p class="notice">機密——供內部投資及有限合夥人使用。 公司的聲明及引文屬證據，以原文顯示；IRIS+ 指標名稱保留英文。</p>
-    <p class="ai-badges" aria-label="人工智能及自動化披露"><span class="chip ai"><span class="dot" aria-hidden="true"></span>以規則擷取</span> <span class="chip ai"><span class="dot" aria-hidden="true"></span>3/22 項評分為估算</span> </p>
+    <p class="ai-badges" aria-label="人工智能及自動化披露"><span class="chip ai"><span class="dot" aria-hidden="true"></span>以規則擷取</span> <span class="chip ai"><span class="dot" aria-hidden="true"></span>13/22 項評分為估算</span> </p>
   </div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
@@ -471,14 +512,14 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke-width="1.6"/><path d="M7 12.5l3.2 3.2L17 9" /></svg>
     <strong>可提交投資委員會</strong>
   </p>
-<p style="margin:0">預期影響已量化，證據足以提交投資委員會。</p>  <ul class="why" aria-label="原因"><li>證據質素良好（63/100）</li><li>對人的影響 P50 61 按深度加權的人年</li><li>氣候影響 P50 859 噸二氧化碳當量</li></ul>
+<p style="margin:0">預期影響已量化，證據足以提交投資委員會。</p>  <ul class="why" aria-label="原因"><li>證據質素良好（63/100）</li><li>對人的影響 P50 47 按深度加權的住戶年</li><li>氣候影響 P50 859 噸二氧化碳當量</li></ul>
 <p class="verdict-note">可提交投委會，核心指標集已報告 18%。</p><p class="confidence">證據質素: 63/100 · 良好</p></section>
 
 <section class="kpis" aria-label="重點數字">
   <div class="tile">
     <p class="label">預期影響</p>
-    <p class="value">61</p>
-    <p class="sub">按深度加權的人年 · P10 26 – P90 140</p>
+    <p class="value">47</p>
+    <p class="sub">按深度加權的住戶年 · P10 19 – P90 120</p>
   </div>
   <div class="tile">
     <p class="label">證據質素</p>
@@ -510,24 +551,25 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <div class="eq"><p class="label">證據質素</p><p class="value">63<small>/100</small></p><p class="sub">良好 · NESTA 2/3 · 經第三方核實</p></div>
 <div class="eq"><p class="label">數據完整度</p><p class="value">18<small>%</small></p><p class="sub">已報告的行業核心指標</p></div>  </div>
   <div class="outcome">
-    <h3>人 · 住戶</h3>
-    <p class="headline"><b>61</b> 按深度加權的人年</p>
-    <div class="range" role="img" aria-label="P10 26 · P50 61 · P90 140">
-      <span class="band" style="left:24.2%;width:51.599999999999994%"></span>
-      <span class="mid" style="left:50.3%"></span>
+    <h3>持份者成果 · 住戶</h3>
+    <p class="headline"><b>47</b> 按深度加權的住戶年</p>
+    <p class="small muted">1 個單位＝一名（戶）住戶的成果在一年內完全改變。此數同時反映人數和改變深度，因此遠低於覆蓋人數。</p>
+    <div class="range" role="img" aria-label="P10 19 · P50 47 · P90 120">
+      <span class="band" style="left:23.4%;width:53.199999999999996%"></span>
+      <span class="mid" style="left:50.1%"></span>
     </div>
-    <p class="range-labels"><span>P10 26</span><span>P50 61</span><span>P90 140</span></p>
-    <p class="small muted">不確定性中等：P90 是 P10 的 5.5 倍</p>
+    <p class="range-labels"><span>P10 19</span><span>P50 47</span><span>P90 120</span></p>
+    <p class="small muted">不確定性中等：P90 是 P10 的 6.3 倍</p>
     <div class="two-col">
       <div>
         <h4>計算組成</h4>
         <table class="small factors"><caption class="sr-only">計算組成</caption>
-          <tbody><tr><th scope="row">覆蓋人數</th><td class="num">120</td><td class="muted">報告 120 住戶（NESTA 3）</td></tr><tr><th scope="row">改變深度</th><td class="num">31%</td><td class="muted">報告改變 31%（NESTA 3）</td></tr><tr><th scope="row">持續年期</th><td class="num">3</td><td class="muted">農業的一般年期</td></tr><tr><th scope="row">扣除本來會發生的部分</th><td class="num">100%</td><td class="muted">已由對照組扣除</td></tr><tr><th scope="row">貢獻比例</th><td class="num">70%</td><td class="muted">歸功於企業的比例</td></tr><tr><th scope="row">成功機會</th><td class="num">80%</td><td class="muted">證據等級 3</td></tr></tbody>
+          <tbody><tr><th scope="row">覆蓋人數</th><td class="num">120</td><td class="muted">報告 120 住戶（NESTA 3）</td></tr><tr><th scope="row">改變深度</th><td class="num">23%</td><td class="muted">報告改變 23%（NESTA 3）</td></tr><tr><th scope="row">持續年期</th><td class="num">3</td><td class="muted">農業的一般年期</td></tr><tr><th scope="row">扣除本來會發生的部分</th><td class="num">100%</td><td class="muted">已由對照組扣除</td></tr><tr><th scope="row">貢獻比例</th><td class="num">70%</td><td class="muted">歸功於企業的比例</td></tr><tr><th scope="row">成功機會</th><td class="num">80%</td><td class="muted">證據等級 3</td></tr></tbody>
         </table>
       </div>
       <div>
         <h4>不確定性的主要來源</h4>
-        <ul class="drivers"><li><span>持續年期</span><span class="track" aria-hidden="true"><span style="width:57%"></span></span><b>57%</b></li><li><span>覆蓋人數</span><span class="track" aria-hidden="true"><span style="width:20%"></span></span><b>20%</b></li><li><span>貢獻比例</span><span class="track" aria-hidden="true"><span style="width:12%"></span></span><b>12%</b></li></ul>
+        <ul class="drivers"><li><span>持續年期</span><span class="track" aria-hidden="true"><span style="width:52%"></span></span><b>52%</b></li><li><span>改變深度</span><span class="track" aria-hidden="true"><span style="width:19%"></span></span><b>19%</b></li><li><span>覆蓋人數</span><span class="track" aria-hidden="true"><span style="width:18%"></span></span><b>18%</b></li></ul>
         <p class="quote small">“A 2024 randomized pilot with Universiti Putra Malaysia compared 120 outgrower households to a matched control group and found 23% higher household food-security scores and 17% higher child school attendance.”<span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></p>
       </div>
     </div>
@@ -535,6 +577,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   <div class="outcome">
     <h3>氣候</h3>
     <p class="headline"><b>860</b> 噸二氧化碳當量</p>
+    <p class="small muted">期內避免的排放噸數，已扣除本來會發生的部分。</p>
     <div class="range" role="img" aria-label="P10 300 · P50 860 · P90 2,300">
       <span class="band" style="left:22.2%;width:55.599999999999994%"></span>
       <span class="mid" style="left:50.7%"></span>
@@ -555,7 +598,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
       </div>
     </div>
   </div>
-<h4>已列明的目標（日後與實際結果比較）</h4><ul class="small"><li>Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027.</li></ul></section>
+<h4>已列明的目標（日後與實際結果比較）</h4><ul class="small"><li>Targets &amp; reporting</li><li>Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027.</li></ul></section>
 
 <section id="sec-glance" class="card" aria-labelledby="h-glance">
   <h2 id="h-glance"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg></span>影響一覽</h2>
@@ -571,7 +614,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
       </div>
       <div class="stage">
         <h3>產出</h3>
-        <ul><li>We are SEDEX-audited and have a 4-tier grievance mechanism.<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>We report against IRIS+, SDG 2/6/7/8/12/13, GRI standards, and have commissioned a first independent ESG audit for…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li></ul>
+        <ul><li>We employ 142 staff, of whom 38% are women and 64% are from Kluang district; median wage is 42% above the Johor…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>We run an outgrower programme with 18 smallholder piggeries, supplying feed and veterinary support at wholesale cost…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>We are SEDEX-audited and have a 4-tier grievance mechanism.<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li></ul>
       </div>
       <div class="stage">
         <h3>成果</h3>
@@ -599,7 +642,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
       <div class="fill" style="width:50.0%"></div>
 <div class="bench" style="left:calc(64.0% - 1px)"></div>    </div>
     <div class="bv">2.5</div>
-    <div class="bl">多少<span class="note">PI8053 (Number of Household and Business Connections)</span></div>
+    <div class="bl">多少<span class="note">尚未報告：PI8053 (Number of Household and Business Connections)</span></div>
     <div class="track" title="多少: 1.7/5 · 基準 2.5">
       <div class="fill" style="width:34.0%"></div>
 <div class="bench" style="left:calc(50.0% - 1px)"></div>    </div>
@@ -621,7 +664,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <div class="table-wrap"><table>
       <caption>影響力五個維度</caption>
       <thead><tr><th scope="col">維度</th><th scope="col" class="num">評分</th><th scope="col" class="num">基準</th><th scope="col">證據</th><th scope="col">備註</th></tr></thead>
-      <tbody><tr><th scope="row">甚麼</th><td class="num">2.3</td><td class="num">3.0</td><td>部分證據</td><td>已報告 2 項指標 · 參考指標 1/25</td></tr><tr><th scope="row">誰</th><td class="num">2.5</td><td class="num">3.2</td><td>有證據</td><td>已報告 3 項指標 · 參考指標 1/10</td></tr><tr><th scope="row">多少</th><td class="num">1.7</td><td class="num">2.5</td><td>部分證據</td><td>PI8053 (Number of Household and Business Connections)</td></tr><tr><th scope="row">貢獻</th><td class="num">1.9</td><td class="num">2.3</td><td>估算</td><td></td></tr><tr><th scope="row">風險</th><td class="num">1.3</td><td class="num">2.6</td><td>估算</td><td>按行業／描述估算 · 可追蹤 4 項參考指標</td></tr></tbody>
+      <tbody><tr><th scope="row">甚麼</th><td class="num">2.3</td><td class="num">3.0</td><td>部分證據</td><td>已報告 2 項指標 · 參考指標 1/25</td></tr><tr><th scope="row">誰</th><td class="num">2.5</td><td class="num">3.2</td><td>有證據</td><td>已報告 3 項指標 · 參考指標 1/10</td></tr><tr><th scope="row">多少</th><td class="num">1.7</td><td class="num">2.5</td><td>部分證據</td><td>尚未報告：PI8053 (Number of Household and Business Connections)</td></tr><tr><th scope="row">貢獻</th><td class="num">1.9</td><td class="num">2.3</td><td>估算</td><td></td></tr><tr><th scope="row">風險</th><td class="num">1.3</td><td class="num">2.6</td><td>估算</td><td>按行業／描述估算 · 可追蹤 4 項參考指標</td></tr></tbody>
     </table></div>
   </details>
   <h3 style="margin-top:20px">貢獻：企業與投資者</h3>
@@ -664,7 +707,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <div class="bv">27</div>
   </div>
   <div class="axis-row" aria-hidden="true"><span></span><span class="ticks"><span style="left:0%">0</span><span style="left:20%">20</span><span style="left:40%">40</span><span style="left:60%">60</span><span style="left:80%">80</span><span style="left:100%">100</span></span><span></span></div>
-<p class="small muted" style="margin:12px 0 0">其他目標（僅供參考）：3, 9, 10, 11, 14, 16, 17</p>  <details class="twin"><summary>以表格顯示</summary>
+<p class="small muted" style="margin:12px 0 0">其他目標（僅供參考）：9, 10, 11, 14, 16, 17</p>  <details class="twin"><summary>以表格顯示</summary>
     <div class="table-wrap"><table>
       <caption>可持續發展目標對應</caption>
       <thead><tr><th scope="col">目標</th><th scope="col" class="num">評分</th><th scope="col">可信度</th><th scope="col">對應指標</th></tr></thead>
@@ -679,7 +722,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   <div class="table-wrap"><table class="claims"><colgroup><col class="c-claim"><col class="c-type"><col class="c-level"><col class="c-sig"><col class="c-metric"></colgroup>
     <caption>聲明（10）</caption>
     <thead><tr><th scope="col">聲明</th><th scope="col">類型</th><th scope="col" class="num">NESTA 級別</th><th scope="col">證據</th><th scope="col">指標</th></tr></thead>
-    <tbody><tr><td>Since 2022 we have reduced antibiotic use by 62% through vaccination and group-housing, and replaced 100% of conventional slatted housing with deep-litter, enrichment-enabled pens benchmarked against the EU Welfare Quality protocol. <small class="cite">第 3 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting our grid electricity purchases by 74%. <small class="cite">第 4 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI2496</b> <small>Energy Generated for Use: Renewable</small></span><span class="mref"><b>OI2764</b> <small>Greenhouse Gas Emissions Avoided</small></span></td></tr><tr><td>Water withdrawal per kg of live weight dropped 31% versus our 2020 baseline, independently verified by SIRIM. <small class="cite">第 4 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>第三方核實</span><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>基線比較</span></td><td>—</td></tr><tr><td>We employ 142 staff, of whom 38% are women and 64% are from Kluang district; median wage is 42% above the Johor agricultural minimum and every worker is enrolled in SOCSO and EPF. <small class="cite">第 5 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI8869</b> <small>Permanent Employees: Total</small></span><span class="mref"><b>OI6213</b> <small>Full-time Employees: Female</small></span></td></tr><tr><td>We run an outgrower programme with 18 smallholder piggeries, supplying feed and veterinary support at wholesale cost; participating smallholders report average income uplifts of RM 1,850 per month (baseline: RM 900). <small class="cite">第 5 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>基線比較</span></td><td><span class="mref"><b>PI9991</b> <small>Supplier Individuals: Smallholder</small></span></td></tr><tr><td>A 2024 randomized pilot with Universiti Putra Malaysia compared 120 outgrower households to a matched control group and found 23% higher household food-security scores and 17% higher child school attendance. <small class="cite">第 5 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>對照評估</span></td><td>—</td></tr><tr><td>Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027. <small class="cite">第 5 頁</small></td><td>目標／意向</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>We are SEDEX-audited and have a 4-tier grievance mechanism. <small class="cite">第 5 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>已審計</span></td><td>—</td></tr><tr><td>Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out protocol, quarterly third-party audit by the Department of Veterinary Services; (ii) nutrient run-off during monsoon - on-site retention ponds sized to 1-in-100-year storm, automated ammonia sensors; (iii) community odour - a covered-lagoon retrofit was completed in Q3 2025 and the formal complaints rate has dropped from 14 to 2 per year. <small class="cite">第 6 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>已審計</span></td><td>—</td></tr><tr><td>We report against IRIS+, SDG 2/6/7/8/12/13, GRI standards, and have commissioned a first independent ESG audit for FY2026. <small class="cite">第 7 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>已審計</span></td><td>—</td></tr></tbody>
+    <tbody><tr><td>Since 2022 we have reduced antibiotic use by 62% through vaccination and group-housing, and replaced 100% of conventional slatted housing with deep-litter, enrichment-enabled pens benchmarked against the EU Welfare Quality protocol. <small class="cite">第 3 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting our grid electricity purchases by 74%. <small class="cite">第 4 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI2496</b> <small>Energy Generated for Use: Renewable</small></span><span class="mref"><b>OI2764</b> <small>Greenhouse Gas Emissions Avoided</small></span></td></tr><tr><td>Water withdrawal per kg of live weight dropped 31% versus our 2020 baseline, independently verified by SIRIM. <small class="cite">第 4 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>第三方核實</span><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>基線比較</span></td><td>—</td></tr><tr><td>We employ 142 staff, of whom 38% are women and 64% are from Kluang district; median wage is 42% above the Johor agricultural minimum and every worker is enrolled in SOCSO and EPF. <small class="cite">第 5 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI8869</b> <small>Permanent Employees: Total</small></span><span class="mref"><b>OI6213</b> <small>Full-time Employees: Female</small></span></td></tr><tr><td>We run an outgrower programme with 18 smallholder piggeries, supplying feed and veterinary support at wholesale cost; participating smallholders report average income uplifts of RM 1,850 per month (baseline: RM 900). <small class="cite">第 5 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>基線比較</span></td><td><span class="mref"><b>PI9991</b> <small>Supplier Individuals: Smallholder</small></span></td></tr><tr><td>A 2024 randomized pilot with Universiti Putra Malaysia compared 120 outgrower households to a matched control group and found 23% higher household food-security scores and 17% higher child school attendance. <small class="cite">第 5 頁</small></td><td>成果</td><td class="num"><span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>對照評估</span></td><td>—</td></tr><tr><td>Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027. <small class="cite">第 5 頁</small></td><td>目標／意向</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>We are SEDEX-audited and have a 4-tier grievance mechanism. <small class="cite">第 5 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>已審計</span></td><td>—</td></tr><tr><td>Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out protocol, quarterly third-party audit by the Department of Veterinary Services; (ii) nutrient run-off during monsoon - on-site retention ponds sized to 1-in-100-year storm, automated ammonia sensors; (iii) community odour - a covered-lagoon retrofit was completed in Q3 2025 and the formal complaints rate has dropped from 14 to 2 per year. <small class="cite">第 6 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>已審計</span></td><td>—</td></tr><tr><td>We report against IRIS+, SDG 2/6/7/8/12/13, GRI standards, and have commissioned a first independent ESG audit for FY2026. <small class="cite">第 7 頁</small></td><td>產出</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>已審計</span></td><td>—</td></tr></tbody>
   </table></div>
   <div class="table-wrap" style="margin-top:16px"><table>
     <caption>指標（5）</caption>
@@ -719,7 +762,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   <div class="table-wrap"><table class="neg">
     <caption class="sr-only">潛在負面影響</caption>
     <thead><tr><th scope="col">負面影響</th><th scope="col" class="num">嚴重程度</th><th scope="col" class="num">可能性</th><th scope="col">重要性</th><th scope="col">文件中的控制措施</th></tr></thead>
-    <tbody><tr><td>供應來源的土地轉換或森林砍伐<br><small class="muted">生態系統 · PAI 7 (biodiversity-sensitive areas)</small></td><td class="num">3/3</td><td class="num">1/3</td><td><span class="pill warning">3/9 · 中等</span></td><td><span class="muted">未描述——需查詢</span></td></tr><tr><td>過度使用抗生素加劇抗菌素耐藥性<br><small class="muted">公共衞生</small></td><td class="num">3/3</td><td class="num">1/3</td><td><span class="pill warning">3/9 · 中等</span></td><td>已描述<br><small class="muted">“Founded in 2014 by a second-generation farmer, the company has repositioned itself around animal welfare, antibiotic-stewardship and manure-to-energy circula…”</small><br><small class="muted">“Founded in 2014 by a second-generation farmer, the company has repositioned itself around animal welfare, antibiotic-stewardship and manure-to-energy circula…”</small></td></tr><tr><td>糞肥、徑流或農藥污染土壤及水<br><small class="muted">社區、生態系統</small></td><td class="num">3/3</td><td class="num">1/3</td><td><span class="pill warning">3/9 · 中等</span></td><td>已描述<br><small class="muted">“Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out protocol, quarterly third-party audit by the…”</small><br><small class="muted">“Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting…”</small></td></tr><tr><td>取水令本地水源受壓<br><small class="muted">社區、生態系統 · PAI 6 / 8 (water)</small></td><td class="num">2/3</td><td class="num">1/3</td><td><span class="pill ">2/9 · 低</span></td><td>已描述<br><small class="muted">“Water withdrawal per kg of live weight dropped 31% versus our 2020 baseline, independently verified by SIRIM.”</small></td></tr></tbody>
+    <tbody><tr><td>職業傷害<br><small class="muted">工人</small></td><td class="num">2/3</td><td class="num">2/3</td><td><span class="pill warning">4/9 · 中等</span></td><td><span class="muted">未描述——需查詢</span></td></tr><tr><td>供應來源的土地轉換或森林砍伐<br><small class="muted">生態系統 · PAI 7 (biodiversity-sensitive areas)</small></td><td class="num">3/3</td><td class="num">1/3</td><td><span class="pill warning">3/9 · 中等</span></td><td><span class="muted">未描述——需查詢</span></td></tr><tr><td>過度使用抗生素加劇抗菌素耐藥性<br><small class="muted">公共衞生</small></td><td class="num">3/3</td><td class="num">1/3</td><td><span class="pill warning">3/9 · 中等</span></td><td>已描述<br><small class="muted">“Animal welfare &amp; antibiotic stewardship”</small><br><small class="muted">“Founded in 2014 by a second-generation farmer, the company has repositioned itself around animal welfare, antibiotic-stewardship and manure-to-energy circula…”</small></td></tr><tr><td>糞肥及污水污染土壤及水<br><small class="muted">社區、生態系統</small></td><td class="num">3/3</td><td class="num">1/3</td><td><span class="pill warning">3/9 · 中等</span></td><td>已描述<br><small class="muted">“Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out protocol, quarterly third-party audit by the…”</small><br><small class="muted">“Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting…”</small></td></tr><tr><td>取水令本地水源受壓<br><small class="muted">社區、生態系統 · PAI 6 / 8 (water)</small></td><td class="num">2/3</td><td class="num">1/3</td><td><span class="pill ">2/9 · 低</span></td><td>已描述<br><small class="muted">“Water withdrawal per kg of live weight dropped 31% versus our 2020 baseline, independently verified by SIRIM.”</small></td></tr></tbody>
   </table></div>
   <div class="two-col">
     <div>
@@ -737,16 +780,16 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   <p class="lede">已去重的下一步，按重要性排列。</p>
   <div class="table-wrap"><table>
     <thead><tr><th scope="col" class="num">#</th><th scope="col">行動計劃</th><th scope="col">範疇</th></tr></thead>
-    <tbody><tr><td class="num"><span class="prio top">1</span></td><td>核心指標覆蓋率低於 30%。先從以下指標開始：Payments to Supplier Individuals: Smallholder, Water Withdrawn, Waste Produced: Total。</td><td>指標</td></tr><tr><td class="num"><span class="prio top">2</span></td><td>量度「多少」：追蹤規模（受惠人數）、深度（改變程度）及持續時間。</td><td>影響</td></tr><tr><td class="num"><span class="prio top">3</span></td><td>評估「貢獻」：建立反事實或基準比較。</td><td>影響</td></tr><tr><td class="num"><span class="prio">4</span></td><td>評估「風險」：評估證據風險、執行風險及外部風險因素。</td><td>影響</td></tr><tr><td class="num"><span class="prio">5</span></td><td>將每項可持續發展目標聲明對應至最少一項有報告數據的 IRIS+ 指標。</td><td>證據質素</td></tr><tr><td class="num"><span class="prio">6</span></td><td>報告與農業相關的負面影響，例如：Greenhouse Gas Emissions: Direct (Scope 1) (OI4112); Land Directly Controlled: Treated with Pesticides (OI2569); Pesticide Hazard Classification Type (OI7394)</td><td>證據質素</td></tr><tr><td class="num"><span class="prio">7</span></td><td>在正面成果以外，同時報告風險及負面影響指標。</td><td>證據質素</td></tr><tr><td class="num"><span class="prio">8</span></td><td>報告 Energy Savings from Services Sold (PD4927); Energy Consumption of Product Replaced (PD5578); Energy Generated for Sale: Non-Renewable (PI2210)，以加強可持續發展目標 7 的證據（目前追蹤 2/133）。</td><td>可持續發展目標</td></tr><tr><td class="num"><span class="prio">9</span></td><td>加入影響主題：Diversity And Inclusion, Agriculture</td><td>可持續發展目標</td></tr><tr><td class="num"><span class="prio">10</span></td><td>加入影響主題：Climate, Climate Change Mitigation</td><td>可持續發展目標</td></tr></tbody>
+    <tbody><tr><td class="num"><span class="prio top">1</span></td><td>報告行業核心指標：Payments to Supplier Individuals: Smallholder, Water Withdrawn, Waste Produced: Total。</td><td>影響力估算</td></tr><tr><td class="num"><span class="prio top">2</span></td><td>將每項可持續發展目標聲明對應至最少一項有報告數據的 IRIS+ 指標。</td><td>證據質素</td></tr><tr><td class="num"><span class="prio top">3</span></td><td>報告與農業相關的負面影響，例如：Greenhouse Gas Emissions: Direct (Scope 1) (OI4112); Land Directly Controlled: Treated with Pesticides (OI2569); Pesticide Hazard Classification Type (OI7394)</td><td>證據質素</td></tr><tr><td class="num"><span class="prio">4</span></td><td>在正面成果以外，同時報告風險及負面影響指標。</td><td>證據質素</td></tr><tr><td class="num"><span class="prio">5</span></td><td>報告 Energy Savings from Services Sold (PD4927); Energy Consumption of Product Replaced (PD5578); Energy Generated for Sale: Non-Renewable (PI2210)，以加強可持續發展目標 7 的證據（目前追蹤 2/133）。</td><td>可持續發展目標</td></tr><tr><td class="num"><span class="prio">6</span></td><td>加入影響主題：Diversity And Inclusion, Agriculture</td><td>可持續發展目標</td></tr><tr><td class="num"><span class="prio">7</span></td><td>加入影響主題：Climate, Climate Change Mitigation</td><td>可持續發展目標</td></tr><tr><td class="num"><span class="prio">8</span></td><td>報告 Quality Assurance Mechanism (PI3863); Women&#39;s Career Advancement Initiative (OD4232); Forced Labor Policy: Child Labor (OI4432)，以加強可持續發展目標 5 的證據（目前追蹤 1/168）。</td><td>可持續發展目標</td></tr><tr><td class="num"><span class="prio">9</span></td><td>在公司文件中加入與「Responsible Consumption and Production」目標相關的具體成果描述。</td><td>可持續發展目標</td></tr><tr><td class="num"><span class="prio">10</span></td><td>報告 Land Directly Controlled: Sustainably Managed (OI6912); Pesticide Use (OI9891); Area of Marine Habitat Protected (PI1911)，以加強可持續發展目標 15 的證據（目前追蹤 0/65）。</td><td>可持續發展目標</td></tr></tbody>
   </table></div>
 </section>
 
 <section id="sec-appendix" class="card" aria-labelledby="h-appendix">
   <h2 id="h-appendix"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></span>方法及釋義</h2>
   <h3 class="small">本報告的編製方法</h3>
-  <ul class="small"><li>從文件擷取聲明，並按 NESTA 證據標準評級；只有在單位及語境明確時，才把數量對應至 IRIS+ 指標編號。</li><li>影響力五個維度評分（1–5）在有已報告指標時以指標為依據，否則以文件文字估算；證據標籤會註明。</li><li>可持續發展目標評分（0–100）結合目標專屬指標覆蓋、業務推斷及影響主題；跨領域指標權重較低。</li><li>漂綠風險權重：聲明欠缺指標（30%）、遺漏負面影響（20%）、措辭含糊（20%）、選擇性報告（15%）及未經核實（15%）。</li><li>投資委員會關卡套用基金論點的門檻；因資料缺失而未通過的項目列為證據不足，而非負面發現。</li><li>評分採用方法 v1.2.0（設定 e0d5e058eba0）；兩者相同的報告才可直接比較。</li><li>預期影響（方法 2.2.0，illustrative）：覆蓋 × 深度 × 年期 × (1 − 無謂部分) × 貢獻比例 × 成功機會；每個因素的分佈取決於其 NESTA 證據等級；以 4000 次固定種子蒙地卡羅模擬得出 P10/P50/P90。證據質素及數據完整度另行列出，不會乘入影響值。</li></ul>
+  <ul class="small"><li>從文件擷取聲明，並按 NESTA 證據標準評級；只有在單位及語境明確時，才把數量對應至 IRIS+ 指標編號。</li><li>影響力五個維度評分（1–5）在有已報告指標時以指標為依據，否則以文件文字估算；證據標籤會註明。</li><li>可持續發展目標評分（0–100）結合目標專屬指標覆蓋、業務推斷及影響主題；跨領域指標權重較低。</li><li>漂綠風險權重：聲明欠缺指標（30%）、遺漏負面影響（20%）、措辭含糊（20%）、選擇性報告（15%）及未經核實（15%）。</li><li>投資委員會關卡套用基金論點的門檻；因資料缺失而未通過的項目列為證據不足，而非負面發現。</li><li>評分採用方法 v1.3.0（設定 e2b9fbaee20b）；兩者相同的報告才可直接比較。</li><li>預期影響（方法 2.4.0，illustrative）：覆蓋 × 深度 × 年期 × (1 − 無謂部分) × 貢獻比例 × 成功機會；每個因素的分佈取決於其 NESTA 證據等級；以 4000 次固定種子蒙地卡羅模擬得出 P10/P50/P90。證據質素及數據完整度另行列出，不會乘入影響值。</li></ul>
   <h3 class="small" id="ai-disclosure">人工智能及自動化披露</h3>
-  <p class="small">自動化分析：由規則及確定性評分模型產生，未有使用生成式人工智能。 22 項評分中有 3 項是根據文件文字估算，而非已報告指標。 依賴前請先審閱。</p>
+  <p class="small">自動化分析：由規則及確定性評分模型產生，未有使用生成式人工智能。 22 項評分中有 13 項是根據文件文字估算，而非已報告指標。 依賴前請先審閱。</p>
   <div class="table-wrap"><table class="small">
     <caption class="sr-only">人工智能及自動化披露</caption>
     <tbody><tr><th scope="row">聲明擷取</th><td>規則</td></tr><tr><th scope="row">評分計算</th><td>確定性模型</td></tr><tr><th scope="row">指標／可持續發展目標標註</th><td>規則</td></tr><tr><th scope="row">敘述起草</th><td>未使用</td></tr></tbody>
@@ -757,7 +800,7 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 <footer class="footer">
 <p style="margin:0 0 4px"><a href="#ai-disclosure">人工智能及自動化披露</a></p>
-  <p style="margin:0 0 4px">方法 v2.2.0（預期影響、投資委員會關卡）· v1.2.0（五個維度、可持續發展目標、漂綠）· 設定 e0d5e058eba0</p>
+  <p style="margin:0 0 4px">方法 v2.4.0（預期影響、投資委員會關卡）· v1.3.0（五個維度、可持續發展目標、漂綠）· 設定 e2b9fbaee20b</p>
 <p style="margin:0">由 Impact Vision 生成——開源影響力衡量工具。</p></footer>
 </main>
 <script>

@@ -73,7 +73,15 @@ Do not compare a 0.31 report with an earlier one unless you re-run the earlier d
 - **Deck against spreadsheet**: different figures for the same metric and year are reported as a conflict.
 - Web app: Portfolio button, a notice before you submit when no model is configured, unsent drafts kept, and report
   tables that fit a phone.
-<!-- AGENTS -->
+- **LP report** explains why results differ from the plan, and shows material negative impacts, restated figures,
+  lessons and a self-check of what is missing. Internal and external editions, three languages. Company text stays
+  out of the external edition until a named person clears that wording. Optional investor share beside the total.
+- **Company indicator page** (`company indicators`): baseline, target and every period, with a series break when the
+  unit or population changes.
+- **Correction log**: a changed figure keeps its old value, reason and author.
+- **Plausibility checks** on annual results: unusual figures need a confirmation and a reason.
+- **Survey report** (`survey report`): NPS, first access, quality of life and challenges with sample sizes and margins
+  of error; small groups are hidden. No benchmark is built in.
 - **Aquaculture sector** (`aquaculture`; aliases fish farming, fisheries, mariculture, seafood,
   水产 / 养殖 / 渔业): 5D baseline, SDG relevance (2, 14, 12, 3, 15, 8, 6, 1), core metric set,
   9 DD questions (SQ01–SQ09: fishmeal sourcing, FCR, survival, stocking density, antibiotics,
