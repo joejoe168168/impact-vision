@@ -102,6 +102,8 @@ Do not compare a 0.31 report with an earlier one unless you re-run the earlier d
 - **The investee form could not be saved.** Its script ran before the form existed, so "Save & export my answers",
   the progress count and the required-field checks did nothing. Regenerate any form you sent out. A browser test
   now fills in and saves the form.
+- The IC one-pager stacks into one column on a phone and shows every word there. It overflowed the screen before.
+- TCFD is marked superseded in the standards registry; the task force disbanded in 2023.
 - A five-dimension row could print a *missing* metric as if it were the basis for the score.
 - Advice no longer asks for metrics the document already names, and the action plan starts with the
   evidence that would change the answer.

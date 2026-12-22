@@ -6,10 +6,6 @@ body { font: 9.8pt/1.33 system-ui, -apple-system, "Segoe UI", "Noto Sans CJK TC"
        color: #1c2128; background: #fff; }
 .page { width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 11mm 14mm 9mm;
         display: flex; flex-direction: column; gap: 3mm; overflow-wrap: anywhere; }
-@media screen and (max-width: 210mm) {
-  .page { width: auto; min-height: 0; padding: 6mm 5mm; } .grid, .tiles, .chain, .sign { grid-template-columns: 1fr; }
-  header { flex-wrap: wrap; gap: 2mm; }
-}
 @media print {
   .page { width: 210mm; height: 297mm; min-height: 0; margin: 0; overflow: hidden;
           page-break-after: avoid; break-after: avoid; }
@@ -48,6 +44,12 @@ ol, ul { margin: 0; padding-left: 5mm; } li { margin-bottom: 1.1mm; }
 .sign em { font-style: normal; color: #57606a; border-bottom: .6pt solid #57606a; padding-bottom: .5mm; }
 small { color: #57606a; font-size: 8.5pt; }
 footer { margin-top: auto; border-top: .5pt solid #d0d7de; padding-top: 1.6mm; font-size: 7.5pt; color: #57606a; }
+/* Last, so that it wins over the desktop grids above. */
+@media screen and (max-width: 210mm) {
+  .page { width: auto; min-height: 0; padding: 6mm 5mm; } .grid, .tiles, .chain, .sign { grid-template-columns: 1fr; }
+  header { flex-wrap: wrap; gap: 2mm; }
+  .clamp1, .clamp2, .clamp3 { display: block; overflow: visible; }  /* A phone scrolls: show every word. */
+}
 </style><meta name="generator" content="Impact Vision 0.31.0">
 <meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
 <meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.">

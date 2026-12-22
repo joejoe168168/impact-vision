@@ -965,7 +965,9 @@ standards:
   scope:
   - climate governance
   - climate scenario analysis
-  notes: Subsumed into IFRS S2 / HKFRS S2 from 2024; retained for legacy LP and jurisdictional mandates.
+  status: superseded
+  notes: The task force disbanded in October 2023. Its recommendations are part of IFRS S2, and the IFRS Foundation
+    monitors progress. Kept for older LP requests and local rules that still name it.
   as_of: '2026-12-05'
   last_verified: '2026-12-05'
 - standard_id: UNPRI
