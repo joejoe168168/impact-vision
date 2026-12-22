@@ -11,7 +11,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-22 - Fewer wrong numbers, current standards, reports you can act on
+
+**Scores change.** Methodology is 1.3.0 (5D, SDG, greenwashing) and 2.4.0 (expected impact, IC gate).
+Do not compare a 0.31 report with an earlier one unless you re-run the earlier document.
+
 ### Breaking
+- **Staff are not beneficiaries.** "We employ 180 staff, including 85 women" could become the headline
+  reach. In the bundled microfinance sample the headline was 85 staff, not 45,000 clients.
+- **Harm is not benefit.** A rise in something bad (or a fall in something good) is an adverse change. It
+  blocks "ready for IC", is listed in `adverse_changes` and gets its own evidence-plan item.
+- **Emitted is not avoided, needed is not served, denied is not done.** Own-footprint tonnes, market or need
+  figures and "we have not yet served ..." no longer count as results.
+- **The ask is what is being raised**, not a valuation, a closed round or a past raise. Amounts with
+  commas and Chinese amounts (萬港元) are read.
+- **DD coverage falls.** A question counts as addressed only when a passage is about it. One everyday
+  word ("permanent" staff, "affordable" credit) is now "mentioned, not answered" and stays open. On the
+  samples coverage went from 43% to 24% (microfinance).
 - **Methodology 1.3.0 / 2.3.0** (dated comments in `data/methodology/v1.yaml` and `v2.yaml`; the
   config hash moves). Scores and verdicts move for the reasons below, found on a pre-operational
   aquaculture deal (moving mandarin-fish farms from live bait fish to pellet feed).
@@ -33,6 +49,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   the display summary (with a warning).
 
 ### Added
+- **IC one-pager rebuilt**: decision, what the number means, the factor chain, conditions with deadlines and
+  open questions on one A4 page, in three languages.
+- The DD appendix quotes the passage that matched each question, and lists questions only mentioned.
+- The evidence ledger separates outcomes, outputs, company figures and the company's own footprint.
+<!-- AGENTS -->
 - **Aquaculture sector** (`aquaculture`; aliases fish farming, fisheries, mariculture, seafood,
   水产 / 养殖 / 渔业): 5D baseline, SDG relevance (2, 14, 12, 3, 15, 8, 6, 1), core metric set,
   9 DD questions (SQ01–SQ09: fishmeal sourcing, FCR, survival, stocking density, antibiotics,
@@ -50,6 +71,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   working directory warns.
 
 ### Fixed
+- A five-dimension row could print a *missing* metric as if it were the basis for the score.
+- Advice no longer asks for metrics the document already names, and the action plan starts with the
+  evidence that would change the answer.
+- IC memo tables no longer split words, and show plain words instead of internal codes.
+<!-- AGENTSFIX -->
 - Investor contribution reads RMB / CNY / ¥ / 元 and other currencies (`{CUR}` / `{AMT}` in the rubric).
 - `assess --pdf` exits 3 with a stdout warning when no PDF could be written (it exited 0); a
   missing Playwright build falls back to any Chromium in the Playwright cache.

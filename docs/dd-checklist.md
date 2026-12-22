@@ -9,6 +9,13 @@ The built-in due diligence checklist includes **131 questions** across **35 cate
 - **AFME / Neotas / OECD** - ESG Due Diligence frameworks
 - **Sector-specific**: 16 sectors including fintech, healthcare, agriculture, aquaculture, energy, education, manufacturing, transport, construction, tourism, retail, mining, media, professional services, waste management, and ICT
 
+A question counts as **addressed** only when a passage is about it: one
+specific term ("grievance", "interest rate") or two of its terms in the same
+passage. A single everyday word, such as "permanent" staff for "how long do the
+outcomes last?", is listed as **mentioned, not answered**. It stays open and
+does not count as coverage. The appendix quotes the matching passage. Matching
+is by keyword, so read the passage before you treat a question as closed.
+
 Each addressed question is assessed using **NESTA Standards of Evidence**,
 the same ladder the report uses for claims: level 1 (an account of what is
 done, including activity counts), level 2 (data showing change), level 3
