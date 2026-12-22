@@ -77,10 +77,11 @@ def reports_dir() -> Path:
 
 
 def _report_path(report_id: str) -> Path:
-    if not _ID_RE.match(report_id or ""):
+    if not _ID_RE.fullmatch(report_id or ""):
         raise HTTPException(status_code=404, detail="Report not found")
-    folder = reports_dir() / report_id
-    if not (folder / "report.json").is_file():
+    home = reports_dir()
+    folder = home / report_id
+    if not (folder / "report.json").is_file() or folder.resolve().parent != home.resolve():
         raise HTTPException(status_code=404, detail="Report not found")
     return folder
 

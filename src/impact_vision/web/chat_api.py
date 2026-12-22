@@ -159,6 +159,28 @@ def _download_roots() -> list[Path]:
     return roots
 
 
+def _in_foreign_storage(target: Path) -> bool:
+    """True for a file under the web storage folders that is not the current tenant's.
+
+    A storage folder can sit inside a served root (a data volume in the
+    workspace, or ``uploads/tenants/`` inside the default tenant's uploads).
+    """
+    from impact_vision.impact.identity import DEFAULT_TENANT, current_tenant, tenant_home
+
+    home = Path(os.environ.get("IMPACT_VISION_WEB_HOME", Path.home() / ".openharness"))
+    uploads = Path(os.environ.get("IMPACT_VISION_UPLOAD_DIR", home / "web-uploads"))
+    for base in (uploads, home / "web-uploads", home / "web-chat", home / "web-reports", home / "tenants"):
+        base = base.resolve()
+        if not target.is_relative_to(base):
+            continue
+        if base == uploads.resolve():
+            mine = tenant_home(base).resolve()
+            return not target.is_relative_to(mine) or (
+                current_tenant() == DEFAULT_TENANT and target.is_relative_to(base / "tenants"))
+        return True  # transcripts, report records and other tenants have their own routes
+    return False
+
+
 def _resolve_download(raw_path: str) -> Path:
     """Resolve a download request, refusing anything outside the allowed roots."""
     try:
@@ -169,6 +191,8 @@ def _resolve_download(raw_path: str) -> Path:
         raise HTTPException(status_code=404, detail="File not found")
     if target.suffix.lower() not in DOWNLOAD_EXTENSIONS:
         raise HTTPException(status_code=403, detail="Only report and document files can be downloaded")
+    if _in_foreign_storage(target):
+        raise HTTPException(status_code=403, detail="Path is outside the served workspace")
     for root in _download_roots():
         with contextlib.suppress(ValueError):
             relative = target.relative_to(root)
