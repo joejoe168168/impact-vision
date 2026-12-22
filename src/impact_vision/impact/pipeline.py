@@ -135,57 +135,124 @@ def _office_missing(kind: str) -> ValueError:
     return ValueError(f"Reading {kind} files needs the office extra: pip install 'impact-vision[office]'")
 
 
-def _read_docx(path: Path) -> str:
-    """Paragraphs (headings as markdown ``#`` lines, so sections are found) and tables."""
-    try:
-        import docx  # type: ignore[import-not-found]
-    except ImportError as exc:  # pragma: no cover - optional extra
-        raise _office_missing("Word") from exc
-    document = docx.Document(str(path))
+def _docx_table(table: Any) -> list[str]:
+    """One Word table as pipe-table lines; a one-column table is only a frame around its content."""
+    from impact_vision.impact.doc_structure import TableCell, merged_table
+
+    if len(table.columns) == 1:
+        seen_frames: list[Any] = []
+        lines: list[str] = []
+        for row in table.rows:
+            for cell in row.cells:
+                if cell._tc not in seen_frames:
+                    seen_frames.append(cell._tc)
+                    lines += _docx_lines(cell)
+        return lines
+    seen: list[Any] = []  # python-docx returns the same cell for every position a merge covers
+    grid: list[list[TableCell]] = []
+    nested: list[str] = []
+    for row in table.rows:
+        cells: list[TableCell] = []
+        for cell in row.cells:
+            origin = not any(cell._tc is tc for tc in seen)
+            if origin:
+                seen.append(cell._tc)
+                for inner in cell.tables:
+                    nested += ["", *_docx_table(inner)]
+            cells.append(TableCell(cell.text.strip(), origin))
+        grid.append(cells)
+    return ["", *merged_table(grid), *nested, ""]
+
+
+def _docx_lines(container: Any) -> list[str]:
+    """Paragraphs and tables of a document or table cell, in the order they are printed."""
     lines: list[str] = []
-    for para in document.paragraphs:
-        text = para.text.strip()
+    for block in container.iter_inner_content():
+        if hasattr(block, "rows"):
+            lines += _docx_table(block)
+            continue
+        text = block.text.strip()
         if not text:
             lines.append("")
             continue
-        style = (para.style.name or "").lower() if para.style is not None else ""
+        style = (block.style.name or "").lower() if block.style is not None else ""
         if style.startswith("heading") or style == "title":
             lines += ["", f"# {text}"]
         elif style.startswith("list"):
             lines.append(f"- {text}")
         else:
             lines.append(text)
-    for table in document.tables:
-        lines.append("")
-        for row in table.rows:
-            cells = [c.text.strip() for c in row.cells]
-            lines.append(" | ".join(dict.fromkeys(c for c in cells if c)))
-    return "\n".join(lines).strip()
+    return lines
 
 
-def _read_pptx(path: Path) -> str:
-    """One section per slide: the title as a heading, then the text frames."""
+def _read_docx(path: Path) -> str:
+    """Paragraphs (headings as markdown ``#`` lines, so sections are found) and pipe tables, in document order."""
     try:
-        from pptx import Presentation  # type: ignore[import-not-found]
+        import docx  # type: ignore[import-not-found]
     except ImportError as exc:  # pragma: no cover - optional extra
-        raise _office_missing("PowerPoint") from exc
+        raise _office_missing("Word") from exc
+    return "\n".join(_docx_lines(docx.Document(str(path)))).strip()
+
+
+def _pptx_table(table: Any) -> list[str]:
+    from impact_vision.impact.doc_structure import TableCell, merged_table
+
+    rows = [list(row.cells) for row in table.rows]
+    grid = [[TableCell(cell.text_frame.text.strip()) for cell in row] for row in rows]
+    for r, row in enumerate(rows):
+        for c, cell in enumerate(row):
+            if cell.is_merge_origin:
+                for y in range(r, min(r + cell.span_height, len(rows))):
+                    for x in range(c, min(c + cell.span_width, len(row))):
+                        if (y, x) != (r, c):
+                            grid[y][x] = TableCell(grid[r][c].text, origin=False)
+    return ["", *merged_table(grid), ""]
+
+
+def _pptx_shape_lines(shapes: Any, title: Any = None) -> list[str]:
+    """Text frames and tables, including those inside (nested) groups."""
     lines: list[str] = []
-    for slide in Presentation(str(path)).slides:
-        title = slide.shapes.title.text.strip() if slide.shapes.title is not None and slide.shapes.title.has_text_frame else ""
-        if title:
-            lines += ["", f"# {title}"]
-        for shape in slide.shapes:
-            if shape == slide.shapes.title or not getattr(shape, "has_text_frame", False):
-                continue
+    for shape in shapes:
+        if title is not None and shape == title:
+            continue
+        if hasattr(shape, "shapes"):  # a group
+            lines += _pptx_shape_lines(shape.shapes)
+        elif getattr(shape, "has_table", False):
+            lines += _pptx_table(shape.table)
+        elif getattr(shape, "has_text_frame", False):
             for para in shape.text_frame.paragraphs:
                 text = "".join(run.text for run in para.runs).strip()
                 if text:
                     lines.append(text)
+    return lines
+
+
+def _pptx_slides(path: Path) -> list[str]:
+    """The text of each slide: the title as a heading, then text, tables and notes."""
+    from pptx import Presentation  # type: ignore[import-not-found]
+
+    slides: list[str] = []
+    for slide in Presentation(str(path)).slides:
+        lines: list[str] = []
+        title = slide.shapes.title
+        heading = title.text.strip() if title is not None and title.has_text_frame else ""
+        if heading:
+            lines += ["", f"# {heading}"]
+        lines += _pptx_shape_lines(slide.shapes, title)
         if getattr(slide, "has_notes_slide", False) and slide.notes_slide.notes_text_frame is not None:
             notes = slide.notes_slide.notes_text_frame.text.strip()
             if notes:
                 lines.append(notes)
-    return "\n".join(lines).strip()
+        slides.append("\n".join(lines))
+    return slides
+
+
+def _read_pptx(path: Path) -> str:
+    """One section per slide: the title as a heading, then the text frames and tables."""
+    try:
+        return "\n".join(_pptx_slides(path)).strip()
+    except ImportError as exc:  # pragma: no cover - optional extra
+        raise _office_missing("PowerPoint") from exc
 
 
 def read_document_pages(path: str | Path) -> list[tuple[int, str]]:
@@ -198,16 +265,15 @@ def read_document_pages(path: str | Path) -> list[tuple[int, str]]:
         _text, pages = _extract_pdf_text(p)
         return [(int(pg["page"]), str(pg.get("text", ""))) for pg in pages if int(pg.get("page", 0)) > 0]
     if suffix == ".pptx":
+        from impact_vision.impact.doc_structure import document_as_of, tables_to_sentences
+
         try:
-            from pptx import Presentation  # type: ignore[import-not-found]
+            slides = _pptx_slides(p)
         except ImportError:
             return []
-        out = []
-        for i, slide in enumerate(Presentation(str(p)).slides, 1):
-            texts = [para_text for shape in slide.shapes if getattr(shape, "has_text_frame", False)
-                     for para_text in (shape.text_frame.text,)]
-            out.append((i, "\n".join(texts)))
-        return out
+        # Claims quote the sentences made from table rows, so the slide text must hold them too.
+        as_of = document_as_of("\n".join(slides))
+        return [(i, tables_to_sentences(text, as_of=as_of)) for i, text in enumerate(slides, 1)]
     return []
 
 
@@ -479,7 +545,7 @@ def assess_document(
     report_data["negative_impacts"] = assess_negative_impacts(company.sector, company.assessment_text or text)
     from impact_vision.impact import consistency
 
-    conflicts = consistency.find_conflicts(assessment.impact_claims)
+    conflicts = consistency.find_conflicts(assessment.impact_claims, _metric_import)
     metric_names = {m.id: m.name for m in store.all_metrics()}
     for conflict in conflicts:
         conflict["name"] = metric_names.get(conflict["metric_id"], "")
@@ -586,12 +652,16 @@ def assess_files(paths: list[str | Path], **kwargs: Any) -> AssessmentBundle:
     if len(files) == 1:
         bundle = assess_file(files[0], **kwargs)
     else:
-        parts = [f"# {f.name}\n\n{read_document(f)}" for f in files]
+        from impact_vision.impact.doc_structure import prepare_text
+
+        # Tables are read per file: each document's own date decides which years are still to come.
+        parts = [f"# {f.name}\n\n{prepare_text(read_document(f))}" for f in files]
         bundle = assess_document("\n\n".join(parts), **kwargs)
         for f in files:
             attach_citations(bundle, read_document_pages(f), source_file=f.name)
     if imports:
         bundle.report_data["metric_import_quality"] = merged.quality()
+        bundle.report_data["warnings"].extend(run_warning("spreadsheet_figures", note) for note in merged.notices())
         bundle.report_data["metric_import"] = [
             {"source": imp.source, "rows": imp.rows, "matched": sorted(imp.metrics), "unmatched": imp.unmatched[:20],
              "observations": [o.details() for o in imp.observations],
