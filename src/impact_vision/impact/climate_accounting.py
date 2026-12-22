@@ -566,7 +566,10 @@ def scope1_mass_balance(inputs: list[dict], outputs: list[dict], gwp: str = "AR6
     if gwp != "AR6":
         raise ValueError("Only the version-pinned AR6 GWP set is supported")
     # Stoichiometric molecular-mass-to-carbon-mass ratio per carbon-bearing GHG.
-    molecular_c_ratio: dict[str, float] = {"CO2": 44.0 / 12.0, "CH4": 16.0 / 12.0}
+    methane = 16.0 / 12.0
+    molecular_c_ratio: dict[str, float] = {
+        "CO2": 44.0 / 12.0, "CH4": methane, "CH4_FOSSIL": methane, "CH4_NON_FOSSIL": methane,
+    }
 
     def carbon_by_gas(rows: list[dict]) -> dict[str, float]:
         balances: dict[str, float] = {}
