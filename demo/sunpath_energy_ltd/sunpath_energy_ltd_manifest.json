@@ -3,17 +3,17 @@
   "files": [
     {
       "name": "sunpath_energy_ltd_data.csv",
-      "sha256": "8b84a142c9a3d02f3cc0df1baaf8f164ce40315be84ecb60657bd735a196eeea",
+      "sha256": "164aa0934f3a7bde3d6bc5841c53ecadcf93a771092eeb6ee9e53e589452bb31",
       "size_bytes": 6727
     },
     {
       "name": "sunpath_energy_ltd_data.xlsx",
-      "sha256": "c34e7d75bcd0ca9bd2f44386495a80b49e395c65a8bd60d83c0b7b5823be4989",
-      "size_bytes": 31226
+      "sha256": "eaff5fdf8027835af6bae6bd549a9a92e87a4a6ae2040f0737b00de756d52982",
+      "size_bytes": 31222
     },
     {
       "name": "sunpath_energy_ltd_dd_questionnaire.docx",
-      "sha256": "93bc2e85e8a5fc797ee5e37e7a909d7fe8b7f9efdf4dabb2e3d32414e10cd3e3",
+      "sha256": "b9e1a873cdb24ec18d4db6a2076175c7214088e7198220ceb7b03d9658d1876f",
       "size_bytes": 42458
     },
     {
@@ -23,7 +23,7 @@
     },
     {
       "name": "sunpath_energy_ltd_dd_report.pdf",
-      "sha256": "6e806d1f88c394234877a8e15c93511aec846df84971d88798d359947b50ce16",
+      "sha256": "3c71198e4e22c413f13d1ee11d36dd168ddbec5538a5b441c6546b8ab76b511e",
       "size_bytes": 226367
     },
     {
@@ -33,7 +33,7 @@
     },
     {
       "name": "sunpath_energy_ltd_ic_memo.docx",
-      "sha256": "c01e792ca74ceb01df9cb3ab75fff02a7c40be1163c381d7e5dd7225b7dcf008",
+      "sha256": "65d661c021c32cbf9e81d67acde7cf65809d66a607f1d7701e4c891c1a1e2e82",
       "size_bytes": 42418
     },
     {
@@ -43,17 +43,17 @@
     },
     {
       "name": "sunpath_energy_ltd_ic_memo.pdf",
-      "sha256": "e4c73374265f99c4f60d86eb35ccab9eb14769a7f4912f0e064e004f167605a7",
+      "sha256": "2f83b06e3140dc025325c9b78d86ced3d1827a90ee2a8c639680033a8a70da1f",
       "size_bytes": 99120
     },
     {
       "name": "sunpath_energy_ltd_ic_onepager.html",
-      "sha256": "62f993684b5c28546a4777c72eff3e94837b6060a15730ead50f14aa72aae294",
-      "size_bytes": 9243
+      "sha256": "83d1d9ffc543612d7a2ad19c4609e82bc4fec6fdd295a5c484de7bee1852f39e",
+      "size_bytes": 9252
     },
     {
       "name": "sunpath_energy_ltd_ic_onepager.pdf",
-      "sha256": "ff59672e7bb410e642ebb536867f61596527ce1058762b1d150537d7ba3fc1cc",
+      "sha256": "aed57b496d32f63005b795570651fb9c5947cdbd27432a87096bc337a18963dc",
       "size_bytes": 35628
     },
     {
@@ -63,7 +63,7 @@
     },
     {
       "name": "sunpath_energy_ltd_impact_report.pdf",
-      "sha256": "f5c1002908cf016ea2a08e14fcb916b4386a918861adff49826ebcd81516aed0",
+      "sha256": "c598d05825f71b39a9f8bdee8578b9baa08af8cca0eb93468b00638cba6a0cad",
       "size_bytes": 459015
     },
     {
@@ -73,13 +73,13 @@
     },
     {
       "name": "sunpath_energy_ltd_technical_report.html",
-      "sha256": "b7cf982abdd1ab6373abc1ccff043f83b50df2c20272187edd1c7ae8478f0958",
+      "sha256": "c867aef862211117fdbe3eea5e0d3b35632e11e1abd9a3e92bc78a3b235cbcaa",
       "size_bytes": 11714
     },
     {
       "name": "sunpath_energy_ltd_technical_report.pdf",
-      "sha256": "ebddff94c85b9653fb8f521fa86baca4ca5a645fd45dcca9a30bd32fc05c366a",
-      "size_bytes": 59886
+      "sha256": "5eb98fa4136a19f8d6159ef47b9ac62123a4791c4cba98745ab6b811edff7224",
+      "size_bytes": 59887
     }
   ],
   "impact_vision_version": "0.31.0",

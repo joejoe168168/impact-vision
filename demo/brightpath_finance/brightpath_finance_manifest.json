@@ -3,17 +3,17 @@
   "files": [
     {
       "name": "brightpath_finance_data.csv",
-      "sha256": "6cb15bfc991437a8143c44bf6603d1cc2df746872a9dcce5a0193240fe922b81",
+      "sha256": "6ce84caf5af227a709df174622a19d31edd18912615a1289f16e3118b45e8128",
       "size_bytes": 5525
     },
     {
       "name": "brightpath_finance_data.xlsx",
-      "sha256": "2b6d87138d2f79b644994e8389031854943db856c6f7927ee6fa2885256f8574",
-      "size_bytes": 29765
+      "sha256": "6c48f6e13b7185f3aebaf6931f87b1569d65ec4d12f8cfbb73c3b5cf293d9c91",
+      "size_bytes": 29764
     },
     {
       "name": "brightpath_finance_dd_questionnaire.docx",
-      "sha256": "80b24c423af0373538401ffaeae34f0b024b7dc5909edef6cc6c5f93756b178a",
+      "sha256": "7cac488c56f2748eb962c6478d2f555393360b8c6a384c99c5449b7d1a04a67f",
       "size_bytes": 42855
     },
     {
@@ -23,7 +23,7 @@
     },
     {
       "name": "brightpath_finance_dd_report.pdf",
-      "sha256": "57475998b01f736e51361990e7ca9f5f050e44fcdfa8039fe28c902ca02d48fa",
+      "sha256": "98ac69ac895bf919cb6114b3936d54bc6216a2f5f49cd4e37056fcde5115c72a",
       "size_bytes": 240373
     },
     {
@@ -33,7 +33,7 @@
     },
     {
       "name": "brightpath_finance_ic_memo.docx",
-      "sha256": "13f50a1e37094e0718f8c9b6cedb0faca9d1971f1f17c57b4dde9029be642566",
+      "sha256": "3d519980cf95e5d7230ed860bd4e0c4595088588a5e404c46134efcb4dc90174",
       "size_bytes": 42060
     },
     {
@@ -43,17 +43,17 @@
     },
     {
       "name": "brightpath_finance_ic_memo.pdf",
-      "sha256": "a646d83cbf76306919f84c42636256ca041a17038c75d3afa195d941aa2f7f86",
+      "sha256": "4a5b0b49685f0b70080cedd5e1fd273b0eeef8534cd70989d9de81a882c197a5",
       "size_bytes": 98005
     },
     {
       "name": "brightpath_finance_ic_onepager.html",
-      "sha256": "e512bb0b8f7ee18035010c7238ee19240fafb122637b27eb076f852132d4631a",
-      "size_bytes": 9432
+      "sha256": "3f24458084806a379cf9339f4469364d63eb9d50e87747646459f4420e3336a6",
+      "size_bytes": 9441
     },
     {
       "name": "brightpath_finance_ic_onepager.pdf",
-      "sha256": "8698a0cb289d5c95cf641524848f0cd23e764f032cf0904a2ce39e8fb8fca2a9",
+      "sha256": "3dea21b061c6f952d19381ee0bdca63d3153b1d65480c7eb66b48332573b4a79",
       "size_bytes": 37227
     },
     {
@@ -63,7 +63,7 @@
     },
     {
       "name": "brightpath_finance_impact_report.pdf",
-      "sha256": "c3de4a740575ff621059daaacd6c158a90f79ec815b746af598a858ee35f117d",
+      "sha256": "5d591f12afbbb64f4433dab499e161d262d6a6a67f9d9454b74bef3054f39a2d",
       "size_bytes": 422043
     },
     {
@@ -73,13 +73,13 @@
     },
     {
       "name": "brightpath_finance_technical_report.html",
-      "sha256": "4f87fb97f2c2abceb7ceda0b1047c7edf1a6d19b9bee04cac77789b45f7e29a5",
+      "sha256": "bdd3dce353841428856a9624be28e3a93fcc98544e6336e99e039c272f6bd586",
       "size_bytes": 9879
     },
     {
       "name": "brightpath_finance_technical_report.pdf",
-      "sha256": "489470d9ac58e3976b55744a9c27b7e997d98d0235e4e8699c203f3a20e2557a",
-      "size_bytes": 55295
+      "sha256": "d77175a0e513c3874301fe433e4af99c5211da886e95c871f686448a730ab5cd",
+      "size_bytes": 55127
     }
   ],
   "impact_vision_version": "0.31.0",

@@ -1,6 +1,6 @@
 ﻿Section,Metric,Value,Details,Numeric,Max,Unit
 Company,Name,BrightPath Finance,,,,
-Company,Generated,2026-12-22T15:08:10Z,,,,
+Company,Generated,2026-12-22T15:09:01Z,,,,
 Company,AI disclosure,Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 12 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.,,,,
 Company,Methodology,1.3.0,config e2b9fbaee20b,,,
 5D,Overall Grade,C,1.7/5.0,1.7,5,score
