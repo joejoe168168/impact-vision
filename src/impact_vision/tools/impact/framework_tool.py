@@ -581,6 +581,7 @@ class FrameworkTool(BaseTool):
             SFDRv2Category,
             classify_sfdr_v2,
             migrate_from_v1,
+            sfdr2_facts,
         )
 
         if args.action == "list":
@@ -592,8 +593,9 @@ class FrameworkTool(BaseTool):
                     category.value: sorted(flags)
                     for category, flags in MANDATORY_EXCLUSIONS.items()
                 },
-                "legal_status": "proposal",
-                "as_of": "2025-11-20",
+                "legal_status": "provisional agreement, not in force",
+                "text": sfdr2_facts()["source"],
+                "as_of": str(sfdr2_facts()["as_of"]),
             }
             return ToolResult(output=str(payload), metadata=payload)
 
@@ -1230,7 +1232,7 @@ class FrameworkTool(BaseTool):
         if args.action == "list":
             lines = [
                 "2X Criteria (2X Global, 2024) — gender-lens investing standard\n",
-                "Dimensions (meet ≥1 threshold to qualify):",
+                "Dimensions (a company needs two, or one plus a commitment to a second; see the 2X guide):",
                 "  1. Entrepreneurship    - women ownership ≥51% OR woman-founded",
                 "  2. Leadership          - women in senior mgmt / board ≥30%",
                 "  3. Employment          - women workforce ≥30% (sector-specific) + quality indicator",
