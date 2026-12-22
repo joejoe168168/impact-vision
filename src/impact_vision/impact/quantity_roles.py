@@ -111,11 +111,29 @@ _FINANCIAL = re.compile(
     r"burn\s+rate|cash\s+flow)\b|營收|营收|利潤|利润", re.I)
 
 
+_REACHED_AMOUNT = re.compile(
+    r"\breach(?:ed|es|ing)?\s+(?:(?:about|around|over|nearly|approximately)\s+)?"
+    r"(?:(?:USD|US\$|HKD|HK\$|EUR|GBP|CNY|RMB|SGD|MYR|INR|KES|[$€£¥₹])\s*\d|\d[\d.,]*\s*(?:%|per\s?cent))", re.I)
+
+
 def is_company_metric(text: str) -> bool:
     """A claim about the business itself (revenue, payroll), not about the people it serves."""
-    if _JOBS_ARE_IMPACT.search(text) or _SERVE.search(text):
+    people_text = _REACHED_AMOUNT.sub(" ", text)  # "revenue reached USD 4.2 million" serves nobody
+    if _JOBS_ARE_IMPACT.search(text) or _SERVE.search(people_text):
         return False
     return bool(_FINANCIAL.search(text) or _EMPLOY.search(text))
+
+
+_FOOTPRINT = re.compile(
+    r"\bscopes?\s*[123]\b|\b(?:our|own|operational|company)\s+(?:\w+\s+){0,2}(?:emissions|footprint)\b|"
+    r"\bcarbon\s+footprint\b|範圍[一二三123]|范围[一二三123]|碳足跡|碳足迹", re.I)
+_FOOTPRINT_CHANGE = re.compile(
+    r"\b(?:avoid|reduc|cut|displac|replac|abat|prevent|sav|lower)\w*|減少|减少|避免|減排|减排", re.I)
+
+
+def is_own_footprint(text: str) -> bool:
+    """The company's own emissions, stated as a level: context for the answer, not a result."""
+    return bool(_FOOTPRINT.search(text) and not _FOOTPRINT_CHANGE.search(text))
 
 
 # --------------------------------------------------------------------------- need, denial, period
