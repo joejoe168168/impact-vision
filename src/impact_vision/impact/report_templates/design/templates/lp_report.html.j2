@@ -86,7 +86,7 @@ table.lp td.num { font-variant-numeric: tabular-nums; text-align: left; }
           {% if loop.first %}<br><small class="muted">{{ sig(level.p10) }} – {{ sig(level.p90) }}</small>{% endif %}
           <br><small class="muted">{{ level.period or t('rpt_unknown_period') }}{% if r.outcome == 'people' %} · {{ loc(level.stakeholder) or t('rpt_unknown_who') }}{% endif %}</small>
           {% if not loop.first %}
-          {% if r.prior %}<br><small class="muted">{{ t('rpt_prior', period=r.prior.period, value=sig(r.prior.p50)) }}</small>{% endif %}
+          {% if r.prior %}<br><small class="muted">{{ r.prior.period }}: {{ sig(r.prior.p50) }}</small>{% endif %}
           {% for x in r.restated %}<span class="restated">{{ t('rpt_restated_from', old=sig(x.old), unit=loc(x.old_unit)) }}{% if v.edition != 'external' %} {{ x.reason or t('rpt_no_reason') }}{% if x.author %} ({{ x.author }}){% endif %}{% endif %}</span>{% endfor %}
           {% endif %}
           {% else %}—{% endif %}

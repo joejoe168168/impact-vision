@@ -1057,8 +1057,10 @@ STAKEHOLDERS_ZH_CN: dict[str, str] = {
 }
 # ---------------------------------------------------------------- 0.31 reports
 # LP report, company indicator page, survey results and annual-results portal.
-# One row per string: key: (en, zh-HK, zh-CN). Merged into the tables above.
-_REPORTS_031: dict[str, tuple[str, str, str]] = {
+# One row per string: key: (en, zh-HK, zh-CN). Read by translator(). Kept out of EN and
+# the ZH tables on purpose: localize_html reads those backwards (English text -> Chinese),
+# and short slotted labels such as "{companies} reporting" would rewrite unrelated sentences.
+REPORTS_031: dict[str, tuple[str, str, str]] = {
     "rpt_lp_title": ("LP impact report", "有限合夥人影響力報告", "有限合伙人影响力报告"),
     "rpt_edition_internal": ("Internal edition", "內部版", "内部版"),
     "rpt_edition_external": ("External edition", "對外版", "对外版"),
@@ -1247,7 +1249,6 @@ _REPORTS_031: dict[str, tuple[str, str, str]] = {
     "rpt_confirmed": ("Unusual figure confirmed:", "已確認異常數字：", "已确认异常数字："),
     "rpt_restated": ("Restated", "已重列", "已重列"),
     "rpt_restated_from": ("Restated, was {old} {unit}.", "已重列，原為 {old} {unit}。", "已重列，原为 {old} {unit}。"),
-    "rpt_prior": ("{period}: {value}", "{period}：{value}", "{period}：{value}"),
     "rpt_withdrawn": ("Withdrawn", "已撤回", "已撤回"),
     "rpt_no_reason": ("No reason recorded.", "沒有記錄原因。", "没有记录原因。"),
     "rpt_corr": ("Corrections", "更正記錄", "更正记录"),
@@ -1262,8 +1263,6 @@ _REPORTS_031: dict[str, tuple[str, str, str]] = {
     "rpt_author": ("Author", "更改者", "更改者"),
     "rpt_st_measure_changed": ("measure changed", "量度項目已更改", "衡量项目已更改"),
 }
-for _key, (_en, _hk, _cn) in _REPORTS_031.items():
-    EN[_key], ZH_HK[_key], ZH_CN[_key] = _en, _hk, _cn
 # ------------------------------------------------------------ end 0.31 reports
 
 STRINGS: dict[str, dict[str, str]] = {"en": EN, "zh-HK": ZH_HK, "zh-CN": ZH_CN}
@@ -1287,12 +1286,16 @@ def normalize_lang(lang: str | None) -> str:
 def translator(lang: str = "en") -> Callable[..., str]:
     """Return ``t(key, **fmt)`` for *lang*, falling back to English."""
     table = STRINGS.get(normalize_lang(lang), EN)
+    column = {"zh-HK": 1, "zh-CN": 2}.get(normalize_lang(lang), 0)
 
     def t(key: str, **fmt: object) -> str:
-        text = table[key] if key in table else EN.get(key, key)
+        if key in REPORTS_031:
+            text = REPORTS_031[key][column]
+        else:
+            text = table[key] if key in table else EN.get(key, key)
         return text.format(**fmt) if fmt else text
 
     return t
 
 
-__all__ = ["EN", "SDG_NAMES", "SECTOR_NAMES", "STRINGS", "normalize_lang", "translator"]
+__all__ = ["EN", "REPORTS_031", "SDG_NAMES", "SECTOR_NAMES", "STRINGS", "normalize_lang", "translator"]

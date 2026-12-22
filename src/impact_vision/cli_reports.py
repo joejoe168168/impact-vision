@@ -149,4 +149,38 @@ def company_file_figure(
     print(f"Filed {metric} {done['period']}: {done['value']:,g} {done['unit']}")
 
 
+@company_app.command("corrections")
+@_user_errors
+def company_corrections(company: str = typer.Argument(..., help="Company name as on the record")) -> None:
+    """List every changed figure, target and baseline: old value, new value, reason, author."""
+    from impact_vision.impact.company_indicators import corrections
+    from impact_vision.impact.company_record import require_company
+
+    require_company(company)
+    rows = corrections(company)
+    if not rows:
+        print("No filed figure has changed.")
+    for c in rows:
+        new = "withdrawn" if c["new"] is None else f"{c['new']:,g} {c['new_unit']}"
+        what = c["metric"] if c["what"] == "figure" else f"{c['metric']} ({c['what']})"
+        print(f"{c['at'][:10]} {what} {c['period']}: {c['old']:,g} {c['old_unit']} -> {new}"
+              f" · {c['reason'] or 'no reason recorded'} · {c['author'] or 'author unknown'}")
+
+
+@company_app.command("explain-correction")
+@_user_errors
+def company_explain_correction(
+    company: str = typer.Argument(..., help="Company name as on the record"),
+    metric: str = typer.Argument(..., help="Indicator ID shown by `company corrections`"),
+    period: str = typer.Argument(..., help="Period of the restated figure"),
+    reason: str = typer.Option(..., help="Why the figure changed"),
+    author: str = typer.Option(..., help="Who is explaining it"),
+) -> None:
+    """Add the reason to a restated figure that has none (older filings, re-filed assessments)."""
+    from impact_vision.impact.company_indicators import explain_correction
+
+    explain_correction(company, metric, period, reason=reason, author=author)
+    print("Reason recorded.")
+
+
 __all__ = ["company_app", "portfolio_app"]
