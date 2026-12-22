@@ -61,11 +61,11 @@ Questions are organized into **35 categories** (18 core + 16 sector-specific + 1
 | Aquaculture | 9 | Fishmeal sourcing, FCR, survival, stocking density, antibiotics, effluent, escapes, stunning, live feed (asked with the Agriculture set) |
 | Energy | 5 | CO2e avoided, energy access, e-waste, affordability, grid reliability |
 | Education | 5 | Learning outcomes, underserved learners, pedagogy, digital safety, employment |
-| Manufacturing | 2 | Circular economy, pollution prevention, worker safety |
-| Transport & Logistics | 2 | Emissions reduction, last-mile accessibility |
+| Manufacturing | 3 | Circular economy, pollution prevention, worker safety |
+| Transport & Logistics | 3 | Emissions reduction, last-mile accessibility |
 | Construction | 3 | Green building standards, affordable housing, waste diversion |
 | Tourism | 2 | Cultural preservation, community benefit-sharing |
-| Retail | 3 | Ethical sourcing, plastic waste reduction, fair labor |
+| Retail | 2 | Ethical sourcing, plastic waste reduction, fair labor |
 | Mining & Extractives | 3 | Tailings management, community consent (FPIC), rehabilitation |
 | Media | 2 | Misinformation safeguards, digital inclusion |
 | Professional Services | 2 | Pro-bono access, diversity metrics |

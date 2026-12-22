@@ -60,7 +60,7 @@ source: >-
   Impact Vision methodology 2.0. Structure follows the Impact Multiple of Money
   (Addy, Chorengel, Collins & Etzel, 2019) and IMP's five dimensions; evidence
   levels are the NESTA Standards of Evidence (Puttick & Ludlow, 2013).
-source_url: https://www.nesta.org.uk/toolkit/standards-of-evidence/
+source_url: https://media.nesta.org.uk/documents/standards_of_evidence.pdf
 
 monte_carlo:
   draws: 4000
