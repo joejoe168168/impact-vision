@@ -64,6 +64,11 @@ NET_ZERO_TARGET_LATEST_YEAR = 2050
 NET_ZERO_MIN_REDUCTION_PCT = 90.0
 
 
+def _net_zero_standard_v1_version(today: date) -> str:
+    """V1.3.2 took effect on 2026-11-20 with editorial changes only; V1.3.1 applied before."""
+    return "V1.3.2" if today >= date(2026, 11, 20) else "V1.3.1"
+
+
 def check_sbti_alignment(claim: SBTiClaim, *, today: date | None = None) -> SBTiAlignmentCheck:
     """Flag gaps against a small subset of V1 data checks; never infer issuer status."""
     from impact_vision.impact.frameworks import pack_updates
@@ -73,7 +78,7 @@ def check_sbti_alignment(claim: SBTiClaim, *, today: date | None = None) -> SBTi
     accepted_ids = [row["id"] for row in accepted]
     refs = [
         "Corporate Near-Term Criteria V5.3.1, C13: https://files.sciencebasedtargets.org/production/files/SBTi-criteria.pdf#page=11",
-        "Corporate Net-Zero Standard V1.3.1: https://files.sciencebasedtargets.org/production/files/Net-Zero-Standard.pdf#page=28",
+        f"Corporate Net-Zero Standard {_net_zero_standard_v1_version(today)}: https://files.sciencebasedtargets.org/production/files/Net-Zero-Standard.pdf#page=28",
         *[f"{row['title']} — accepted on {today.isoformat()} ({row['source_url']})" for row in accepted],
     ]
     if "CNZS_V1" not in accepted_ids or claim.standard_version == "CNZS_V2":
