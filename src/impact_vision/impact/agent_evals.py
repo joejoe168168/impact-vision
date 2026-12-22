@@ -211,7 +211,8 @@ def has_credentials(profile: str) -> bool:
 
 
 async def run_matrix(models: list[str], scenarios: list[dict[str, Any]]) -> dict[str, Any]:
-    rows, skipped = [], []
+    rows: list[dict[str, Any]] = []
+    skipped: list[str] = []
     for spec in models:
         profile, _, model = spec.partition(":")
         if not has_credentials(profile):
