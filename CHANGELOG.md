@@ -28,6 +28,16 @@ Do not compare a 0.31 report with an earlier one unless you re-run the earlier d
 - **DD coverage falls.** A question counts as addressed only when a passage is about it. One everyday
   word ("permanent" staff, "affordable" credit) is now "mentioned, not answered" and stays open. On the
   samples coverage went from 43% to 24% (microfinance).
+- **Tables: a target column is not a result.** In "2024 | 2028 target" tables the target (60,000) was read
+  as reach, not the 4,000 reported. The latest completed year now leads in any column order.
+- **Calculators corrected.** Earlier results from these are wrong; re-run them:
+  - NPS averaged the 0-10 answers. It is now the share scoring 9-10 minus the share scoring 0-6.
+  - SROI added its deductions together. They now multiply (50/30/30% leaves 0.245, not 0).
+  - Market-based Scope 2 added a location row, a supplier row and a certificate for the same energy. Each MWh
+    now gets one factor, in the GHG Protocol order.
+  - The "AR6" warming potentials were AR5 values. R-410A was also an AR5 blend.
+  - Four carbon-credit methodologies and Article 6.4 units were shown as CCP-approved or eligible although ICVCM
+    does not list them. Approval is now checked per methodology version.
 - **Methodology 1.3.0 / 2.3.0** (dated comments in `data/methodology/v1.yaml` and `v2.yaml`; the
   config hash moves). Scores and verdicts move for the reasons below, found on a pre-operational
   aquaculture deal (moving mandarin-fish farms from live bait fish to pellet feed).
@@ -53,6 +63,16 @@ Do not compare a 0.31 report with an earlier one unless you re-run the earlier d
   open questions on one A4 page, in three languages.
 - The DD appendix quotes the passage that matched each question, and lists questions only mentioned.
 - The evidence ledger separates outcomes, outputs, company figures and the company's own footprint.
+- **Standards refreshed against issuer sources** (22 December 2026): SBTi V1.3.2, B Lab V2.3 with six company
+  sizes, EDCI 2027, SFDR 2.0 provisional agreement, ASEAN Taxonomy V4 notice, UK and Hong Kong emission factors,
+  2X criteria, and California, EU, UK, Australia, Singapore, Korea, Canada, India, Philippines and Bangladesh rules. Items not in force are
+  listed as published or draft and are never applied. Facts we could not confirm at the source say so.
+- PowerPoint and Word tables are read in document order, with slide citations.
+- KPI spreadsheets: target rows, year columns and scaled units (ktCO2e, GWh, thousands) are handled, and the original
+  value is recorded. Ambiguous numbers such as "45.000" are withheld with a warning.
+- **Deck against spreadsheet**: different figures for the same metric and year are reported as a conflict.
+- Web app: Portfolio button, a notice before you submit when no model is configured, unsent drafts kept, and report
+  tables that fit a phone.
 <!-- AGENTS -->
 - **Aquaculture sector** (`aquaculture`; aliases fish farming, fisheries, mariculture, seafood,
   水产 / 养殖 / 渔业): 5D baseline, SDG relevance (2, 14, 12, 3, 15, 8, 6, 1), core metric set,
@@ -75,11 +95,20 @@ Do not compare a 0.31 report with an earlier one unless you re-run the earlier d
 - Advice no longer asks for metrics the document already names, and the action plan starts with the
   evidence that would change the answer.
 - IC memo tables no longer split words, and show plain words instead of internal codes.
-<!-- AGENTSFIX -->
+- **Security (web server):** chat session ids are validated and every stored file is checked to belong to the
+  signed-in tenant; downloads and `/resume` snapshots are scoped the same way. If several organisations share one
+  server, upgrade.
+- Text from documents is stored as text in every CSV and Excel export, so it cannot run as a formula.
+- Exit assessment is labelled OPIM Principle 7, and "IFC OPIM" is now "OPIM".
+- "Not an Article 9 fund" is no longer read as an Article 9 claim.
 - Investor contribution reads RMB / CNY / ¥ / 元 and other currencies (`{CUR}` / `{AMT}` in the rubric).
 - `assess --pdf` exits 3 with a stdout warning when no PDF could be written (it exited 0); a
   missing Playwright build falls back to any Chromium in the Playwright cache.
 - Chinese: 养殖户 / 渔民 / 农户 and bare 户 counts as reach; 吨二氧化碳当量 as tonnes avoided.
+
+### Checked
+- Held-out evaluation (30 invented decks): identical to 0.30 on all eight measures. The fixes above come from cases
+  those decks do not contain, so this shows no regression, not an improvement.
 
 Open from the 0.19.1 review (`IMPROVEMENTS.md`, `TECH_SPEC.md` Part 4): SBTi Corporate Net-Zero
 Standard V2.0 numerical criteria (not encoded until read at the source), EU Taxonomy NACE hints to
