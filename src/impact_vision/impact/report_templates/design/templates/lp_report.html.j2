@@ -23,6 +23,10 @@ table.lp td.num { font-variant-numeric: tabular-nums; text-align: left; }
 .why-row h4 { margin: 0 0 2px; font-size: 0.82rem; color: var(--ink-2); font-weight: 600; }
 .why-row ul { margin: 0 0 10px; padding-left: 18px; }
 .said { border-left: 3px solid var(--axis); padding-left: 10px; margin: 0 0 6px !important; white-space: pre-line; overflow-wrap: anywhere; }
+dl.gaps { display: grid; grid-template-columns: minmax(200px, 2fr) 3fr; margin: 0; font-size: 0.92rem; }
+dl.gaps dt, dl.gaps dd { margin: 0; padding: 9px 12px 9px 0; border-top: 1px solid var(--grid); }
+dl.gaps dt { font-weight: 600; } dl.gaps dd { color: var(--ink-2); }
+@media (max-width: 640px) { dl.gaps { grid-template-columns: 1fr; } dl.gaps dt { padding-bottom: 0; } dl.gaps dd { border: 0; padding-top: 2px; } }
 @media (max-width: 640px) { .why-row { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -154,6 +158,36 @@ table.lp td.num { font-variant-numeric: tabular-nums; text-align: left; }
     {% endfor %}
     </tbody>
   </table></div>
+</section>
+
+<section class="card" id="sec-voice" aria-labelledby="h-voice">
+  <h2 id="h-voice">{{ t('rpt_voice') }}</h2>
+  <p class="lede">{{ t('rpt_voice_lede') }}</p>
+  {% set surveyed = v.companies | selectattr('surveys') | list %}
+  {% if surveyed %}
+  <div class="table-wrap"><table class="lp short">
+    <caption class="sr-only">{{ t('rpt_voice') }}</caption>
+    <thead><tr><th scope="col">{{ t('rpt_company') }}</th><th scope="col">{{ t('rpt_sv_title') }}</th><th scope="col">n · {{ t('rpt_sv_rate') }}</th><th scope="col">{{ t('rpt_voice_found') }}</th></tr></thead>
+    <tbody>{% for c in surveyed %}{% for s in c.surveys %}
+      <tr><th scope="row">{{ c.company }}</th><td>{{ s.title }}<br><small class="muted">{{ s.fieldwork or s.as_of }}</small></td>
+        <td>{{ s.n }} · {{ '%g%%' % s.response_rate if s.response_rate is not none else '—' }}<br><small class="muted">{{ t('rpt_sv_short_' ~ s.sampling) }}</small></td>
+        <td>{% for m, x in s.measures.items() %}{{ t('rpt_sv_' ~ m) }}: <strong>{{ '%+g' % x.value if m == 'nps' and x.value else '%g' % x.value }}{{ '' if m == 'nps' else '%' }}</strong>{% if x.moe is not none %} <small class="muted">±{{ '%g' % x.moe }}</small>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}{{ t('rpt_sv_hidden_long') }}{% endfor %}</td></tr>
+    {% endfor %}{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('rpt_voice_none') }}</p>{% endif %}
+  <h3 style="margin:18px 0 6px;font-size:1rem">{{ t('rpt_lessons') }}</h3>
+  {% set learned = v.companies | selectattr('lessons') | list %}
+  {% for c in learned %}{% for x in c.lessons %}
+  <p class="said" style="margin-bottom:10px !important"><strong>{{ c.company }}</strong> {{ x.text }}{% if x.author %} <small class="muted">({{ x.author }})</small>{% endif %}{% if x.status != 'reviewed' %} <span class="chip">{{ t('rpt_expl_review') }}</span>{% endif %}</p>
+  {% endfor %}{% else %}<p class="muted">{{ t('rpt_lessons_none') }}</p>{% endfor %}
+</section>
+
+<section class="card" id="sec-self-check" aria-labelledby="h-check">
+  <h2 id="h-check">{{ t('rpt_check') }}</h2>
+  <p class="lede">{{ t('rpt_check_lede') }}</p>
+  {% if gaps %}
+  <dl class="gaps">{% for g in gaps %}<dt>{{ t('rpt_gap_' ~ g.code) }}</dt><dd>{{ g.companies | join(', ') | replace('(people)', '(' ~ t('rpt_people') ~ ')') | replace('(climate)', '(' ~ t('rpt_climate') ~ ')') }}</dd>{% endfor %}</dl>
+  {% else %}<p>{{ t('rpt_check_clean') }}</p>{% endif %}
 </section>
 {% endif %}
 

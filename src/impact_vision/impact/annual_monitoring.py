@@ -477,7 +477,8 @@ def variance_explanations(company: str, *, timeline: dict[str, Any] | None = Non
         field = f"variance {act.get('period', '')}"
         text = _explanation(record["events"], field, str(act.get("assessment_id") or ""))
         out.append({"outcome": cmp["outcome"], "unit": cmp["unit"], "status": status_text(cmp["status"], lang),
-                    "variance_pct": cmp.get("variance_pct"), "drivers": drivers, "period": act.get("period") or "",
+                    "variance_pct": cmp.get("variance_pct"),
+                    "outside_range": cmp["status"].startswith(("below", "above")), "drivers": drivers, "period": act.get("period") or "",
                     "company_explanation": text, "explanation_status": status_of(company, field, text)})
     return out
 

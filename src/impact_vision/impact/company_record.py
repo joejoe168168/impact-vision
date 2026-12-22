@@ -435,9 +435,35 @@ def company_texts(company_name: str) -> list[dict[str, Any]]:
     require_company(company_name)
     found = {f"variance {v['period']}": v["company_explanation"] for v in variance_explanations(company_name)}
     found |= {f"measure {r['period']}": r["measure"] for r in adverse_results(company_name)}
+    found |= {r["field"]: r["text"] for r in lessons(company_name)}
     return [{"field": field, "text": text, "status": status_of(company_name, field, text),
              "reviewer": (review_of(company_name, field, text) or {}).get("reviewer", "")}
             for field, text in found.items() if text]
+
+
+def add_lesson(company_name: str, text: str, *, author: str) -> None:
+    """Record something the fund or company would do differently."""
+    require_company(company_name)
+    if not text.strip() or not author.strip():
+        raise ValueError("A lesson needs a text and an author")
+    add_event(company_name, "comment", author=author, text=text, target="lesson")
+
+
+def lessons(company_name: str, *, timeline: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    from impact_vision.impact.text_review import status_of
+
+    events = (timeline or {}).get("events") or _store().list_company_events(company_name)
+    return [{"field": f"lesson {e['id']}", "text": e["text"], "author": e.get("author") or "",
+             "at": e["created_at"], "status": status_of(company_name, f"lesson {e['id']}", e["text"])}
+            for e in events if e["kind"] == "comment" and e.get("target") == "lesson" and str(e.get("text") or "").strip()]
+
+
+def _survey_lines(company_name: str) -> list[dict[str, Any]]:
+    """The headline of each saved survey. Suppressed figures were never stored."""
+    from impact_vision.impact.survey_results import surveys_for
+
+    return [{**{k: r.get(k) for k in ("title", "fieldwork", "as_of", "n", "response_rate", "sampling")},
+             "measures": {m: x for m, x in r["overall"].items() if "value" in x}} for r in surveys_for(company_name)]
 
 
 def review_company_text(company_name: str, field: str, reviewer: str, *, withdraw: bool = False) -> str:
@@ -503,7 +529,9 @@ _PUBLIC_LEVEL = ("outcome", "unit", "stakeholder", "p10", "p50", "p90", "period"
 def _external_company(row: dict[str, Any]) -> dict[str, Any]:
     """The outward projection of one company. An allowlist: a new internal field stays internal."""
     def level(record: dict[str, Any] | None) -> dict[str, Any] | None:
-        return {k: record.get(k) for k in _PUBLIC_LEVEL} if record else None
+        if not record:
+            return None
+        return {**{k: record.get(k) for k in _PUBLIC_LEVEL}, "source_on_file": bool(record.get("source"))}
 
     out = {k: row[k] for k in ("company", "stage", "sector", "geography", "evidence_quality")}
     out["comparisons"] = [
@@ -516,7 +544,7 @@ def _external_company(row: dict[str, Any]) -> dict[str, Any]:
     out["ic_decision"] = {k: decision[k] for k in ("kind", "created_at")} if decision else None
     out["variance"] = [
         {**{k: v[k] for k in ("outcome", "unit", "status", "variance_pct", "drivers", "period",
-                              "explanation_status")},
+                              "outside_range", "explanation_status")},
          "company_explanation": v["company_explanation"] if v["explanation_status"] == "reviewed" else ""}
         for v in row["variance"]]
     neg = row["negatives"]
@@ -526,6 +554,8 @@ def _external_company(row: dict[str, Any]) -> dict[str, Any]:
                       "measure": r["measure"] if r["measure_status"] == "reviewed" else ""} for r in neg["reported"]],
         "material": [{k: r[k] for k in ("impact", "stakeholder", "score", "controlled")} for r in neg["material"]],
     }
+    out["surveys"] = row["surveys"]
+    out["lessons"] = [{"text": x["text"], "status": x["status"]} for x in row["lessons"] if x["status"] == "reviewed"]
     return out
 
 
@@ -537,6 +567,7 @@ def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", l
     from the view itself, so no renderer or export can bring them back.
     """
     from impact_vision.impact.annual_monitoring import variance_explanations
+    from impact_vision.impact.lp_self_check import self_check
 
     if edition not in EDITIONS:
         raise ValueError(f"edition must be one of {', '.join(EDITIONS)}")
@@ -574,27 +605,30 @@ def lp_report_view(fund_name: str = "Portfolio", *, edition: str = "internal", l
                      "geography": c["geography"], "evidence_quality": c["evidence_quality"],
                      "comparisons": _with_history(t["expected_vs_actual"], t), "ic_decision": t["ic_decision"],
                      "variance": variance_explanations(c["company"], timeline=t, lang=lang),
-                     "negatives": _material_negatives(c["company"])})
+                     "negatives": _material_negatives(c["company"]), "surveys": _survey_lines(c["company"]),
+                     "lessons": lessons(c["company"], timeline=t)})
     for agg in totals.values():
         if agg["matched"]:
             baseline = agg["expected_matched"]
             agg["variance_pct"] = round((agg["actual_matched"] - baseline) / baseline * 100)
     if edition == "external":
         rows = [_external_company(r) for r in rows]
-    return {"fund_name": fund_name, "as_of": date.today().isoformat(), "edition": edition, "lang": lang,
+    view = {"fund_name": fund_name, "as_of": date.today().isoformat(), "edition": edition, "lang": lang,
             "companies": rows,
             "totals": list(totals.values()),
             "pipeline": sum(1 for c in all_companies if not c["portfolio"])}
+    return {**view, "self_check": self_check(view)}
 
 
 def render_lp_report(view: dict[str, Any], *, theme: str = "") -> str:
     from impact_vision.impact.ai_provenance import machine_marking, mark_html
+    from impact_vision.impact.lp_self_check import self_check
     from impact_vision.impact.report_templates.decision_report import _env, design_css
     from impact_vision.impact.report_templates.design.strings import SECTOR_NAMES, normalize_lang, translator
 
     lang = normalize_lang(view.get("lang"))
     html = _env().get_template("lp_report.html.j2").render(
-        v=view, css=design_css(), sig=display_level, t=translator(lang), lang=lang,
+        v=view, gaps=self_check(view), css=design_css(), sig=display_level, t=translator(lang), lang=lang,
         st=lambda s: status_text(s, lang), loc=lambda s: localize_label(s, lang),
         sector=lambda s: SECTOR_NAMES.get(lang, {}).get(s, s),
         theme=theme if theme in {"light", "dark"} else "")
@@ -622,6 +656,7 @@ def display_level(value: Any) -> str:
     return ("-" if value < 0 else "") + _sig(abs(value))
 
 
-__all__ = ["EDITIONS", "add_event", "break_reason", "company_texts", "company_timeline", "diff_assessments", "diff_assessments_by_id",
-           "exit_assessment", "list_companies", "lp_report_view", "record_assessment",
-           "render_lp_report", "require_company", "review_company_text", "set_stage", "status_text"]
+__all__ = ["EDITIONS", "add_event", "add_lesson", "break_reason", "company_texts", "company_timeline",
+           "diff_assessments", "diff_assessments_by_id", "exit_assessment", "lessons", "list_companies",
+           "lp_report_view", "record_assessment", "render_lp_report", "require_company", "review_company_text",
+           "set_stage", "status_text"]

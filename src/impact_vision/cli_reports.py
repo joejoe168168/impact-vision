@@ -59,6 +59,37 @@ def portfolio_lp_report(
               "Use --edition external for limited partners.", file=sys.stderr)
 
 
+@portfolio_app.command("self-check")
+@_user_errors
+def portfolio_self_check(edition: str = _EDITION, lang: str = _LANG) -> None:
+    """List what the LP report leaves out. A self-check, not verification."""
+    from impact_vision.impact.company_record import lp_report_view
+    from impact_vision.impact.lp_self_check import self_check
+    from impact_vision.impact.report_templates.design.strings import translator
+
+    t = translator(lang)
+    gaps = self_check(lp_report_view(edition=edition, lang=lang))
+    print(t("rpt_check"))
+    for g in gaps:
+        print(f"- {t('rpt_gap_' + g['code'])}: {', '.join(g['companies'])}")
+    if not gaps:
+        print(t("rpt_check_clean"))
+
+
+@company_app.command("add-lesson")
+@_user_errors
+def company_add_lesson(
+    company: str = typer.Argument(..., help="Company name as on the record"),
+    text: str = typer.Argument(..., help="What you would do differently, and why"),
+    author: str = typer.Option(..., help="Who is recording it"),
+) -> None:
+    """Record a lesson for the LP report. External editions show it after `company review-text`."""
+    from impact_vision.impact.company_record import add_lesson
+
+    add_lesson(company, text, author=author)
+    print("Lesson recorded.")
+
+
 @company_app.command("texts")
 @_user_errors
 def company_texts_cmd(company: str = typer.Argument(..., help="Company name as on the record")) -> None:
