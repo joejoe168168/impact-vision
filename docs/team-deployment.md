@@ -51,9 +51,16 @@ cookie is marked `Secure`.
 ## What a tenant isolates
 
 - chat transcripts (each person sees their own; admins see the whole tenant);
+- saved model sessions (`/resume`, `/session`, `/export`), kept per person;
 - uploads and generated reports;
 - the assessment and company-record database;
 - the state store, which covers review queues, verification workspaces, LP Q&A, consents, the audit trail, webhooks and batch jobs.
+
+**The server's working folder is shared.** Anyone signed in can ask the agent to
+read or download documents in the folder `serve-web` was started from. Start it
+in an empty folder and add deal files through upload. Give every user a
+named tenant too: users who sign in without a tenant claim or an email share the
+`default` tenant, whose storage folder contains the others.
 
 Share links carry their tenant, so a recipient only ever sees that one report.
 

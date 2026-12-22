@@ -30,7 +30,9 @@ The lower-level `ImpactVision()` SDK retains automatic selection; use
 
 ## 1. Screen a pitch deck
 
-1. In the chat, click **Analyze a pitch deck** and drop a PDF, TXT or MD file.
+1. In the chat, click **Analyze a pitch deck** and choose a PDF, Word,
+   PowerPoint, Markdown or text file, with an Excel or CSV file of KPIs if you
+   have one. No AI model is needed.
 2. The report opens in the side panel: the verdict card, KPIs, *what would
    change our mind*, 5D, SDGs, the evidence ledger, risks and an action plan.
 3. Read the gate: **INSUFFICIENT EVIDENCE** means the deck lacks data (send
@@ -78,12 +80,77 @@ comparable only when the methodology stamps match.
 
 ## 4. See the whole portfolio
 
-Open **/portfolio/view**: pipeline by IC-gate status, the 5D / SDG heat-map,
+Click **Portfolio** in the left rail (or the **Open the portfolio** card), then
+**Open portfolio home**: pipeline by IC-gate status, the 5D / SDG heat-map,
 the evidence-review queue, stale assessments, and regulatory deadlines for
 EU, US, UK and Hong Kong. Statutory dates inside 60 days appear under **Needs
 attention** (for example California SB 253, annual Scope 1 and 2 reporting, first due 2026-11-10).
 
+### Company record
+
+Every deck you analyze is filed under its company. In the **Portfolio** panel,
+click a company to see its assessments, expected against actual impact, and
+review decisions. You can:
+
+- move it between stages (screening, due diligence, IC review, invested,
+  monitoring, exited) and say why;
+- add a comment, a correction or the IC decision, with your name.
+
+`impact-vision assess deck.pdf --save --stage ic_review` files an assessment
+from the command line.
+
+### Annual results from a portfolio company
+
+Once a company is **Invested**, open its record, enter the year and a contact
+email under **Annual results**, and click **Request results**. You get a private
+link to a short form. Copy it straight away: it is shown once. A new request for
+the same year replaces the old link. The answers are scored like the IC
+assessment and appear as **Actual** beside what was expected.
+
+```bash
+impact-vision monitoring request "SunPath Energy Ltd" --period 2025 \
+  --email results@example.org --base-url https://impact.yourfund.org
+impact-vision monitoring list                 # open and submitted requests
+impact-vision monitoring remind --dry-run     # who would be reminded today
+```
+
+### LP report for the portfolio
+
+In the **Portfolio** panel, **Open LP report** shows expected and reported impact
+for every invested company. The button appears once one company is invested. From
+the viewer's **More** menu you can download the HTML or print to PDF. The
+page names each company, so check it before it leaves the fund.
+
+### Exit assessment
+
+Open an invested, monitored or exited company and click **Exit assessment (OPIM
+Principle 7)**. Principle 7 asks you to consider the effect of the exit on
+sustained impact. The result is a residual-impact score out of 100 and
+the risks to the impact lasting, taken from the latest assessment and any
+shortfall against plan. Each run adds a note to the company record.
+
+### Compare two assessments
+
+```bash
+impact-vision diff 12 19                      # two saved assessment IDs
+impact-vision diff deck_2025.pdf deck_2026.pdf --json
+```
+
+It lists what changed: the IC gate, expected impact, evidence quality and
+claims. The command line and the web app read the same records when they run as
+the same user.
+
 ## 5. Check regulatory exposure
+
+For a first look across frameworks, paste a description or a longer extract:
+
+```bash
+impact-vision framework scan "Pay-as-you-go solar for rural households in Kenya" --sector energy
+```
+
+Coverage reflects the text you supply. A short description scores near zero
+because it says little, not because the company does little. For one framework,
+use `impact-vision framework assess`; `impact-vision framework list` names them.
 
 Ask the agent, or use the console form for `regulatory_calendar`:
 

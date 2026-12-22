@@ -285,3 +285,47 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   .bars .fill { background: CanvasText; }
   .bars .bench { background: Highlight; }
 }
+
+/* Phones: tables ----------------------------------------------------------
+ * Screen only, so print and wider layouts are untouched. The header row uses
+ * the same grid as the body rows, so labels keep their place in any language. */
+@media screen and (max-width: 640px) {
+  .card { padding: 18px 14px; }
+  th, td { padding: 8px 6px; }
+
+  table.claims, table.claims thead, table.claims tbody, table.claims caption,
+  table.neg, table.neg thead, table.neg tbody,
+  #sec-5d .twin table, #sec-5d .twin thead, #sec-5d .twin tbody, #sec-5d .twin caption,
+  #sec-greenwashing table, #sec-greenwashing thead, #sec-greenwashing tbody { display: block; min-width: 0; }
+  table.claims colgroup { display: none; }
+  table.claims tr, table.neg tr, #sec-5d .twin tr, #sec-greenwashing tr { display: grid; gap: 4px 10px;
+    padding: 10px 6px; border-bottom: 1px solid var(--grid); }
+  table.claims thead tr, table.neg thead tr, #sec-5d .twin thead tr, #sec-greenwashing thead tr {
+    background: var(--surface-2); padding-block: 8px; }
+  table.claims :is(th, td), table.neg :is(th, td), #sec-5d .twin :is(th, td), #sec-greenwashing :is(th, td) {
+    padding: 0; border: 0; min-width: 0; text-align: left; background: none; overflow-wrap: anywhere; }
+
+  table.claims tr { grid-template-columns: 1fr 0.8fr 1.3fr; }        /* claim / type, level, signals / metric */
+  table.neg tr { grid-template-columns: 0.8fr 0.8fr 1.4fr; }         /* impact / severity, likelihood, band / control */
+  #sec-5d .twin tr { grid-template-columns: 0.8fr 1fr 1.2fr; }       /* dimension / score, benchmark, basis / notes */
+  #sec-greenwashing tr { grid-template-columns: 4.5rem 1fr; }        /* claim / risk, why / fix */
+  table.claims :is(th, td):is(:first-child, :last-child),
+  table.neg :is(th, td):is(:first-child, :last-child),
+  #sec-5d .twin :is(th, td):is(:first-child, :last-child),
+  #sec-greenwashing :is(th, td):is(:first-child, :last-child) { grid-column: 1 / -1; }
+  table.claims .sig, table.neg .pill { white-space: normal; }
+  .sig svg { flex: none; }
+
+  /* Tables that stay wide scroll sideways: edge shadows and a scrollbar show there is more. */
+  .table-wrap { padding-bottom: 6px; scrollbar-color: var(--muted) var(--surface-2);
+    background:
+      linear-gradient(to right, var(--surface) 40%, transparent) left / 32px 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 40%, transparent) right / 32px 100% no-repeat local,
+      linear-gradient(to right, var(--axis), transparent) left / 12px 100% no-repeat scroll,
+      linear-gradient(to left, var(--axis), transparent) right / 12px 100% no-repeat scroll; }
+  .table-wrap:focus-visible { outline-offset: -2px; }
+  /* Keep the company in view while its figures scroll. */
+  .table-wrap table.heat :is(th.co, td.co), .table-wrap table.lp :is(th, td):first-child { position: sticky; left: 0; z-index: 1;
+    background: var(--surface); }
+  .table-wrap table.heat td.co { white-space: normal; min-width: 96px; max-width: 120px; }
+}
