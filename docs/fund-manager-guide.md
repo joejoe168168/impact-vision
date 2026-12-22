@@ -81,7 +81,7 @@ comparable only when the methodology stamps match.
 Open **/portfolio/view**: pipeline by IC-gate status, the 5D / SDG heat-map,
 the evidence-review queue, stale assessments, and regulatory deadlines for
 EU, US, UK and Hong Kong. Statutory dates inside 60 days appear under **Needs
-attention** (for example California SB 253, first report due 2026-11-10).
+attention** (for example California SB 253, annual Scope 1 and 2 reporting, first due 2026-11-10).
 
 ## 5. Check regulatory exposure
 

@@ -645,7 +645,7 @@ def _generate_recommendations(
 
 
 # ---------------------------------------------------------------------------
-# EU green-claims screen (v7 W4.7, re-verified 2026-10-06).
+# EU green-claims screen (v7 W4.7; law verified 2026-10-06, directive status 2026-12-22).
 #
 # Operative law: the Empowering Consumers for the Green Transition Directive
 # (EU) 2024/825 ("ECGT"), amending the Unfair Commercial Practices Directive
@@ -657,8 +657,10 @@ def _generate_recommendations(
 # monitored implementation plan.
 #
 # The proposed Green Claims Directive (COM/2023/166) is SHELVED: the
-# Commission announced its intention to withdraw it on 2025-06-20, but no
-# formal withdrawal has followed and trilogues have stalled. Its stricter
+# Commission announced its intention to withdraw it on 2025-06-20 and
+# repeated it in its 2027 work programme (read in a search excerpt of the
+# Parliament's legislative-train page, which lists the file as blocked). No
+# formal withdrawal was found. Its stricter
 # tests (life-cycle evidence, accredited ex-ante verification) are reported
 # separately as best practice, never as breaches.
 # ---------------------------------------------------------------------------
@@ -667,8 +669,9 @@ ECGT_OPERATIVE_LAW = (
     "Directive (EU) 2024/825 (ECGT) amending the UCPD 2005/29/EC — applies from 2026-09-27"
 )
 GCD_STATUS = (
-    "Proposed Green Claims Directive (COM/2023/166): shelved — withdrawal announced "
-    "2025-06-20, not formalised; trilogues stalled. Best practice only."
+    "Proposed Green Claims Directive (COM/2023/166): shelved (blocked) — withdrawal "
+    "intended since 2025-06-20 and again in the Commission's 2027 work programme, but no formal "
+    "withdrawal found. Not law; best practice only."
 )
 
 _ENVIRONMENTAL_CLAIM_PATTERNS: list[str] = [

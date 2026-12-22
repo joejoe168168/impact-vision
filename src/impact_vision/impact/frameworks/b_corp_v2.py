@@ -1,8 +1,8 @@
-"""B Lab Standards V2 (Version 7 / New B Corp Certification Standards) screen.
+"""B Lab Standards V2 (current edition V2.3) screen for B Corp Certification.
 
 Models the structural transition from B Lab's legacy 80-point flexible BIA
 score to non-compensatory pass/fail minimums across Foundation Requirements
-plus all seven Mandatory Impact Topics, scaled by enterprise size tier.
+plus all seven Mandatory Impact Topics, scaled by company size tier.
 """
 
 from __future__ import annotations
@@ -17,7 +17,11 @@ from impact_vision.impact._paths import data_path
 from impact_vision.impact.exclusions import screen_exclusions
 from impact_vision.impact.negation import asserted
 
-SIZE_TIERS = ("micro_small", "medium", "large", "enterprise")
+SIZE_TIERS = ("micro", "small", "medium", "large", "x_large", "xx_large")
+# Tier names used before the B Lab table was adopted. "micro_small" stays the default when no
+# size is given; "enterprise" meant 1,000+ workers, so it maps to the first tier above Large.
+LEGACY_TIERS = {"micro_small": "Micro / Small (size not specified further)", "enterprise": "x_large"}
+_LARGE_AND_ABOVE = frozenset({"large", "x_large", "xx_large"})
 
 
 @lru_cache(maxsize=1)
@@ -40,11 +44,33 @@ def _sentences(text: str) -> list[str]:
     ]
 
 
+def size_tier_for(*, workers: int | None = None, revenue_usd: float | None = None) -> str:
+    """B Lab size tier: the lower of the workers tier and the revenue tier."""
+    limits = _config()["size_thresholds"]
+    found = []
+    for key, value in (("workers", workers), ("revenue_usd", revenue_usd)):
+        if value is None:
+            continue
+        if value < 0 or (key == "workers" and value == 0):
+            raise ValueError("B Lab sizes companies without workers separately; not modelled here")
+        found.append(next((i for i, t in enumerate(SIZE_TIERS[:-1]) if value < limits[key][t]), len(SIZE_TIERS) - 1))
+    if not found:
+        raise ValueError("Give workers, revenue_usd or both")
+    return SIZE_TIERS[min(found)]
+
+
+def _normalise_tier(size_tier: str) -> str:
+    tier = re.sub(r"[\s-]+", "_", (size_tier or "").strip().lower())
+    if tier == "enterprise":
+        return LEGACY_TIERS["enterprise"]
+    return tier if tier in SIZE_TIERS else "micro_small"
+
+
 def list_b_corp_v2_topics() -> dict[str, Any]:
     cfg = _config()
     return {
         "standard": "B Lab Standards V2 (New B Corp Certification Standards)",
-        "version": cfg.get("version", "2.0"),
+        "version": cfg["version"],
         "size_tiers": dict(cfg.get("size_tiers") or {}),
         "foundation_requirements": [
             {"id": f["id"], "title": f["title"]} for f in cfg.get("foundation_requirements", [])
@@ -73,9 +99,7 @@ def assess_b_corp_v2(
 ) -> dict[str, Any]:
     """Screen a company against Foundation Requirements and all 7 Impact Topics."""
     cfg = _config()
-    tier = size_tier.strip().lower() if size_tier else "micro_small"
-    if tier not in SIZE_TIERS:
-        tier = "micro_small"
+    tier = _normalise_tier(size_tier)
     inputs = dict(structured_inputs or {})
     metrics = {str(k).upper(): v for k, v in (reported_metrics or {}).items() if v not in (None, "")}
     combined = f"{description}\n{document_text}".strip()
@@ -104,7 +128,7 @@ def assess_b_corp_v2(
             met = bool(ev)
         foundation_rows.append({"id": fid, "title": fnd["title"], "met": met, "evidence": ev[:2]})
 
-    min_cues = 2 if tier in {"large", "enterprise"} else 1
+    min_cues = 2 if tier in _LARGE_AND_ABOVE else 1
     topic_rows: list[dict[str, Any]] = []
     for topic in cfg.get("topics", []):
         tid = topic["id"]
@@ -129,9 +153,9 @@ def assess_b_corp_v2(
 
         # Larger tiers require Scope 3 / transition plan signals on Climate Action
         extra_gap = ""
-        if tid == "climate_action" and tier in {"large", "enterprise"}:
+        if tid == "climate_action" and tier in _LARGE_AND_ABOVE:
             if not re.search(r"\bscope\s*3\b", combined, re.IGNORECASE) and "OI1479" not in metrics:
-                extra_gap = "Large/enterprise tier requires Scope 3 inventory coverage."
+                extra_gap = "Large and above requires Scope 3 inventory coverage."
         passed_topic = cue_hits >= min_cues and not extra_gap
         status = "pass" if passed_topic else "partial" if cue_hits > 0 else "fail"
         topic_rows.append(
@@ -168,7 +192,7 @@ def assess_b_corp_v2(
     return {
         "standard": "B Lab Standards V2 (New B Corp Certification Standards)",
         "size_tier": tier,
-        "size_tier_label": (cfg.get("size_tiers") or {}).get(tier, tier),
+        "size_tier_label": (cfg.get("size_tiers") or {}).get(tier) or LEGACY_TIERS.get(tier, tier),
         "certification_ready": eligible,
         "non_compensatory_rule": "All Foundation Requirements and all 7 Impact Topics must pass independently (no 80-point offset across topics).",
         "readiness_pct": readiness_pct,
@@ -207,4 +231,4 @@ def to_text(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["SIZE_TIERS", "assess_b_corp_v2", "list_b_corp_v2_topics", "to_text"]
+__all__ = ["SIZE_TIERS", "assess_b_corp_v2", "list_b_corp_v2_topics", "size_tier_for", "to_text"]

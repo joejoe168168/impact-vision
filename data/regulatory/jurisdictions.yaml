@@ -63,10 +63,18 @@ jurisdictions:
   - obligation_id: eudr_due_diligence_statement
     framework: EUDR
     title: EUDR deforestation due-diligence system review
-    summary: Maintain a due-diligence system (geolocation, country risk, legality evidence) and file DDS for each
-      placement of cattle, cocoa, coffee, palm oil, rubber, soy, or wood products on the EU market. Annual system
-      review plus per-shipment statements.
+    summary: 'First placers on the EU market or exporters of cattle, cocoa, coffee, palm oil, rubber, soy or
+      wood products keep a due-diligence system (geolocation, country risk, legality evidence) and file
+      due-diligence statements. Micro and small primary operators in low-risk countries file a one-time
+      simplified declaration instead. Downstream operators and traders file no statement; only the first
+      downstream operator or trader collects and keeps the reference numbers, and non-SME ones must still
+      register. Applies 2026-12-30 (large and medium, plus micro and small firms handling products already under
+      the EU Timber Regulation), 2027-06-30 (other micro and small) and 2027-12-30 (products added by Delegated
+      Regulation (EU) 2026/2102).'
     owner_hint: supply-chain / legal
+    as_of: '2026-12-22'
+    source_url: https://eur-lex.europa.eu/eli/reg/2025/2650/oj
+    last_verified: '2026-12-22'
   - obligation_id: battery_passport_readiness
     framework: EU Battery Regulation
     title: Battery passport & carbon-footprint readiness
@@ -124,27 +132,34 @@ jurisdictions:
   - obligation_id: ca_sb253_ghg_report
     framework: California SB 253
     title: California SB 253 GHG emissions report
-    summary: Entities doing business in California with >$1B revenue must report Scope 1+2 GHG emissions annually
-      (first report due 2026-11-10 after CARB's deferral; limited assurance waived for this first cycle); Scope
-      3 phases in from 2027 with escalating assurance.
+    summary: 'Entities doing business in California with >$1B revenue must report Scope 1+2 GHG emissions
+      annually (first reports were due 2026-11-10, limited assurance waived for that cycle). Scope 3 is not
+      being enforced after the Ninth Circuit''s 2026-11-09 ruling and has no date. For the 2027 cycle CARB
+      accepts data already held or being collected, or a statement on letterhead, with good-faith data
+      retention; later rules are still being developed.'
     owner_hint: ESG analyst
     fixed_due_date: '2026-11-10'
-    as_of: '2026-10-06'
-    source_url: https://ww2.arb.ca.gov/our-work/programs/california-corporate-greenhouse-gas-reporting
-    last_verified: '2026-10-06'
+    as_of: '2026-12-22'
+    source_url: https://ww2.arb.ca.gov/sites/default/files/2026-12/SB253_EnforcementNotice_Dec2026.pdf
+    last_verified: '2026-12-22'
   - obligation_id: ca_sb261_climate_risk
     framework: California SB 261
-    title: California SB 261 climate-risk report (enforcement stayed)
-    summary: 'Entities doing business in California with >$500M revenue: biennial TCFD-style climate-risk report.
-      Enforcement is stayed by a Ninth Circuit injunction (as of mid-2026) — monitor the appeal.'
+    title: California SB 261 climate-risk report (not enforced)
+    summary: 'Entities doing business in California with >$500M revenue: biennial TCFD-style climate-risk
+      report. Not being enforced after the Ninth Circuit''s 2026-11-09 ruling, and there is no date; monitor
+      CARB.'
     owner_hint: ESG / legal
+    as_of: '2026-12-22'
+    source_url: https://ww2.arb.ca.gov/sites/default/files/2026-12/SB253_EnforcementNotice_Dec2026.pdf
+    last_verified: '2026-12-22'
   notes: 'No federal climate-disclosure mandate: the SEC''s 2024 climate rule never took effect and the SEC formally
-    proposed its rescission on 2026-05-29. California SB 253/261 (plus copycat state bills) are the operative US
-    obligations; ISSB remains voluntary.'
+    proposed its rescission on 2026-05-29. California SB 253 Scope 1+2 reporting is the operative US
+    obligation; SB 253 Scope 3 and SB 261 are not being enforced. ISSB remains voluntary.'
 - jurisdiction: Singapore
   source: SGX RegCo / ACRA / MAS
   frameworks:
-  - MAS Singapore-Asia Taxonomy (SAT) & ASEAN Taxonomy Version 3
+  - Singapore-Asia Taxonomy (SAT), second edition
+  - ASEAN Taxonomy Version 4
   - MAS TRACTION Transition Credits
   - ISSB IFRS S1
   - ISSB IFRS S2
@@ -152,14 +167,23 @@ jurisdictions:
   - obligation_id: sgx_climate
     framework: SGX climate disclosure
     title: SGX ISSB-aligned climate disclosure
-    summary: Mandatory ISSB-based climate reporting for all SGX-listed issuers from FY2025 (Scope 1 & 2; Large non-STI >=S$1B Scope 3 from FY2028).
+    summary: 'ISSB-based climate reporting for SGX-listed issuers. Scope 1 and 2: all issuers from FY2025. Scope
+      3: mandatory only for STI constituents (FY2026), voluntary for others until further notice. Other
+      ISSB-based disclosures: STI constituents FY2025, non-STI with market cap of S$1B or more FY2028, smaller
+      issuers FY2030. External limited assurance on Scope 1 and 2 from FY2029.'
+    as_of: '2026-12-22'
+    source_url: https://www.acra.gov.sg/news-events/news-details/id/887
+    last_verified: '2026-12-22'
   - obligation_id: mas_sat_transition_screen
-    framework: Singapore-Asia Taxonomy / ASEAN Taxonomy v3
+    framework: Singapore-Asia Taxonomy / ASEAN Taxonomy v4
     title: Green & Amber transition taxonomy + TRACTION credit integrity screen
-    summary: Classify sustainable and transition finance activities (Green / Amber / Red) and verify early coal retirement TRACTION criteria where transition credits are used.
-    as_of: '2026-12-05'
-    last_verified: '2026-12-05'
-    source_url: https://www.mas.gov.sg/development/sustainable-finance/singapore-asia-taxonomy
+    summary: 'Classify sustainable and transition finance activities (Green / Amber / Red) against the current
+      editions (Singapore-Asia Taxonomy second edition, 2026-11-11; ASEAN Taxonomy Version 4, 2025-11-06) and
+      verify early coal retirement TRACTION criteria where transition credits are used. The local screen still
+      uses ASEAN Version 3 criteria, so confirm results against the current text.'
+    as_of: '2026-12-22'
+    last_verified: '2026-12-22'
+    source_url: https://www.ssfa.org.sg/ssfa-launches-second-edition-of-the-singapore-asia-taxonomy-for-sustainable-finance-and-an-addendum-on-enabling-activities-that-support-green-and-transition-activities
 - jurisdiction: Switzerland
   source: Swiss Federal Council
   frameworks:
@@ -175,12 +199,16 @@ jurisdictions:
   source: CSSB / Canadian Securities Administrators
   frameworks:
   - CSSB (ISSB-aligned)
-  - CSA climate rules
+  - CSA climate rules (mandatory rule paused 2025-04-23)
   obligations:
   - obligation_id: cssb_climate
     framework: CSSB / ISSB
-    title: CSSB climate disclosure
-    summary: ISSB-aligned Canadian sustainability standard.
+    title: CSSB climate disclosure (voluntary)
+    summary: 'CSDS 1 and CSDS 2 are ISSB-aligned and voluntary. The CSA paused its mandatory climate-disclosure
+      rule on 2025-04-23, so there is no filing deadline.'
+    as_of: '2026-12-22'
+    source_url: https://www.securities-administrators.ca/news/csa-updates-market-on-approach-to-climate-related-and-diversity-related-disclosure-projects
+    last_verified: '2026-12-22'
 - jurisdiction: Japan
   source: SSBJ / Financial Services Agency
   frameworks:
@@ -200,7 +228,12 @@ jurisdictions:
   - obligation_id: aasb_s2_climate
     framework: AASB S2
     title: AASB S2 climate disclosure
-    summary: Mandatory climate reporting under AASB S2.
+    summary: 'Mandatory climate reporting under AASB S2, phased by group (Group 3 from financial years starting
+      2027-07-01). From that date a proprietary company counts as large at two of three: A$100m revenue, A$50m
+      assets, 100 employees (F2026L01670, subject to disallowance).'
+    as_of: '2026-12-22'
+    source_url: https://www.legislation.gov.au/F2026L01670/asmade/2026-12-07/es/original/pdf
+    last_verified: '2026-12-22'
 - jurisdiction: CN
   source: Shanghai and Shenzhen Stock Exchanges; Ministry of Finance (财政部)
   frameworks:

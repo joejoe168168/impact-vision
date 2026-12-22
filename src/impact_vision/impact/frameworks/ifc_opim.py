@@ -1,4 +1,4 @@
-"""IFC Operating Principles for Impact Management (OPIM).
+"""Operating Principles for Impact Management (OPIM).
 
 The 9 principles provide a framework for investors to ensure that
 impact considerations are integrated throughout the investment lifecycle.
@@ -20,7 +20,7 @@ class OPIMPrinciple(BaseModel):
 
 
 class OPIMFramework(BaseModel):
-    name: str = "IFC Operating Principles for Impact Management"
+    name: str = "Operating Principles for Impact Management"
     version: str = "2019"
     total_principles: int = 9
     principles: list[OPIMPrinciple] = Field(default_factory=list)
@@ -127,7 +127,7 @@ def assess_opim_alignment(
     has_exclusion_screening: bool = False,
     has_exit_plan: bool = False,
 ) -> dict:
-    """Quick assessment of alignment with IFC Operating Principles."""
+    """Quick assessment of alignment with Operating Principles."""
     results: list[dict] = []
     aligned = 0
 
@@ -155,7 +155,7 @@ def assess_opim_alignment(
         })
 
     return {
-        "framework": "IFC Operating Principles for Impact Management",
+        "framework": "Operating Principles for Impact Management",
         "aligned_count": aligned,
         "total_principles": 9,
         "alignment_pct": round(aligned / 9 * 100),
