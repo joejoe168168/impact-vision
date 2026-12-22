@@ -145,6 +145,42 @@ def list_requests(company: str = "") -> list[dict[str, Any]]:
     return [r for r in rows if not company or r["company"] == company]
 
 
+def annual_submissions(company: str) -> list[dict[str, Any]]:
+    """Every answered request for a company, oldest filing first.
+
+    A request reopened for the same year keeps its earlier answers in ``history``,
+    so a replaced figure stays on file. Requests stored before 0.31 have none.
+    """
+    rows = []
+    for r in list_requests(company):
+        filings = list(r.get("history") or [])
+        if r["status"] == "submitted":
+            filings.append(r)
+        for f in filings:
+            rows.append({
+                "period": r["period"], "answers": f.get("answers") or {}, "submitted_at": f.get("submitted_at") or "",
+                "submitted_by": f.get("submitted_by") or r.get("contact_email") or "",
+                "assessment_id": str(f.get("assessment_id") or ""), "checks": f.get("checks") or [],
+                "stakeholder": next((e.get("stakeholder") or "" for e in f.get("expected") or r.get("expected") or []
+                                     if e.get("outcome") == "people"), "") or "people",
+            })
+    return sorted(rows, key=lambda x: x["submitted_at"])
+
+
+def adverse_results(company: str) -> list[dict[str, Any]]:
+    """Years in which the company itself reported that its outcome got worse."""
+    from impact_vision.impact.text_review import status_of
+
+    latest = {s["period"]: s for s in annual_submissions(company)}
+    out = []
+    for period, s in sorted(latest.items()):
+        measure, depth = str(s["answers"].get("depth_measure") or "").strip(), _num(s["answers"], "depth_pct")
+        if _is_adverse_depth(measure, depth):
+            out.append({"period": period, "change_pct": depth, "measure": measure,
+                        "measure_status": status_of(company, f"measure {period}", measure)})
+    return out
+
+
 def resolve_token(token: str) -> tuple[str, dict[str, Any]] | None:
     """(tenant, request) for a portal token, or None. Constant-time on the hash lookup."""
     from impact_vision.impact.identity import Identity, acting_as
@@ -283,36 +319,57 @@ def submit_response(token: str, answers: dict[str, Any], *, submitted_by: str = 
             "variance": explanations}
 
 
-def variance_explanations(company: str) -> list[dict[str, Any]]:
-    """Why the latest actual differs from the expectation, outcome by outcome."""
-    from impact_vision.impact.company_record import company_timeline
+def variance_explanations(company: str, *, timeline: dict[str, Any] | None = None,
+                          lang: str = "en") -> list[dict[str, Any]]:
+    """Why the latest actual differs from the expectation, outcome by outcome.
 
-    t = company_timeline(company)
-    notes = {e["target"]: e["text"] for e in t["events"] if e["kind"] == "comment"
-             and str(e.get("target", "")).startswith("variance ")}
+    ``explanation_status`` is ``none`` (nothing supplied), ``needs_review`` or
+    ``reviewed`` (a named person released this wording for external use).
+    """
+    from impact_vision.impact.company_record import break_reason, company_timeline, status_text
+    from impact_vision.impact.report_templates.design.strings import translator
+    from impact_vision.impact.text_review import status_of
+
+    t = translator(lang)
+    record = timeline or company_timeline(company)
     out = []
-    for cmp in t["expected_vs_actual"]:
+    for cmp in record["expected_vs_actual"]:
         exp, act = cmp.get("expected"), cmp.get("actual")
         if not (exp and act):
             continue
         drivers = []
-        if exp.get("reach") and act.get("reach"):
-            pct = round((act["reach"] - exp["reach"]) / exp["reach"] * 100)
-            if abs(pct) >= 10:
-                what = "reach" if cmp["outcome"] == "people" else "tonnes per year"
-                drivers.append(f"{what} {'+' if pct > 0 else ''}{pct}% against plan "
-                               f"({act['reach']:,.0f} vs {exp['reach']:,.0f})")
+        comparable = not break_reason(exp, act, need_who=cmp["outcome"] == "people")
+        variance, reach_pct = cmp.get("variance_pct"), 0
+        if comparable and exp.get("reach") and act.get("reach") is not None:
+            reach_pct = round((act["reach"] - exp["reach"]) / exp["reach"] * 100)
+            if abs(reach_pct) >= 10:
+                key = "rpt_driver_reach" if cmp["outcome"] == "people" else "rpt_driver_tonnes"
+                drivers.append(t(key, pct=f"{reach_pct:+d}%", actual=f"{act['reach']:,.0f}",
+                                 plan=f"{exp['reach']:,.0f}"))
+        if act.get("p50") == 0 and act.get("reach"):
+            drivers.append(t("rpt_driver_adverse"))
+        elif variance is not None and abs(variance - reach_pct) >= 10:  # reach alone doesn't explain it
+            drivers.append(t("rpt_driver_depth"))
         if exp.get("evidence_quality") is not None and act.get("evidence_quality") is not None:
             diff = round(act["evidence_quality"] - exp["evidence_quality"])
             if abs(diff) >= 5:
-                drivers.append(f"evidence quality {'up' if diff > 0 else 'down'} {abs(diff)} points "
-                               f"({act['evidence_quality']:.0f}/100)")
-        if not drivers and cmp.get("variance_pct") is not None and abs(cmp["variance_pct"]) >= 10:
-            drivers.append("depth or duration of change differs from the plan")
-        out.append({"outcome": cmp["outcome"], "unit": cmp["unit"], "status": cmp["status"],
-                    "variance_pct": cmp.get("variance_pct"), "drivers": drivers,
-                    "company_explanation": notes.get(f"variance {act.get('period', '')}", "")})
+                drivers.append(t("rpt_driver_evidence_up" if diff > 0 else "rpt_driver_evidence_down",
+                                 points=abs(diff), score=f"{act['evidence_quality']:.0f}"))
+        field = f"variance {act.get('period', '')}"
+        text = _explanation(record["events"], field, str(act.get("assessment_id") or ""))
+        out.append({"outcome": cmp["outcome"], "unit": cmp["unit"], "status": status_text(cmp["status"], lang),
+                    "variance_pct": cmp.get("variance_pct"), "drivers": drivers, "period": act.get("period") or "",
+                    "company_explanation": text, "explanation_status": status_of(company, field, text)})
     return out
+
+
+def _explanation(events: list[dict[str, Any]], field: str, assessment_id: str) -> str:
+    """The latest explanation of these results. One given for figures since replaced is not carried over."""
+    for event in reversed(events):
+        if (event["kind"] == "comment" and event.get("target") == field and str(event.get("text") or "").strip()
+                and str(event.get("assessment_id") or "") in {"", assessment_id}):
+            return str(event["text"]).strip()
+    return ""
 
 
 # ------------------------------------------------------------------ reminders
