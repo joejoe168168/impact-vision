@@ -95,10 +95,11 @@ app.add_typer(connect_app)
 app.add_typer(calibrate_app)
 app.add_typer(eval_app)
 
-from impact_vision.cli_reports import company_app, portfolio_app  # noqa: E402
+from impact_vision.cli_reports import company_app, portfolio_app, survey_app  # noqa: E402
 
 app.add_typer(portfolio_app)
 app.add_typer(company_app)
+app.add_typer(survey_app)
 
 
 # ---- dashboard: Streamlit portfolio dashboard ----

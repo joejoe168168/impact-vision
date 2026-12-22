@@ -16,6 +16,7 @@ import typer
 
 portfolio_app = typer.Typer(name="portfolio", help="LP impact report and its self-check", no_args_is_help=True)
 company_app = typer.Typer(name="company", help="One company's indicators, corrections and text review", no_args_is_help=True)
+survey_app = typer.Typer(name="survey", help="Customer survey results from a CSV, offline", no_args_is_help=True)
 
 F = TypeVar("F", bound=Callable[..., Any])
 _EDITION = typer.Option("internal", help="internal (fund team) or external (for limited partners)")
@@ -184,4 +185,48 @@ def company_explain_correction(
     print("Reason recorded.")
 
 
-__all__ = ["company_app", "portfolio_app"]
+@survey_app.command("report")
+@_user_errors
+def survey_report(
+    csv_file: Path = typer.Argument(..., help="CSV export, one row per respondent"),
+    out: Path = typer.Option(Path("survey.html"), "--out", "-o", help="HTML file to write"),
+    company: str = typer.Option("", help="Company name for the title (needed with --save)"),
+    title: str = typer.Option("Customer survey", help="Survey name"),
+    segment: list[str] = typer.Option([], "--segment", help="Column to break results down by; repeatable"),
+    column: list[str] = typer.Option([], "--column", help="Map a field to a header, e.g. nps='Q5 score'. Fields: nps, "
+                                     "first_access, had_access_before, qol, challenge, resolved, respondent, consent"),
+    invited: int | None = typer.Option(None, min=1, help="People invited, for the response rate"),
+    min_n: int = typer.Option(10, help="Hide groups smaller than this (at least 5)"),
+    sampling: str = typer.Option("unknown", help="random, census, convenience or unknown"),
+    method: str = typer.Option("", help="How it was done: phone, language, who was called"),
+    fieldwork: str = typer.Option("", help="When, e.g. 'March 2026'"),
+    benchmark: list[str] = typer.Option([], "--benchmark", help="Your own benchmark, e.g. nps=42; repeatable"),
+    benchmark_source: str = typer.Option("", help="Publisher, title and year (required with --benchmark)"),
+    save: bool = typer.Option(False, "--save", help="Keep the aggregate on the company record for the LP report"),
+    lang: str = _LANG,
+) -> None:
+    """Write NPS, first access, quality of life and challenges with n, margin of error and method."""
+    from impact_vision.impact.survey_results import (
+        analyse_survey_file,
+        parse_benchmarks,
+        render_survey_report,
+        save_survey,
+    )
+
+    if save and not company:
+        raise ValueError("--save needs --company")
+    mapping = {}
+    for item in column:
+        field, sep, header = item.partition("=")
+        if not sep:
+            raise ValueError(f"--column {item!r} should look like nps='Q5 score'")
+        mapping[field.strip()] = header.strip()
+    result = analyse_survey_file(
+        csv_file, title=title, segments=segment, columns=mapping, invited=invited, min_n=min_n, sampling=sampling,
+        method=method, fieldwork=fieldwork, benchmark=parse_benchmarks(benchmark, benchmark_source))
+    if save:
+        save_survey(company, result)
+    _write(out, render_survey_report(result, company=company, lang=lang))
+
+
+__all__ = ["company_app", "portfolio_app", "survey_app"]
