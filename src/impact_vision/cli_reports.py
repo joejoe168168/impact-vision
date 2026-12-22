@@ -138,14 +138,15 @@ def company_file_figure(
     source: str = typer.Option("", help="Where the figure comes from"),
     owner: str = typer.Option("", help="Who is responsible for it"),
     evidence: str = typer.Option("", help="estimate, records, before_after, comparison or third_party"),
-    reason: str = typer.Option("", help="Needed when the figure replaces an earlier one"),
+    reason: str = typer.Option("", help="Needed when the figure replaces an earlier one or looks unusual"),
     author: str = typer.Option("", help="Who is filing it"),
+    confirm: bool = typer.Option(False, "--confirm", help="The figure is right although it looks unusual (add --reason)"),
 ) -> None:
     """File one reported figure. An earlier figure for the period is kept in the correction log."""
     from impact_vision.impact.company_indicators import file_figure
 
     done = file_figure(company, metric, value, period, unit=unit, population=population, source=source, owner=owner,
-                       evidence=evidence, reason=reason, author=author)
+                       evidence=evidence, reason=reason, author=author, confirm=confirm)
     print(f"Filed {metric} {done['period']}: {done['value']:,g} {done['unit']}")
 
 

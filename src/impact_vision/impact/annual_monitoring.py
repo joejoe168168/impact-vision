@@ -281,8 +281,95 @@ def results_statement(request: dict[str, Any], answers: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+class ConfirmationNeeded(ValueError):
+    """Figures that look unusual. Nothing was filed; see ``findings``."""
+
+    def __init__(self, findings: list[dict[str, Any]], lang: str = "en") -> None:
+        from impact_vision.impact.report_templates.design.strings import translator
+
+        self.findings = findings
+        items = " ".join(f"{f['label']} {' '.join(f['texts'])}" for f in findings)
+        super().__init__(translator(lang)("rpt_chk_error", items=items))
+
+
+def _short_label(question: dict[str, Any]) -> str:
+    return re.sub(r"\s*\(plan at investment.*?\)$", "", str(question["label"]))
+
+
+def plausibility_findings(request: dict[str, Any], answers: dict[str, Any], *, lang: str = "en"
+                          ) -> list[dict[str, Any]]:
+    """Answers to confirm before filing, against the last earlier year, the plan and this year's earlier filing.
+
+    Run it as the request's tenant. Years are compared only when the people
+    served and the measure are the same, so a new customer group isn't an error.
+    """
+    from impact_vision.impact.company_record import company_timeline
+    from impact_vision.impact.plausibility import _show, check_figure
+    from impact_vision.impact.report_templates.design.strings import translator
+
+    t = translator(lang)
+    period = request["period"]
+    who = next((e.get("stakeholder") for e in request["expected"] if e["outcome"] == "people"), "") or "people"
+    plans = {("reach" if e["outcome"] == "people" else "tco2e"): e.get("reach") for e in request["expected"]}
+    filings = annual_submissions(request["company"])
+    known = {s["assessment_id"] for s in filings}
+    earlier: dict[str, tuple[float, str]] = {}
+    for r in company_timeline(request["company"])["outcomes"]:  # results filed without a request
+        year, people = str(r.get("period") or ""), r["outcome"] == "people"
+        if (r["record_kind"] == "actual" and r.get("reach") is not None and re.fullmatch(r"[0-9]{4}", year)
+                and year < period and str(r.get("assessment_id") or "") not in known
+                and (not people or (r.get("stakeholder") or "") == who)):
+            metric = "reach" if people else "tco2e"
+            if metric not in earlier or year >= earlier[metric][1]:
+                earlier[metric] = (r["reach"], year)
+    measure = str(answers.get("depth_measure") or "").strip().casefold()
+    same_year: dict[str, Any] = {}
+    for s in filings:
+        if s["period"] == period:
+            same_year = s["answers"]
+        if s["period"] >= period:
+            continue
+        for metric in s["asked"]:
+            value = number_or_none(s["answers"], metric)
+            if value is None or (metric in {"reach", "depth_pct"} and s["stakeholder"] != who):
+                continue
+            if metric == "depth_pct" and str(s["answers"].get("depth_measure") or "").strip().casefold() != measure:
+                continue
+            if metric not in earlier or s["period"] >= earlier[metric][1]:
+                earlier[metric] = (value, s["period"])
+    out = []
+    for q in request["questions"]:
+        if q["type"] != "number":
+            continue
+        qid, value = q["id"], _num(answers, q["id"])
+        previous, previous_period = earlier.get(qid, (None, ""))
+        found = [] if value is None else check_figure(
+            value, previous=previous, previous_period=previous_period, plan=plans.get(qid),
+            kind="change" if qid == "depth_pct" else "amount", lang=lang)
+        replaced = number_or_none(same_year, qid)
+        if replaced is not None and replaced != value:
+            found.append({"code": "restated", "text": t("rpt_chk_restated", reference=_show(replaced), period=period)})
+        if found:
+            raw = str(answers.get(qid, "")).strip()
+            out.append({"question": qid, "label": _short_label(q), "value": raw or t("rpt_chk_blank"),
+                        "previous": previous, "previous_period": previous_period,
+                        "codes": [f["code"] for f in found], "texts": [f["text"] for f in found]})
+    return out
+
+
+def _confirmation(finding: dict[str, Any], answers: dict[str, Any]) -> str:
+    """The reason given for this exact figure, or "". Editing the figure undoes an earlier tick."""
+    ticked = str(answers.get(f"confirm_{finding['question']}", "")).strip() == finding["value"]
+    return str(answers.get(f"reason_{finding['question']}", "")).strip()[:500] if ticked else ""
+
+
 def submit_response(token: str, answers: dict[str, Any], *, submitted_by: str = "") -> dict[str, Any]:
-    """Score and file the investee's answers as the period's actuals."""
+    """Score and file the investee's answers as the period's actuals.
+
+    An unusual figure raises :class:`ConfirmationNeeded` and nothing is filed.
+    To file it, send ``confirm_<question>`` with the figure exactly as answered
+    and ``reason_<question>``; both are kept with the submission.
+    """
     from impact_vision.impact.company_record import add_event, company_timeline
     from impact_vision.impact.identity import Identity, acting_as
     from impact_vision.impact.pipeline import assess_document, save_bundle
@@ -298,7 +385,14 @@ def submit_response(token: str, answers: dict[str, Any], *, submitted_by: str = 
         raise ValueError("Please answer: " + "; ".join(missing))
     clean = {q["id"]: str(answers.get(q["id"], "")).strip()[:2000] for q in request["questions"]}
     text = results_statement(request, clean)
-    with acting_as(Identity(sub="portal", tenant_id=tenant, roles=("analyst",), auth="portal")):
+    portal = Identity(sub="portal", tenant_id=tenant, roles=("analyst",), auth="portal")
+    who_filed = submitted_by or request["contact_email"] or "investee"
+    with acting_as(portal):
+        findings = plausibility_findings(request, clean)
+        if open_findings := [f for f in findings if not _confirmation(f, answers)]:
+            raise ConfirmationNeeded(open_findings)
+        checks = [{**f, "reason": _confirmation(f, answers), "by": who_filed, "at": _now()} for f in findings]
+    with acting_as(portal):
         from impact_vision.impact.expected_impact import assess_actual_impact, headline
 
         entry = company_timeline(request["company"])
@@ -334,10 +428,10 @@ def submit_response(token: str, answers: dict[str, Any], *, submitted_by: str = 
         assessment_id = save_bundle(bundle, source_label=f"Annual monitoring {request['period']}",
                                     period=request["period"])
         if clean.get("variance"):
-            add_event(request["company"], "comment", author=submitted_by or request["contact_email"] or "investee",
+            add_event(request["company"], "comment", author=who_filed,
                       text=clean["variance"], target=f"variance {request['period']}", assessment_id=assessment_id)
         request.update(status="submitted", submitted_at=_now(), answers=clean, assessment_id=assessment_id,
-                       statement=text, submitted_by=submitted_by or request["contact_email"] or "investee")
+                       statement=text, submitted_by=who_filed, checks=checks)
         _store().put("default", KIND, request["key"], request)
         explanations = variance_explanations(request["company"])
     return {"company": request["company"], "period": request["period"], "assessment_id": assessment_id,
@@ -477,12 +571,27 @@ def send_reminders(*, base_url: str = "", today: date | None = None, dry_run: bo
 
 def render_portal(request: dict[str, Any], *, values: dict[str, Any] | None = None, error: str = "",
                   done: bool = False) -> str:
+    """The form. Submitted values that look unusual get a confirmation box each."""
+    from impact_vision.impact.identity import Identity, acting_as
     from impact_vision.impact.report_templates.decision_report import _env, design_css
+    from impact_vision.impact.report_templates.design.strings import translator
+    from impact_vision.impact.state_store import raw_state_store
 
-    return str(_env().get_template("portal.html.j2").render(r=request, values=values or {}, error=error,
-                                                         done=done or request.get("status") == "submitted",
-                                                         css=design_css()))
+    findings: list[dict[str, Any]] = []
+    values = values or {}
+    if values and not done and request.get("status") != "submitted":
+        # The page is served without a signed-in user, so find the tenant the way resolve_token does.
+        index = raw_state_store().get(INDEX_TENANT, INDEX_KIND, str(request.get("token_hash")))
+        if index:
+            with acting_as(Identity(sub="portal", tenant_id=index["tenant"], roles=("viewer",), auth="portal")):
+                try:
+                    findings = plausibility_findings(request, values)
+                except ValueError:  # an unreadable number: the error message already says which
+                    findings = []
+    return str(_env().get_template("portal.html.j2").render(
+        r=request, values=values, error=error, findings=findings, t=translator("en"),
+        done=done or request.get("status") == "submitted", css=design_css()))
 
 
-__all__ = ["render_portal", "EVIDENCE_CHOICES", "create_request", "due_reminders", "list_requests", "resolve_token",
+__all__ = ["ConfirmationNeeded", "plausibility_findings", "render_portal", "EVIDENCE_CHOICES", "create_request", "due_reminders", "list_requests", "resolve_token",
            "annual_submissions", "adverse_results", "number_or_none", "results_statement", "send_reminders", "submit_response", "variance_explanations", "vsme_datapoints"]

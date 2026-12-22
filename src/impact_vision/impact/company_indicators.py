@@ -276,8 +276,12 @@ def define_indicator(company: str, metric: str, *, label: str = "", unit: str = 
 
 def file_figure(company: str, metric: str, value: float, period: str, *, unit: str = "", population: str = "",
                 source: str = "", owner: str = "", evidence: str = "", reason: str = "",
-                author: str = "") -> dict[str, Any]:
-    """File one reported figure. The earlier filing for the period stays on record."""
+                author: str = "", confirm: bool = False) -> dict[str, Any]:
+    """File one reported figure. The earlier filing for the period stays on record.
+
+    A figure that looks unusual next to the period before it or its target needs
+    ``confirm=True`` and a reason. It is filed as given, never adjusted.
+    """
     require_company(company)
     if not _ID.fullmatch(metric) or metric.startswith("model_"):
         raise ValueError(f"{metric!r} isn't an indicator you can file")
@@ -311,8 +315,32 @@ def file_figure(company: str, metric: str, value: float, period: str, *, unit: s
     if same and _restated(same[-1], figure) and not (figure["reason"] and figure["author"]):
         raise ValueError(f"{metric} for {period} is on file as {same[-1]['value']:,g} {same[-1]['unit']}. "
                          "Changing it needs a reason and an author")
+    questions = _unusual(figure, known, [f for f in earlier if _same_period(f["period"]) != _same_period(period)])
+    if questions:
+        texts = " ".join(q["text"] for q in questions)
+        if not confirm or not figure["reason"]:
+            raise ValueError(f"{texts} Nothing was filed. Correct the figure, or confirm it and give a reason")
+        figure["checks"] = [{"question": metric, "codes": [q["code"] for q in questions], "texts": [texts],
+                             "reason": figure["reason"], "by": figure["author"], "at": figure["at"]}]
     _store().put("default", FILING, f"{company}|{metric}|{secrets.token_hex(8)}", figure)
     return figure
+
+
+def _unusual(figure: dict[str, Any], definition: dict[str, Any], others: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    from impact_vision.impact.plausibility import check_figure
+
+    kind, number = _period_key(figure["period"])
+    before = [f for f in others if f["value"] is not None and _period_key(f["period"])[0] == kind
+              and _period_key(f["period"])[1] < number]
+    last = max(before, key=lambda f: (_period_key(f["period"])[1], str(f["at"])), default=None)
+    if last and series_break(last, figure):
+        last = None
+    target = definition.get("target")
+    if target and (series_break(target, figure) or _same_period(target["period"]) != _same_period(figure["period"])):
+        target = None  # Being far from a later year's target is expected.
+    return check_figure(figure["value"], previous=last["value"] if last else None,
+                        previous_period=last["period"] if last else "", plan=target["value"] if target else None,
+                        kind="share" if figure["unit"] == "%" else "amount")
 
 
 # ------------------------------------------------------------------------- view

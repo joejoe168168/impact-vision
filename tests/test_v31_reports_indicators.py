@@ -80,7 +80,7 @@ def test_returning_to_the_first_unit_does_not_reach_back_over_the_break():
 def test_zero_and_missing_look_different():
     water()
     file_figure(CO, "water", 0, "2023")
-    file_figure(CO, "water", 50, "2025")
+    file_figure(CO, "water", 50, "2025", confirm=True, reason="Pumps installed")
     points = indicator("water")["runs"][0]["points"]
     assert [(p["period"], p["value"]) for p in points] == [("2023", 0), ("2024", None), ("2025", 50)]
     assert points[2]["change"]["pct"] is None  # from zero: no percentage
@@ -92,11 +92,10 @@ def test_zero_and_missing_look_different():
 
 
 def test_annual_answers_become_indicators_and_blank_is_not_zero():
-    for year, employees in (("2025", ""), ("2026", "0")):
+    for year, reach, employees in (("2025", "5000", ""), ("2026", "5200", "0")):
         made = am.create_request(CO, year, contact_email="cfo@investee.example")
-        am.submit_response(made["token"], {"reach": "5000", "employees": employees, "evidence": "records",
-                                           "depth_measure": f"measure {year}", "depth_pct": "12"},
-                           )
+        am.submit_response(made["token"], {"reach": reach, "employees": employees, "evidence": "records",
+                                           "depth_measure": f"measure {year}", "depth_pct": "12"})
     points = indicator("employees")["runs"][0]["points"]
     assert [p["value"] for p in points] == [None, 0]
     reach = indicator("reach")
