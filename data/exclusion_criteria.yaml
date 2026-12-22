@@ -7,7 +7,12 @@
 # is "involvement"; in a mandatory category that fails the IC gate. A keyword in
 # a sentence that denies, guards against or replaces the activity is a "mention"
 # and becomes a question to ask, never a failure.
-as_of: "2026-11-10"
+#
+# `activities` and `activities_zh` are nouns (regular expressions). On their own
+# they are mentions. They become involvement when the company is said to own,
+# operate, produce, sell or finance them ("We operate a coal mine", "經營煤礦"),
+# unless that clause is denied. impact/exclusions.py holds those rules.
+as_of: "2026-12-22"
 data_status: illustrative   # keyword lists are a screening aid, not a legal definition
 source: >-
   UN Global Compact Ten Principles; SFDR Delegated Regulation (EU) 2022/1288 Annex I (PAI 4, 10, 14);
@@ -18,8 +23,9 @@ source_url: https://www.ifc.org/en/what-we-do/sector-expertise/sustainability/if
 # managing the activity, so a keyword in it is a mention, not involvement.
 guard_patterns:
   - '\b(?:replac|displac|substitut|phas(?:e|ing)\s+out|transition(?:ing)?\s+away|switch(?:ed|ing)?\s+(?:(?:away\s+)?from|to)|instead\s+of|alternative\s+to|rather\s+than)\w*'
-  - '\b(?:prevent|prohibit|exclud|ban(?:s|ned)?\b|eliminat|combat|tackl|eradicat|avoid|reduc|mitigat|safeguard|screen(?:s|ed|ing)?\b|audit|monitor|due\s+diligence|zero[-\s]tolerance|polic(?:y|ies)|code\s+of\s+conduct|training|whistle|cap(?:s|ped)?\b|limit)\w*'
+  - '\b(?:prevent|prohibit|exclud|ban(?:s|ned)?\b|eliminat|combat|tackl|eradicat|avoid|reduc|mitigat|safeguard|screen(?:s|ed|ing)?\b|audit|monitor|due\s+diligence|zero[-\s]tolerance|polic(?:y|ies)|code\s+of\s+conduct|training|whistle|cap(?:s|ped)?\b|limit(?:s|ing)?\b|limited\s+(?:to|our|exposure)\b)\w*'
   - '\b(?:risk|risks|exposure\s+to|allegation|victims?|survivors?|free\s+from|protect)\b'
+  - '\b(?:quit(?:ting)?|cessation|away\s+from|no\s+longer)\b'
   - '\banti[-\s]\w+'
   - '\w+[-\s]free\b'
   - '(?:防止|禁止|杜絕|杜绝|反對|反对|取代|替代|風險|风险|政策|審核|审核)'
@@ -27,7 +33,9 @@ guard_patterns:
 categories:
   controversial_weapons:
     label: "Controversial Weapons"
-    description: "Anti-personnel mines, cluster munitions, biological/chemical weapons, nuclear weapons"
+    description: >-
+      Anti-personnel mines, cluster munitions, biological/chemical weapons, nuclear weapons; also production or trade
+      in weapons and munitions generally (IFC Exclusion List)
     keywords:
       - "cluster munition"
       - "anti-personnel mine"
@@ -35,6 +43,14 @@ categories:
       - "chemical weapon"
       - "nuclear weapon"
       - "depleted uranium"
+    activities:
+      - '(?:cluster\s+)?(?:munitions?|bombs?|bomblets?)'
+      - '(?:anti-personnel\s+)?land\s?mines?'
+      - '(?:(?:biological|chemical|nuclear)\s+)?(?:weapons?|warheads?)'
+      - 'ammunition|firearms?|assault\s+rifles?|missiles?'
+    activities_zh:
+      - '(?:生物|化學|化学|核)?武器|核彈頭|核弹头|軍火|军火|彈藥|弹药|槍械|枪械'
+      - '(?:殺傷人員|杀伤人员)?地雷|集束(?:彈藥|弹药|炸彈|炸弹)|貧鈾彈|贫铀弹'
     sfdr_pai: "PAI14"
     severity: "mandatory"
 
@@ -52,6 +68,13 @@ categories:
       - "fracking"
       - "tar sands"
       - "oil sands"
+    activities:
+      - '(?:(?:thermal|coking|metallurgical|steam)\s+)?coal(?:-fired)?|lignite|collier(?:y|ies)'
+      - 'crude(?:\s+oil)?|(?:oil\s+and|oil\s*&)\s+gas|oil\s*fields?|oil\s+(?:wells?|rigs?|refiner(?:y|ies))'
+      - '(?:natural|shale)\s+gas|gas\s+fields?|petroleum|fossil[\s-]+fuels?'
+    activities_zh:
+      - '煤礦|煤矿|煤炭|(?:動力|动力|焦|褐)煤|(?:無煙|无烟)煤|燃煤|火煤|煤(?=$|[，。；、,.;及和與与])'
+      - '石油(?![氣气])|原油|油氣|油气|油田|氣田|气田|天然氣|天然气|頁岩氣|页岩气|煉油|炼油|化石燃料|油砂'
     sfdr_pai: "PAI4"
     severity: "mandatory"
 
@@ -63,6 +86,10 @@ categories:
       - "cigarette"
       - "vaping"
       - "e-cigarette"
+    activities:
+      - 'tobacco|(?:e-)?cigarettes?|cigars?|cigarillos?|vapes?|vaping|shisha|snus|nicotine\s+pouches'
+    activities_zh:
+      - '[煙烟菸]草|香[煙烟菸]|[電电]子[煙烟菸]|[捲卷][煙烟菸]|雪茄|加熱[煙菸]|加热烟'
     severity: "mandatory"
 
   gambling:
@@ -73,6 +100,10 @@ categories:
       - "casino"
       - "betting"
       - "lottery"
+    activities:
+      - 'casinos?|gambling|betting|lotter(?:y|ies)|bookmakers?|slot\s+machines?'
+    activities_zh:
+      - '[賭赌](?:場|场|博|業|业)|博彩|彩票|投注站'
     severity: "common"
 
   adult_entertainment:
@@ -81,6 +112,10 @@ categories:
     keywords:
       - "adult entertainment"
       - "pornography"
+    activities:
+      - 'pornograph(?:y|ic\s+\w+)|adult\s+(?:films?|videos?|entertainment)'
+    activities_zh:
+      - '色情|成人(?:影片|電影|电影|娛樂|娱乐)'
     severity: "common"
 
   ungc_violations:
