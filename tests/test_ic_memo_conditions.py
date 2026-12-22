@@ -86,7 +86,9 @@ def test_the_bundled_example_thesis_is_labelled_as_such(solar, tmp_path) -> None
     html = render_ic_memo_html(solar.assessment, solar.scorecard, solar.thesis)
     assert "Example thesis." in html and "(bundled example thesis)" in html
     assert "bundled example" in format_summary(solar)
-    assert solar.summary()["fund_thesis"] == {"name": solar.thesis.name, "example": True}
+    thesis = solar.summary()["fund_thesis"]
+    assert {k: thesis[k] for k in ("name", "example")} == {"name": solar.thesis.name, "example": True}
+    assert thesis["found_via"] == "example"
 
     own = tmp_path / "thesis.yaml"
     own.write_text(yaml.safe_dump({"fund": {"name": "Harbour Inclusion Fund II", "strategy": "impact_first",
@@ -111,7 +113,9 @@ def test_assess_cli_takes_a_thesis(tmp_path) -> None:
     out = runner.invoke(app, ["assess", deck, "-o", str(tmp_path / "a"), "--thesis", str(own), "--json"])
     assert out.exit_code == 0, out.output
     summary = json.loads(out.output[out.output.index("{"):])
-    assert summary["fund_thesis"] == {"name": "Harbour Inclusion Fund II", "example": False}
+    thesis = summary["fund_thesis"]
+    assert {k: thesis[k] for k in ("name", "example")} == {"name": "Harbour Inclusion Fund II", "example": False}
+    assert thesis["found_via"] == "explicit" and thesis["path"].endswith("thesis.yaml")
     assert summary["suggested_conditions"]
     missing = runner.invoke(app, ["assess", deck, "-o", str(tmp_path / "b"), "--thesis", str(tmp_path / "nope.yaml")])
     assert missing.exit_code == 1

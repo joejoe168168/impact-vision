@@ -18,8 +18,9 @@ from functools import lru_cache
 import yaml
 
 from impact_vision.impact._paths import data_path
-from impact_vision.impact.expected_impact import _GOAL_BEFORE, _PEOPLE, _TARGET_WORDS, _non_reach
-from impact_vision.impact.extractors.regex_extractor import _FORWARD_RE, _quantity_matches
+from impact_vision.impact.expected_impact import _GOAL_BEFORE, _PEOPLE, _non_reach
+from impact_vision.impact.extractors.regex_extractor import _quantity_matches
+from impact_vision.impact.quantity_roles import is_forward_looking, split_result_from_plan
 
 # Clause boundaries inside a sentence (the decimal point in "1.8" is not one).
 _CLAUSE_SPLIT = re.compile(
@@ -93,7 +94,12 @@ def map_claim_metrics(sentence: str, *, forward_looking: bool = False) -> list[M
     Forward-looking sentences (targets, commitments) are never mapped: a
     target is not a reported value.
     """
-    if not sentence or forward_looking or _FORWARD_RE.search(sentence):
+    if not sentence or forward_looking:
+        return []
+    parts = split_result_from_plan(sentence)
+    if len(parts) > 1:
+        return [mapping for part in parts for mapping in map_claim_metrics(part)]
+    if is_forward_looking(sentence):
         return []
     cfg = _rules()
     lowered = sentence.lower()
@@ -112,7 +118,7 @@ def map_claim_metrics(sentence: str, *, forward_looking: bool = False) -> list[M
             continue
         unit = _norm_unit(m.group("unit"), sentence[m.end():])
         if unit in _PEOPLE or unit + "s" in _PEOPLE or unit == "family":
-            if (_TARGET_WORDS.search(sentence) or _GOAL_BEFORE.search(sentence[:m.start()])
+            if (_GOAL_BEFORE.search(sentence[:m.start()])
                     or _non_reach(sentence, m.start(), m.end("value"), m.start("unit"), m.end())):
                 continue  # plans and adverse counts are not clients served
         # The unit is part of the evidence ("tCO2e" says CO2 even when the

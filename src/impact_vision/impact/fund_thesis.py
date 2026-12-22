@@ -16,12 +16,15 @@ never silently substitute the example for a broken file.
 """
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field, model_validator
+
+logger = logging.getLogger(__name__)
 
 
 def _gate_default(key: str, fallback: float) -> float:
@@ -85,6 +88,11 @@ class FundThesis(BaseModel):
     # name, SDG weights and gate thresholds are a placeholder, not the user's fund.
     is_example: bool = False
     source_path: str = ""
+    # How the file was found: "explicit" (path / --thesis), "env"
+    # (IMPACT_VISION_FUND_THESIS), "cwd" (./data/fund_thesis.yaml relative to the
+    # working directory), "repo" (the checkout's data/fund_thesis.yaml),
+    # "example" (the bundled example) or "" (equal-weight default).
+    found_via: str = ""
 
     @model_validator(mode="after")
     def _normalise_weights(self) -> "FundThesis":
@@ -114,14 +122,20 @@ EXAMPLE_THESIS_NOTE = (
 
 
 def _candidates(explicit: str | None) -> list[Path]:
-    configured = explicit or os.environ.get("IMPACT_VISION_FUND_THESIS")
-    if configured:
-        return [Path(configured).expanduser()]
-    out = [Path("data/fund_thesis.yaml")]
+    return [path for path, _ in _sourced_candidates(explicit)]
+
+
+def _sourced_candidates(explicit: str | None) -> list[tuple[Path, str]]:
+    # A configured thesis is the only candidate: a wrong path must stop the run,
+    # never fall through to another fund's mandate.
+    env = os.environ.get("IMPACT_VISION_FUND_THESIS")
+    if explicit or env:
+        return [(Path(explicit or env or "").expanduser(), "explicit" if explicit else "env")]
+    out: list[tuple[Path, str]] = [(Path("data/fund_thesis.yaml"), "cwd")]
     pkg_root = Path(__file__).parent.parent.parent.parent
     out.extend([
-        pkg_root / "data" / "fund_thesis.yaml",
-        pkg_root / "data" / EXAMPLE_THESIS_FILE,
+        (pkg_root / "data" / "fund_thesis.yaml", "repo"),
+        (pkg_root / "data" / EXAMPLE_THESIS_FILE, "example"),
     ])
     return out
 
@@ -133,7 +147,7 @@ def load_fund_thesis(path: str | None = None) -> FundThesis:
     is found.
     """
     required = bool(path or os.environ.get("IMPACT_VISION_FUND_THESIS"))
-    for candidate in _candidates(path):
+    for candidate, found_via in _sourced_candidates(path):
         if not candidate.exists():
             if required:
                 raise FileNotFoundError(f"Fund mandate not found: {candidate}")
@@ -155,10 +169,13 @@ def load_fund_thesis(path: str | None = None) -> FundThesis:
             ic_gate=ICGate(**(raw.get("ic_gate") or {})),
             adverse_thresholds=AdverseThresholds(**(raw.get("adverse_thresholds") or {})),
             reporting_cadence=ReportingCadence(**(raw.get("reporting_cadence") or {})),
-            source_path=str(candidate),
+            source_path=str(candidate.resolve()),
             is_example=candidate.name == EXAMPLE_THESIS_FILE,
+            found_via=found_via,
         )
+        logger.info("Fund thesis %r loaded from %s (%s)", thesis.name, thesis.source_path, found_via)
         return thesis
+    logger.info("No fund thesis found: equal-weight default")
     return FundThesis(is_default=True)
 
 

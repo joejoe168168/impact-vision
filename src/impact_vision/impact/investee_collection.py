@@ -27,6 +27,7 @@ SECTOR_METRIC_TEMPLATES: dict[str, list[str]] = {
     "education": ["PI4060", "PI2389", "PI2822", "OI8869"],
     "circular_economy": ["OI6697", "OI2535", "OI7920", "OI1479"],
     "livestock": ["PI4060", "OI4112", "OI6697", "PI3687"],
+    "aquaculture": ["PI9991", "PI7852", "OI0386", "PI3687"],
 }
 
 

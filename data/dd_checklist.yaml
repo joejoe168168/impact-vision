@@ -37,6 +37,7 @@ categories:
   - sector_fintech
   - sector_health
   - sector_agriculture
+  - sector_aquaculture
   - sector_energy
   - sector_education
   - sector_manufacturing
@@ -781,6 +782,84 @@ questions:
     dimension: risk
     priority: medium
     keywords: ["land tenure", "land rights", "deforestation", "water use", "biodiversity", "natural resource"]
+
+  # ---- SECTOR-SPECIFIC: AQUACULTURE / FISHERIES ----
+  # Asked together with the agriculture set (farmer income, land, food safety).
+  # Sources: ASC Farm Standard (2023), FAO Code of Conduct for Responsible
+  # Fisheries / Technical Guidelines on Aquaculture Certification, WOAH Aquatic
+  # Animal Health Code (welfare of farmed fish), IFFO / MarinTrust.
+
+  - id: SQ01
+    question: "What feed is used, and where do its fishmeal and fish oil come from (share of feed, species, by-product vs whole wild fish, certification)?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: risk
+    priority: high
+    keywords: ["fishmeal", "fish meal", "fish oil", "feed sourcing", "marintrust", "iffo", "by-product", "forage fish", "fish-in fish-out", "FIFO"]
+
+  - id: SQ02
+    question: "What is the feed conversion ratio (FCR), measured how and on how many farms or cycles?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: how_much_depth
+    priority: high
+    keywords: ["feed conversion", "FCR", "feed efficiency", "feed per kg"]
+
+  - id: SQ03
+    question: "What survival / mortality rates are achieved from stocking to harvest, by cycle and site?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: how_much_depth
+    priority: high
+    keywords: ["survival", "mortality", "survival rate", "losses", "die-off"]
+
+  - id: SQ04
+    question: "What stocking densities are used, and which fish welfare indicators (water quality, injuries, behaviour) are monitored?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: risk
+    priority: high
+    keywords: ["stocking density", "kg/m3", "welfare indicator", "fish welfare", "water quality", "dissolved oxygen"]
+
+  - id: SQ05
+    question: "How are disease and parasites managed, and how much antibiotic and other drug use is recorded per cycle (and with what withdrawal periods)?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: risk
+    priority: high
+    keywords: ["antibiotic", "antimicrobial", "drug treatment", "vaccine", "vaccination", "disease", "biosecurity", "veterinary"]
+
+  - id: SQ06
+    question: "How is effluent (nitrogen, phosphorus, sludge) treated and monitored before discharge?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: risk
+    priority: medium
+    keywords: ["effluent", "tail-water", "tail water", "wastewater", "nitrogen", "phosphorus", "discharge", "sludge"]
+
+  - id: SQ07
+    question: "What prevents escapes, and the spread of disease or non-native genetics to wild populations?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: risk
+    priority: medium
+    keywords: ["escape", "escapes", "containment", "genetic", "non-native", "wild population", "quarantine"]
+
+  - id: SQ08
+    question: "How are fish slaughtered: are they stunned before killing, and is handling and transport time limited?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: risk
+    priority: medium
+    keywords: ["slaughter", "stunning", "stunned", "humane", "electrical stunning", "percussive", "harvest method"]
+
+  - id: SQ09
+    question: "Is live feed (bait or forage fish) used, how many animals does it involve per tonne produced, and is there a plan to replace it?"
+    category: sector_aquaculture
+    phase: deep_diligence
+    dimension: what
+    priority: high
+    keywords: ["live feed", "live bait", "bait fish", "forage fish", "pellet", "formulated feed", "weaning", "weaned"]
 
   # ---- SECTOR-SPECIFIC: ENERGY / CLEAN ENERGY ----
 

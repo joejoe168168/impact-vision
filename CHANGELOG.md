@@ -11,6 +11,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Breaking
+- **Methodology 1.3.0 / 2.3.0** (dated comments in `data/methodology/v1.yaml` and `v2.yaml`; the
+  config hash moves). Scores and verdicts move for the reasons below, found on a pre-operational
+  aquaculture deal (moving mandarin-fish farms from live bait fish to pellet feed).
+- **Targets are never results.** The forward-looking regex matched only bare `target` / `aim` /
+  `plan`, so "By year 3 the programme targets 1,300 to 2,700 farm households served" became a
+  *reported* IRIS+ value (PI7954 = 2,700), the headline reach (NESTA 3) and, through the SDG 7 core
+  set, the top SDG. Inflections, "by year 3", "by Y3", "within three years" now mark a target.
+- **Headcount metrics** (PI4060, PI7954, PI7098, PI7318) count toward an SDG only when the known
+  sector is relevant to it or the company claims it (`sdg.reach_metrics_need_sector_goal`).
+- **Whose figure is it?** Figures under a "comparable programmes / benchmark / not results of this
+  programme" heading are context, not the company's reach (`comparable_evidence`; a run warning
+  lists them). Past facts and third parties' statements are not the company's targets
+  (`stated_targets`, `targets_set_aside`); only quantified targets become draft covenants.
+  Markdown headings longer than 60 characters are now found.
+- **Unknown sectors warn instead of inflating.** An unknown sector string fell back to the maximum
+  of every sector baseline named in the text (pig-farm test: 5D 1.9 → 2.1); it is now scored as the
+  sector inferred from the text, with a warning.
+- **`description` no longer narrows the scored text**: scores read the document; the description is
+  the display summary (with a warning).
+
+### Added
+- **Aquaculture sector** (`aquaculture`; aliases fish farming, fisheries, mariculture, seafood,
+  水产 / 养殖 / 渔业): 5D baseline, SDG relevance (2, 14, 12, 3, 15, 8, 6, 1), core metric set,
+  9 DD questions (SQ01–SQ09: fishmeal sourcing, FCR, survival, stocking density, antibiotics,
+  effluent, escapes, stunning, live feed; asked with the agriculture set; zh-HK / zh-CN),
+  negative impacts (effluent, AMR, farmed-fish welfare, live feed, wild fish in fishmeal, escapes),
+  duration prior, GIIN Agriculture benchmark mapping, sector inference. 131 DD questions / 35
+  categories.
+- SDG keywords: fish, aquaculture, fisheries, fishmeal, fish oil, forage / bait fish, seafood,
+  shrimp, antibiotic, antimicrobial, effluent (+ zh). Animal welfare has no SDG and is not mapped.
+- **Opt-in animal track** (`assess_document(animal_track=True)`, `assess --animals`,
+  `IMPACT_VISION_ANIMAL_TRACK=1`): unweighted animal counts (results with an attributable range,
+  commitments, context), shown beside people / climate and never added to them or to the gate.
+- Run warnings (`report_data['warnings']`, `summary()['warnings']`, CLI summary, report masthead).
+- `summary()['fund_thesis']` gains `path` and `found_via`; a thesis read from `./data/` in the
+  working directory warns.
+
+### Fixed
+- Investor contribution reads RMB / CNY / ¥ / 元 and other currencies (`{CUR}` / `{AMT}` in the rubric).
+- `assess --pdf` exits 3 with a stdout warning when no PDF could be written (it exited 0); a
+  missing Playwright build falls back to any Chromium in the Playwright cache.
+- Chinese: 养殖户 / 渔民 / 农户 and bare 户 counts as reach; 吨二氧化碳当量 as tonnes avoided.
+
 Open from the 0.19.1 review (`IMPROVEMENTS.md`, `TECH_SPEC.md` Part 4): SBTi Corporate Net-Zero
 Standard V2.0 numerical criteria (not encoded until read at the source), EU Taxonomy NACE hints to
 YAML, and the remaining C / U / R / F items.

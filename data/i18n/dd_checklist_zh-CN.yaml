@@ -16,6 +16,7 @@ categories:
   sector_fintech: "行业：金融科技／普惠金融"
   sector_health: "行业：医疗健康"
   sector_agriculture: "行业：农业"
+  sector_aquaculture: "行业：水产养殖"
   sector_energy: "行业：能源／清洁能源"
   sector_education: "行业：教育"
   sector_manufacturing: "行业：制造业"
@@ -343,6 +344,35 @@ questions:
   - id: SA05
     category: sector_agriculture
     question: "公司在土地权属和自然资源影响方面的政策是什么？"
+
+  # ---- 行业专项：水产养殖 ----
+  - id: SQ01
+    category: sector_aquaculture
+    question: "使用什么饲料？其中鱼粉和鱼油的来源如何（占饲料比例、鱼种、副产品还是整条野生鱼、认证）？"
+  - id: SQ02
+    category: sector_aquaculture
+    question: "饲料系数（FCR）是多少？如何测量，覆盖多少养殖场或养殖周期？"
+  - id: SQ03
+    category: sector_aquaculture
+    question: "从放苗到收获的成活率／死亡率是多少？按周期和场地分别是多少？"
+  - id: SQ04
+    category: sector_aquaculture
+    question: "采用什么放养密度？监测哪些鱼类福利指标（水质、损伤、行为）？"
+  - id: SQ05
+    category: sector_aquaculture
+    question: "如何管理疾病和寄生虫？每个周期记录了多少抗生素和其他药物使用（休药期多长）？"
+  - id: SQ06
+    category: sector_aquaculture
+    question: "尾水（氮、磷、淤泥）在排放前如何处理和监测？"
+  - id: SQ07
+    category: sector_aquaculture
+    question: "如何防止逃逸，以及疾病或外来遗传物质扩散到野生种群？"
+  - id: SQ08
+    category: sector_aquaculture
+    question: "鱼类如何屠宰：宰杀前是否先致晕？是否限制处理和运输时间？"
+  - id: SQ09
+    category: sector_aquaculture
+    question: "是否使用活饵（饵料鱼）？每吨产量涉及多少动物？是否有替代计划？"
 
   # ---- 行业专项：能源／清洁能源 ----
   - id: SE01
