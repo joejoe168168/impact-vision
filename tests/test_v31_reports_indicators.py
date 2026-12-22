@@ -159,3 +159,10 @@ def test_cli_and_chinese(tmp_path):
     assert done.exit_code == 0, done.output
     assert "歷年指標" in out.read_text(encoding="utf-8")
     assert run(app, ["company", "indicators", "Nobody", "--out", str(out)]).exit_code == 1
+
+
+def test_owner_is_escaped_when_an_email_may_wrap():
+    define_indicator(CO, "wells", unit="wells", population="", owner="<script>x</script>a@b.example")
+    file_figure(CO, "wells", 3, "2025")
+    page = render_indicator_page(indicator_view(CO))
+    assert "<script>x" not in page and "a@<wbr>b.example" in page

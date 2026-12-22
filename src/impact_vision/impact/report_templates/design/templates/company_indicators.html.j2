@@ -100,19 +100,19 @@ table.ind .own { min-width: 12em; overflow-wrap: anywhere; }
         <td data-l="{{ t('rpt_reported_col') }}"><span>{{ t('rpt_unfiled' if p.unfiled else 'rpt_missing') }}
           {% for r in p.restated %}<span class="restated">{{ t('rpt_restated_from', old=num(r.old, i), unit=unit(r.old_unit, p.population)) }}{% if v.edition != 'external' %} {{ r.reason or t('rpt_no_reason') }}{% endif %}</span>{% endfor %}</span></td>
         <td><div class="track missing" role="img" aria-label="{{ t('rpt_missing') }}"></div></td>
-        <td class="na" data-l="{{ t('rpt_vs_last') }}">—</td><td class="na" data-l="{{ t('rpt_gap') }}">—</td><td class="na" data-l="{{ t('rpt_evidence') }}">—</td><td data-l="{{ t('rpt_source') }}">{{ p.source or '—' }}</td>{% if v.edition != 'external' %}<td class="own" data-l="{{ t('rpt_owner') }}">{{ p.owner or '—' }}</td>{% endif %}
+        <td class="na" data-l="{{ t('rpt_vs_last') }}">—</td><td class="na" data-l="{{ t('rpt_gap') }}">—</td><td class="na" data-l="{{ t('rpt_evidence') }}">—</td><td data-l="{{ t('rpt_source') }}">{{ p.source or '—' }}</td>{% if v.edition != 'external' %}<td class="own" data-l="{{ t('rpt_owner') }}">{{ (p.owner or '—') | e | replace('@', '@<wbr>' | safe) }}</td>{% endif %}
         {% else %}
         <td class="v" data-l="{{ t('rpt_reported_col') }}"><span>{{ num(p.value, i) }} <small class="muted">{{ unit(p.unit, p.population) }}</small>
           {% if p.investor_share is defined and p.investor_share is not none %}<span class="note">{{ t('rpt_share') }}: <strong>{{ num(p.investor_share, i) }}</strong></span>{% endif %}
           {% for r in p.restated %}<span class="restated">{{ t('rpt_restated_from', old=num(r.old, i), unit=unit(r.old_unit, p.population)) }}{% if v.edition != 'external' %} {{ r.reason or t('rpt_no_reason') }}{% if r.author %} ({{ r.author }}){% endif %}{% endif %}</span>{% endfor %}
-          {% for c in p.checks or [] if 'restated' not in c.codes %}<span class="note">{{ t('rpt_confirmed') }} {{ c.reason }}</span>{% endfor %}
+          {% for c in p.checks or [] if 'restated' not in c.codes and c.reason not in (p.restated | map(attribute='reason') | list) %}<span class="note">{{ t('rpt_confirmed') }} {{ c.reason }}</span>{% endfor %}
           {% if p.measure %}<span class="note">{{ p.measure }}</span>{% endif %}</span></td>
         <td>{% if run.scale %}<div class="track" aria-hidden="true"><span class="fill{{ ' zero' if p.value == 0 }}"{% if p.value %} style="width:{{ '%.1f' % (p.value / run.scale * 100) }}%"{% endif %}></span>{% if run.target is not none %}<span class="bench" style="left:{{ '%.1f' % (run.target / run.scale * 100) }}%"></span>{% endif %}</div>{% endif %}</td>
         <td data-l="{{ t('rpt_vs_last') }}"><span>{% if p.change %}{{ diff(p.change, i) }} <small class="muted">{{ t('rpt_since', period=p.change.since) }}</small>{% else %}<span class="muted">{{ t('rpt_first') }}</span>{% endif %}</span></td>
         <td data-l="{{ t('rpt_gap') }}"><span>{% if not p.gap %}<span class="muted">{{ t('rpt_no_target') }}</span>{% elif p.gap.reason %}<span class="muted">{{ st(p.gap.reason) }}</span>{% else %}{{ diff(p.gap, i) }}{% endif %}</span></td>
         <td data-l="{{ t('rpt_evidence') }}"><span>{% if p.evidence_score is defined and p.evidence_score is not none %}{{ p.evidence_score }}/100{% else %}{{ t('rpt_ev_' ~ (p.evidence or 'none')) }}{% endif %}{% if p.verified %}<span class="note">{{ t('rpt_ev_verified') }}</span>{% endif %}</span></td>
         <td data-l="{{ t('rpt_source') }}"><span>{% if v.edition == 'external' %}{{ t('rpt_source_on_file' if p.source_on_file else 'rpt_no_source') }}{% else %}{{ p.source or t('rpt_no_source') }}{% endif %}</span></td>
-        {% if v.edition != 'external' %}<td data-l="{{ t('rpt_owner') }}" class="own">{{ p.owner or t('rpt_no_owner') }}</td>{% endif %}
+        {% if v.edition != 'external' %}<td data-l="{{ t('rpt_owner') }}" class="own">{{ (p.owner or t('rpt_no_owner')) | e | replace('@', '@<wbr>' | safe) }}</td>{% endif %}
         {% endif %}
       </tr>
       {% endfor %}

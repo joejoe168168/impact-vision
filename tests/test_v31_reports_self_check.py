@@ -109,7 +109,7 @@ def test_external_edition_checks_what_its_reader_sees():
 def test_surveys_show_in_the_report_of_their_own_tenant_only():
     save_survey(CO, analyse_survey("nps\n" + "9\n" * 40 + "2\n" * 20, title="Phone survey", invited=120))
     html = render_lp_report(lp_report_view("F", edition="external"))
-    assert "Phone survey" in html and "60 · 50%" in html and "<strong>+33.3</strong>" in html
+    assert "Phone survey" in html and "n = 60" in html and "Response rate: 50%" in html and "<strong>+33.3</strong>" in html
     with acting_as(Identity(sub="b", tenant_id="other-fund")):
         set_stage(CO, "invested")
         assert "Phone survey" not in render_lp_report(lp_report_view("F"))

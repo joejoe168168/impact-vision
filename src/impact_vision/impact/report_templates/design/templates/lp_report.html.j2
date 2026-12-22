@@ -10,6 +10,7 @@
 .doc { max-width: 1100px; }
 table.lp { min-width: 760px; }
 table.lp.short { min-width: 480px; }
+table.lp.voice { min-width: 0; }
 table.lp td, table.lp th { vertical-align: top; }
 table.lp .chip { white-space: normal; }
 table.lp td.num { font-variant-numeric: tabular-nums; text-align: left; }
@@ -62,7 +63,7 @@ dl.gaps dt { font-weight: 600; } dl.gaps dd { color: var(--ink-2); }
     <div class="tile">
       <p class="label">{{ t('rpt_change') }}</p>
       <p class="value">{% if total.matched %}{{ pct(total.variance_pct) }}{% else %}—{% endif %}</p>
-      <p class="sub">{% if total.matched %}{{ t('rpt_matched', companies=companies(total.matched), actual=sig(total.actual_matched), expected=sig(total.expected_matched)) }}{% else %}{{ t('rpt_no_pairs') }}{% endif %}</p>
+      <p class="sub">{% if total.matched %}{{ t('rpt_matched_one' if total.matched == 1 else 'rpt_matched_many', n=total.matched, actual=sig(total.actual_matched), expected=sig(total.expected_matched)) }}{% else %}{{ t('rpt_no_pairs') }}{% endif %}</p>
     </div>
   </div>
   {% endfor %}
@@ -86,7 +87,7 @@ dl.gaps dt { font-weight: 600; } dl.gaps dd { color: var(--ink-2); }
         {% for level in (r.expected, r.actual) %}
         <td class="num">
           {% if level %}
-          <strong>{{ sig(level.p50) }}</strong><br><small>{{ loc(level.unit) or t('rpt_unknown_unit') }}</small>
+          {{ sig(level.p50) }} {{ loc(level.unit) or t('rpt_unknown_unit') }}
           {% if loop.first %}<br><small class="muted">{{ sig(level.p10) }} – {{ sig(level.p90) }}</small>{% endif %}
           <br><small class="muted">{{ level.period or t('rpt_unknown_period') }}{% if r.outcome == 'people' %} · {{ loc(level.stakeholder) or t('rpt_unknown_who') }}{% endif %}</small>
           {% if not loop.first %}
@@ -99,7 +100,7 @@ dl.gaps dt { font-weight: 600; } dl.gaps dd { color: var(--ink-2); }
         {% endfor %}
         <td>{% if r.status %}<span class="status-{{ r.status.split(' ')[0] }}">{{ st(r.status) }}</span>{% if r.variance_pct is defined and r.variance_pct is not none %}<br><small class="muted">{{ pct(r.variance_pct) }}</small>{% endif %}{% else %}—{% endif %}</td>
         {% if loop.first %}<td class="num" rowspan="{{ rows | length }}">{{ c.evidence_quality if c.evidence_quality is not none else '—' }}{% if c.evidence_quality is not none %}/100{% endif %}</td>
-        <td rowspan="{{ rows | length }}">{% if c.ic_decision %}{{ t('rpt_approved' if c.ic_decision.kind == 'approval' else 'rpt_declined') }}{% if c.ic_decision.author %} {{ t('rpt_by', name=c.ic_decision.author) }}{% endif %}<br><small class="muted">{{ c.ic_decision.created_at[:10] }}</small>{% else %}—{% endif %}</td>{% endif %}
+        <td rowspan="{{ rows | length }}">{% if c.ic_decision %}{{ t('rpt_approved' if c.ic_decision.kind == 'approval' else 'rpt_declined') }}{% if c.ic_decision.author %} {{ t('rpt_by', name=c.ic_decision.author) }}{% endif %}<br><small class="muted" style="white-space:nowrap">{{ c.ic_decision.created_at[:10] }}</small>{% else %}—{% endif %}</td>{% endif %}
       </tr>
       {% endfor %}
     {% endfor %}
@@ -166,12 +167,11 @@ dl.gaps dt { font-weight: 600; } dl.gaps dd { color: var(--ink-2); }
   <p class="lede">{{ t('rpt_voice_lede') }}</p>
   {% set surveyed = v.companies | selectattr('surveys') | list %}
   {% if surveyed %}
-  <div class="table-wrap"><table class="lp short">
+  <div class="table-wrap"><table class="lp voice">
     <caption class="sr-only">{{ t('rpt_voice') }}</caption>
-    <thead><tr><th scope="col">{{ t('rpt_company') }}</th><th scope="col">{{ t('rpt_sv_title') }}</th><th scope="col">n · {{ t('rpt_sv_rate') }}</th><th scope="col">{{ t('rpt_voice_found') }}</th></tr></thead>
+    <thead><tr><th scope="col">{{ t('rpt_company') }}</th><th scope="col">{{ t('rpt_voice_found') }}</th></tr></thead>
     <tbody>{% for c in surveyed %}{% for s in c.surveys %}
-      <tr><th scope="row">{{ c.company }}</th><td>{{ s.title }}<br><small class="muted">{{ s.fieldwork or s.as_of }}</small></td>
-        <td>{{ s.n }} · {{ '%g%%' % s.response_rate if s.response_rate is not none else '—' }}<br><small class="muted">{{ t('rpt_sv_short_' ~ s.sampling) }}</small></td>
+      <tr><th scope="row">{{ c.company }}<br><small>{{ s.title }}</small><br><small class="muted">{{ s.fieldwork or s.as_of }}<br>n = {{ s.n }}{% if s.response_rate is not none %}<br>{{ t('rpt_sv_rate') }}: {{ '%g%%' % s.response_rate }}{% endif %}<br>{{ t('rpt_sv_short_' ~ s.sampling) }}</small></th>
         <td>{% for m, x in s.measures.items() %}{{ t('rpt_sv_' ~ m) }}: <strong>{{ '%+g' % x.value if m == 'nps' and x.value else '%g' % x.value }}{{ '' if m == 'nps' else '%' }}</strong>{% if x.moe is not none %} <small class="muted">±{{ '%g' % x.moe }}</small>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}{{ t('rpt_sv_hidden_long') }}{% endfor %}</td></tr>
     {% endfor %}{% endfor %}</tbody>
   </table></div>

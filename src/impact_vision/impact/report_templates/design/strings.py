@@ -1090,8 +1090,10 @@ REPORTS_031: dict[str, tuple[str, str, str]] = {
     "rpt_reporting": ("{companies} reporting", "{companies}已匯報", "{companies}已汇报"),
     "rpt_no_actuals": ("no eligible actuals", "沒有合資格的實際數字", "没有合格的实际数字"),
     "rpt_change": ("Change vs IC · matched companies only", "與投委會預期相比（只計可比公司）", "与投委会预期相比（只计可比公司）"),
-    "rpt_matched": ("{companies} matched · {actual} reported vs {expected} expected",
-                    "{companies}可比 · 匯報 {actual}，預期 {expected}", "{companies}可比 · 汇报 {actual}，预期 {expected}"),
+    "rpt_matched_one": ("{n} matched company · {actual} reported vs {expected} expected",
+                        "{n} 間公司可比 · 匯報 {actual}，預期 {expected}", "{n} 家公司可比 · 汇报 {actual}，预期 {expected}"),
+    "rpt_matched_many": ("{n} matched companies · {actual} reported vs {expected} expected",
+                    "{n} 間公司可比 · 匯報 {actual}，預期 {expected}", "{n} 家公司可比 · 汇报 {actual}，预期 {expected}"),
     "rpt_no_pairs": ("no comparable pairs", "沒有可比的數字", "没有可比的数字"),
     "rpt_no_totals": ("No outcomes eligible for fund totals.", "沒有成果可計入基金總數。", "没有成果可计入基金总数。"),
     "rpt_eva": ("Expected vs actual, company by company", "各公司預期與實際對照", "各公司预期与实际对照"),
@@ -1393,9 +1395,9 @@ REPORTS_031: dict[str, tuple[str, str, str]] = {
                              "投資者份額 = 被投公司總數 × {pct}%，即投資額除以股本加債務（{date}）。",
                              "投资者份额 = 被投公司总数 × {pct}%，即投资额除以股本加债务（{date}）。"),
     "rpt_share_limit": (
-        "It is an accounting split of the investee total and does not show what the investor caused. Don't add it to the total, or to shares calculated with another method or date.",
-        "這是對被投公司總數的會計分攤，並不證明由投資者促成。請勿與總數相加，亦勿與以其他方法或日期計算的份額相加。",
-        "这是对被投公司总数的会计分摊，并不证明由投资者促成。请勿与总数相加，也勿与以其他方法或日期计算的份额相加。"),
+        "It is an accounting split of the investee total and does not show what the investor caused. Don't add it to the total, or to shares calculated with another method or date. Shares are calculated before rounding.",
+        "這是對被投公司總數的會計分攤，並不證明由投資者促成。請勿與總數相加，亦勿與以其他方法或日期計算的份額相加。份額按四捨五入前的數字計算。",
+        "这是对被投公司总数的会计分摊，并不证明由投资者促成。请勿与总数相加，也勿与以其他方法或日期计算的份额相加。份额按四舍五入前的数字计算。"),
 }
 # ------------------------------------------------------------ end 0.31 reports
 
