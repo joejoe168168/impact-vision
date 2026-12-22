@@ -103,7 +103,7 @@ def test_sfdr2_council_flexibility_only_in_council_position() -> None:
     from impact_vision.impact.frameworks.sfdr_pai import SFDR2Input, classify_sfdr2_category
 
     kw = dict(current_article=8, has_transition_plan=True, pct_strategy_aligned=50, fund_in_ramp_up=True)
-    council = classify_sfdr2_category(SFDR2Input(**kw))
+    council = classify_sfdr2_category(SFDR2Input(position="council", **kw))
     parliament = classify_sfdr2_category(SFDR2Input(position="parliament", **kw))
     assert any(c.startswith("Council position") for c in council.caveats)
     assert not any(c.startswith("Council position") for c in parliament.caveats)
