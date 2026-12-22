@@ -11,14 +11,25 @@ explained by time: when the two sentences name different years, or only one
 names a year ("24,000 in 2023" against "42,000 households"), the difference
 reads as growth, not a contradiction. Targets and derived values are never
 compared.
+
+A KPI spreadsheet is a document too: its reported figures are compared with
+the claims for the same period, and never with each other (``metric_import``
+already withholds a sheet that contradicts itself).
 """
 from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
+
+if TYPE_CHECKING:
+    from impact_vision.impact.metric_import import ImportResult
 
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+_SPLIT_YEAR = re.compile(r"\b(?:FY\s?(?:20)?|20)(\d{2})/(?:20)?(\d{2})\b", re.I)
+_FISCAL_YEAR = re.compile(r"\bFY\s?['’]?(?:20)?(\d{2})\b", re.I)
+# "31,000 patients in 2024 (18,000 in 2023)": the brackets hold history, not the period of the claim.
+_HISTORY = re.compile(r"\([^()]*\d[^()]*\b(?:in|from)\s+(?:FY\s?)?[\d/]{2,7}\b[^()]*\)", re.I)
 
 
 def _claim(claim: Any) -> tuple[str, str, int | None]:
@@ -26,8 +37,69 @@ def _claim(claim: Any) -> tuple[str, str, int | None]:
     return str(get("text", "") or ""), str(get("category", "") or ""), get("source_page")
 
 
-def find_conflicts(claims: Iterable[Any]) -> list[dict[str, Any]]:
-    """Metrics the documents report with materially different values."""
+def _years(text: str) -> set[str]:
+    """The years a sentence reports on. A fiscal year counts as the year it ends in."""
+    def read(part: str) -> set[str]:
+        found: set[str] = set()
+
+        def split(m: re.Match[str]) -> str:
+            if (int(m[1]) + 1) % 100 != int(m[2]):
+                return m[0]
+            found.add(f"20{m[2]}")
+            return " "
+
+        rest = _SPLIT_YEAR.sub(split, part)
+        return found | {f"20{y}" for y in _FISCAL_YEAR.findall(rest)} | set(_YEAR.findall(rest))
+
+    return read(_HISTORY.sub(" ", text)) or read(text)
+
+
+def _sheet_rows(imported: ImportResult) -> list[tuple[str, dict[str, Any]]]:
+    """Annual or undated numeric figures the spreadsheets report as results."""
+    from datetime import date
+
+    from impact_vision.impact.metric_import import _number_text
+
+    overridden = {w["metric_id"] for w in imported.warnings if w["code"] == "caller_override"}
+    out = []
+    for obs in imported.observations:
+        kind, n = obs.period_key
+        if kind in {"year", "fiscal year"}:
+            years = {str(n)}
+        elif kind == "date" and (day := date.fromordinal(n)).month == 12 and day.day == 31:
+            years = {str(day.year)}
+        elif kind or obs.period:
+            continue  # a quarter or month is not comparable with an annual claim
+        else:
+            years = set()
+        if obs.metric_id in overridden or isinstance(obs.value, bool) or not isinstance(obs.value, (int, float)):
+            continue
+        shown = _number_text(obs.value)
+        place = ", ".join(p for p in (obs.source, f"sheet {obs.sheet}" if obs.sheet else "", f"row {obs.row}") if p)
+        written = (f" (written as {_number_text(obs.original_value)} {obs.original_unit})"
+                   if obs.original_value is not None else "")
+        out.append((obs.metric_id, {
+            "value": float(obs.value), "display": f"{shown} {obs.unit}".strip(), "unit": obs.unit, "sheet": True,
+            "sentence": f"{place}: {obs.metric_id} = {shown} {obs.unit}".strip()
+                        + (f" in {obs.period}" if obs.period else "") + written,
+            "page": None, "years": years}))
+    return out
+
+
+def _comparable(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """At least one side is a document claim, and a sheet's stated unit is the claim's unit."""
+    if a["sheet"] and b["sheet"]:
+        return False
+    if a["sheet"] == b["sheet"]:
+        return True
+    sheet, claim = (a, b) if a["sheet"] else (b, a)
+    if not claim["unit"]:  # a count: "people", "students" and no unit all name it, a share or a rate does not
+        return not re.search(r"%|/|\bper\b", sheet["unit"])
+    return not sheet["unit"] or sheet["unit"].casefold() == claim["unit"].casefold()
+
+
+def find_conflicts(claims: Iterable[Any], imported: ImportResult | None = None) -> list[dict[str, Any]]:
+    """Metrics the documents (and *imported* spreadsheets) report with materially different values."""
     from impact_vision.impact.claim_metric_mapper import map_claim_metrics
     from impact_vision.impact.expected_impact import params
 
@@ -43,9 +115,12 @@ def find_conflicts(claims: Iterable[Any]) -> list[dict[str, Any]]:
                 continue
             rows = seen.setdefault(mapping.metric_id, [])
             if all(r["sentence"] != text.strip(" -•*\t") for r in rows):
-                rows.append({"value": float(mapping.value), "display": mapping.display,
-                             "sentence": text.strip(" -•*\t"),
-                             "page": page, "years": set(_YEAR.findall(text))})
+                rows.append({"value": float(mapping.value), "display": mapping.display, "unit": mapping.unit,
+                             "sheet": False, "sentence": text.strip(" -•*\t"),
+                             "page": page, "years": _years(text)})
+    for metric_id, row in _sheet_rows(imported) if imported is not None else []:
+        if metric_id in seen:
+            seen[metric_id].append(row)
 
     conflicts: list[dict[str, Any]] = []
     for metric_id, rows in seen.items():
@@ -59,13 +134,15 @@ def find_conflicts(claims: Iterable[Any]) -> list[dict[str, Any]]:
         for group in by_period.values():
             if len(group) < 2:
                 continue
-            low, high = min(group, key=lambda r: r["value"]), max(group, key=lambda r: r["value"])
-            if high["value"] <= 0:
-                continue
-            diff = (high["value"] - low["value"]) / high["value"]
-            if diff > tolerance and diff > best_diff:
-                best_diff = diff
-                best_pair = (low, high)
+            for i, a in enumerate(group):
+                for b in group[i + 1:]:
+                    low, high = (a, b) if a["value"] <= b["value"] else (b, a)
+                    if high["value"] <= 0 or not _comparable(a, b):
+                        continue
+                    diff = (high["value"] - low["value"]) / high["value"]
+                    if diff > tolerance and diff > best_diff:
+                        best_diff = diff
+                        best_pair = (low, high)
         if best_pair is None:
             continue
         low, high = best_pair
