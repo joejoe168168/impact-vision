@@ -892,19 +892,24 @@ async def verification_prep(
     reported_metrics: dict[str, str] | None = None,
     framework: str = "opim",
 ) -> str:
-    """Prepare for third-party verification (BlueMark, IFC OPIM).
+    """Generate a shared readiness checklist for a verification target.
 
-    Organizes evidence, identifies gaps, and generates a readiness checklist.
+    Frameworks: opim (alias for ifc_opim), ifc_opim, bluemark, aa1000 and
+    general. AA1000 also includes a principles-readiness section.
     """
     from impact_vision.tools.impact.verification_prep_tool import VerificationPrepInput, VerificationPrepTool
 
+    target = framework.strip().lower().replace("-", "_").replace(" ", "_")
+    target = {"opim": "ifc_opim", "aa_1000": "aa1000"}.get(target, target)
+    if target not in {"ifc_opim", "bluemark", "aa1000", "general"}:
+        raise ValueError("Invalid verification framework: use opim, ifc_opim, bluemark, aa1000 or general.")
     tool = VerificationPrepTool()
     args = VerificationPrepInput(
         company_name=company_name,
         company_description=company_description,
         sector=sector,
         reported_metrics=reported_metrics or {},
-        framework=framework,
+        verification_target=target,
     )
     result = await tool.execute(args, _get_tool_context())
     return result.output

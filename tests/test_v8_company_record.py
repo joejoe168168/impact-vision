@@ -26,6 +26,17 @@ def _bundle(reach: str = "12,000"):
     return assess_document(DECK.format(reach=reach), name="Sunlit Homes")
 
 
+def _actual_bundle(reach: str):
+    from impact_vision.impact.expected_impact import assess_actual_impact
+
+    bundle = _bundle(reach)
+    bundle.report_data["expected_impact"] = assess_actual_impact(
+        bundle.assessment.impact_claims, DECK.format(reach=reach),
+        sector=bundle.company.sector, company_name=bundle.company.name,
+    )
+    return bundle
+
+
 def test_assessment_is_filed_as_an_expectation_in_screening():
     save_bundle(_bundle())
     t = company_timeline("Sunlit Homes")
@@ -35,10 +46,64 @@ def test_assessment_is_filed_as_an_expectation_in_screening():
     assert t["expected_vs_actual"][0]["status"] == "no actual yet"
 
 
-def test_after_investment_assessments_are_actuals_and_compared():
+def test_post_investment_projections_do_not_replace_the_baseline_or_reported_actuals():
+    baseline = save_bundle(_bundle(), stage="ic_review")
+    projection = save_bundle(_bundle("2,000"), stage="invested", period="2025")
+    t = company_timeline("Sunlit Homes")
+    assert [r["record_kind"] for r in t["outcomes"]] == ["expected", "projection"]
+    assert t["outcomes"][1]["assessment_id"] == projection
+    assert t["transitions"][-1]["to_stage"] == "invested"
+    row = t["expected_vs_actual"][0]
+    assert row["expected"]["assessment_id"] == baseline
+    assert row["actual"] is None and row["status"] == "no actual yet"
+
+    actual = save_bundle(_actual_bundle("6,000"), source_label="Annual results", period="2025")
+    save_bundle(_bundle("20,000"), stage="monitoring")
+    row = company_timeline("Sunlit Homes")["expected_vs_actual"][0]
+    assert row["expected"]["assessment_id"] == baseline
+    assert row["actual"]["assessment_id"] == actual
+    assert row["actual"]["source"] == "Annual results"
+
+
+def test_legacy_mislabelled_forecasts_are_excluded_without_rewriting_history():
+    from impact_vision.impact.storage import get_assessment_store
+
+    save_bundle(_bundle())
+    save_bundle(_bundle("2,000"), stage="invested")
+    store = get_assessment_store()
+    projection = store.list_outcome_records("Sunlit Homes")[-1]
+    store.add_outcome_record("Sunlit Homes", {**projection, "record_kind": "actual"})
+    t = company_timeline("Sunlit Homes")
+    assert t["outcomes"][-1]["record_kind"] == "projection"
+    assert t["expected_vs_actual"][0]["actual"] is None
+    assert store.list_outcome_records("Sunlit Homes")[-1]["record_kind"] == "actual"
+
+
+def test_invalid_stage_does_not_create_an_assessment_or_pipeline_entry():
+    with pytest.raises(ValueError, match="Unknown stage"):
+        save_bundle(_bundle(), stage="not-a-stage")
+    assert not company_timeline("Sunlit Homes")["assessments"]
+    assert not list_companies()
+
+
+def test_partial_filing_failure_identifies_the_committed_snapshot(monkeypatch):
+    from impact_vision.impact import company_record
+    from impact_vision.impact.storage import get_assessment_store
+
+    def fail(*args, **kwargs):
+        raise OSError("filing unavailable")
+
+    monkeypatch.setattr(company_record, "record_assessment", fail)
+    with pytest.raises(RuntimeError, match="company record update failed") as error:
+        save_bundle(_bundle())
+    saved, = get_assessment_store().list_assessments()
+    assert f"Assessment {saved['id']} saved" in str(error.value)
+
+
+def test_reported_actuals_are_compared_after_investment():
     save_bundle(_bundle("12,000"))
     set_stage("Sunlit Homes", "invested", actor="IC", rationale="approved 2026-10")
-    save_bundle(_bundle("2,000"))  # the company served far fewer than expected
+    save_bundle(_actual_bundle("2,000"))  # the company served far fewer than expected
     t = company_timeline("Sunlit Homes")
     kinds = [r["record_kind"] for r in t["outcomes"]]
     assert kinds == ["expected", "actual"]
@@ -65,7 +130,7 @@ def test_list_splits_portfolio_and_pipeline():
     set_stage("Moonlit Co", "monitoring")
     rows = {r["company"]: r for r in list_companies()}
     assert rows["Moonlit Co"]["portfolio"] and not rows["Sunlit Homes"]["portfolio"]
-    assert rows["Sunlit Homes"]["expected_impact"]["unit"] == "depth-weighted person-years"
+    assert rows["Sunlit Homes"]["expected_impact"]["unit"] == "depth-weighted household-years"
 
 
 def test_schema_is_versioned(tmp_path):
@@ -108,7 +173,7 @@ def test_exit_assessment_and_lp_report_from_the_record():
 
     save_bundle(_bundle("12,000"))
     set_stage("Sunlit Homes", "invested", actor="IC")
-    save_bundle(_bundle("2,000"))
+    save_bundle(_actual_bundle("2,000"))
     out = exit_assessment("Sunlit Homes")
     assert 0 <= out["score"]["residual_score"] <= 100
     assert any(r["risk_id"].startswith("under-") for r in out["risks"])  # actual below the IC range

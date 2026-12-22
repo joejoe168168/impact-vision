@@ -25,8 +25,8 @@ import contextlib
 import logging
 import os
 import re
-import time
 from pathlib import Path
+from secrets import token_hex
 from typing import Any
 
 try:
@@ -44,7 +44,8 @@ from impact_vision.web.chat_session import ChatSession, SessionOptions, get_sess
 log = logging.getLogger(__name__)
 
 _MAX_UPLOAD_BYTES = int(os.environ.get("IMPACT_VISION_MAX_UPLOAD_MB", "64")) * 1024 * 1024
-_SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+_UNSAFE_NAME = re.compile(r"[^\w.-]+")
+_UPLOAD_PREFIX = re.compile(r"^(?:iv-[0-9a-f]{24}-|\d{8}-\d{6}-)")
 
 
 # ---------------------------------------------------------------------------
@@ -108,9 +109,43 @@ def uploads_dir() -> Path:
     return root
 
 
-def _safe_filename(name: str) -> str:
-    cleaned = _SAFE_NAME.sub("_", Path(name or "upload").name).strip("._") or "upload"
-    return cleaned[:120]
+def _save_upload(directory: Path, filename: str, suffix: str, payload: bytes) -> Path:
+    """Bound the stem in bytes, never the verified suffix or the storage identifier."""
+    stem = Path(filename.replace("\\", "/")).stem
+    stem = _UNSAFE_NAME.sub("_", stem).strip("._")
+    stem = stem.encode("utf-8")[:96].decode("utf-8", errors="ignore").rstrip("._") or "upload"
+    for _ in range(5):
+        destination = directory / f"iv-{token_hex(12)}-{stem}{suffix}"
+        try:
+            handle = destination.open("xb")
+        except FileExistsError:
+            continue  # Never overwrite an existing upload, even if the identifier collides.
+        try:
+            with handle:
+                handle.write(payload)
+        except OSError:
+            destination.unlink(missing_ok=True)
+            raise
+        return destination
+    raise HTTPException(status_code=503, detail="Could not allocate an upload name; retry the upload")
+
+
+def resolve_upload(name: str) -> Path:
+    """Look up the exact filename returned by uploads, including legacy timestamped names."""
+    # Sanitizing a second time can truncate the prefix + stem or resolve a different file.
+    if (not name or name.startswith(".") or name.endswith(".") or _UNSAFE_NAME.search(name)
+            or len(name.encode("utf-8")) > 255):
+        raise HTTPException(status_code=404, detail="Upload not found — upload the file first")
+    directory = uploads_dir().resolve()
+    source = directory / name
+    if source.is_symlink() or not source.is_file() or source.resolve().parent != directory:
+        raise HTTPException(status_code=404, detail="Upload not found — upload the file first")
+    return source
+
+
+def upload_label(path: Path) -> str:
+    """Do not expose internal upload IDs in a report's source label."""
+    return _UPLOAD_PREFIX.sub("", path.name, count=1)
 
 
 def _download_roots() -> list[Path]:
@@ -379,14 +414,11 @@ def build_chat_router(*, auth_dependency: Any = None) -> APIRouter:
                     status_code=413,
                     detail=f"{item.filename} exceeds the {_MAX_UPLOAD_BYTES // (1024 * 1024)}MB upload limit",
                 )
-            stamp = time.strftime("%Y%m%d-%H%M%S")
-            name = f"{stamp}-{_safe_filename(item.filename or 'upload')}"
-            destination = target_dir / name
-            destination.write_bytes(payload)
+            destination = _save_upload(target_dir, item.filename or "upload", suffix, payload)
             saved.append(
                 {
                     "name": item.filename,
-                    "stored_name": name,
+                    "stored_name": destination.name,
                     "path": str(destination),
                     "size": len(payload),
                     "content_type": item.content_type,

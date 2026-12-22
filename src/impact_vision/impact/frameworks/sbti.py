@@ -1,39 +1,43 @@
-"""SBTi — Science Based Targets initiative alignment checker.
+"""Local SBTi-related screens, not issuer validation or evidence of conformance.
 
-Evaluates a company's emissions reduction commitments against the numerical
-thresholds of the *SBTi Corporate Net-Zero Standard V1* and the near-term
-criteria. The versions accepted for submissions on a given day (V1.3.1 until
-2028-01-31, V2.0 from 2027-02-01) come from ``data/frameworks/updates.yaml``.
-V2.0's own thresholds are not encoded (its text was not read): the check says
-which thresholds it applied and, once V2.0 is accepted, that a V2.0 review is due.
-
-References:
-- https://sciencebasedtargets.org/resources/files/Net-Zero-Standard.pdf
-- https://sciencebasedtargets.org/resources/files/SBTi-criteria.pdf
+Corporate V1 arithmetic and the FI checklist have different submission routes.
+Application of the full standards, sector paths and evidence review are external.
 """
 from __future__ import annotations
 
 from datetime import date
 import re
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 SBTiStatus = Literal["committed", "near_term_validated", "net_zero_validated", "removed", "expired", "none"]
+ScreenStatus = Literal["screen_met", "screen_partial", "screen_failed", "insufficient_data", "unsupported_version"]
+Percent = Annotated[float, Field(ge=0, le=100)]
+CORPORATE_SCOPE = (
+    "Local corporate V1 cross-sector numeric screen only; not SBTi validation. "
+    "Sector pathways, recent inventory, forward ambition, long-term boundaries "
+    "and residual neutralisation require separate assessment."
+)
 
 
 class SBTiClaim(BaseModel):
-    """Claims provided by a company about its targets."""
+    """Structured claims only; 'today' in the check is the proposed submission date."""
+
+    model_config = ConfigDict(strict=True, allow_inf_nan=False, extra="forbid")
     company_name: str
+    standard_version: Literal["CNZS_V1", "CNZS_V2"] | None = None
     base_year: int | None = None
     target_year_near_term: int | None = None
-    near_term_pct_reduction: float | None = None
+    near_term_pct_reduction: Percent | None = None
     target_year_net_zero: int | None = None
-    net_zero_pct_reduction: float | None = None
-    scope1_2_covered: bool = False
-    scope3_covered: bool = False
-    scope3_pct_of_inventory: float = 0.0
+    net_zero_pct_reduction: Percent | None = None
+    scope1_2_covered: bool | None = None
+    scope1_2_target_coverage_pct: Percent | None = None
+    scope3_covered: bool | None = None
+    scope3_pct_of_inventory: Percent | None = None
+    scope3_target_coverage_pct: Percent | None = None
     sbti_status: SBTiStatus = "none"
     aligned_to_15c: bool | None = None
     sector: str = ""
@@ -41,7 +45,8 @@ class SBTiClaim(BaseModel):
 
 class SBTiAlignmentCheck(BaseModel):
     company_name: str
-    overall_alignment: Literal["aligned", "partially_aligned", "not_aligned", "insufficient_data"]
+    overall_alignment: ScreenStatus
+    scope_note: str = CORPORATE_SCOPE
     near_term_pass: bool
     net_zero_pass: bool
     scope3_pass: bool
@@ -52,176 +57,132 @@ class SBTiAlignmentCheck(BaseModel):
     references: list[str] = Field(default_factory=list)
 
 
-# Minimum cross-sector reduction rates (Scope 1+2) per SBTi:
-# - 1.5°C pathway: 4.2% linear annual reduction
-# - Well-below 2°C: 2.5%
-# - 2°C: 1.23% (no longer accepted by SBTi for new targets since Jul 2022)
-NEAR_TERM_MIN_PCT_15C = 42.0  # for 10-year target
+NEAR_TERM_MIN_PCT_15C = 42.0
 SCOPE3_THRESHOLD_INVENTORY_PCT = 40.0
-SCOPE3_TARGET_REQUIRED_COVERAGE = 67.0  # SBTi: must cover 2/3 of total Scope 3 if material
+SCOPE3_TARGET_REQUIRED_COVERAGE = 67.0
 NET_ZERO_TARGET_LATEST_YEAR = 2050
 NET_ZERO_MIN_REDUCTION_PCT = 90.0
 
 
-def _versions_in_force(today: date) -> list[dict[str, Any]]:
-    from impact_vision.impact.frameworks import pack_updates
-
-    rows: list[dict[str, Any]] = pack_updates.sbti_standard_in_force(today)
-    return rows
-
-
 def check_sbti_alignment(claim: SBTiClaim, *, today: date | None = None) -> SBTiAlignmentCheck:
-    today = today or date.today()
-    findings: list[str] = []
-    recommendations: list[str] = []
+    """Flag gaps against a small subset of V1 data checks; never infer issuer status."""
     from impact_vision.impact.frameworks import pack_updates
 
-    thresholds = pack_updates.sbti_thresholds()
-    applied = pack_updates.sbti_standard(str(thresholds.get("version", "CNZS_V1"))) or {}
-    accepted = _versions_in_force(today)
-    refs: list[str] = [f"Thresholds applied: {applied.get('title', thresholds.get('version'))}"
-                       f" ({applied.get('source_url', '')})"]
-
-    # Near-term target validation
-    near_term_pass = False
-    if claim.target_year_near_term and claim.near_term_pct_reduction is not None and claim.base_year:
-        years = claim.target_year_near_term - claim.base_year
-        if years <= 0 or years > 15:
-            findings.append(
-                f"Near-term target window ({years} years) outside SBTi 5-15 year range."
-            )
-        else:
-            required = (NEAR_TERM_MIN_PCT_15C / 10) * years
-            if claim.near_term_pct_reduction >= required:
-                near_term_pass = True
-                findings.append(
-                    f"Near-term target meets 1.5°C pathway "
-                    f"({claim.near_term_pct_reduction:.1f}% vs required {required:.1f}%)."
-                )
-            else:
-                findings.append(
-                    f"Near-term target below 1.5°C pathway "
-                    f"({claim.near_term_pct_reduction:.1f}% vs required {required:.1f}%)."
-                )
-                recommendations.append(
-                    f"Increase near-term target to ≥{required:.1f}% by {claim.target_year_near_term}."
-                )
-    else:
-        findings.append("No quantified near-term target with base year provided.")
-        recommendations.append("Set a 5-15 year near-term target with explicit base year and Scope 1+2 reduction %.")
-
-    # Net-zero target validation
-    net_zero_pass = False
-    if claim.target_year_net_zero and claim.net_zero_pct_reduction is not None:
-        if claim.target_year_net_zero > NET_ZERO_TARGET_LATEST_YEAR:
-            findings.append(
-                f"Net-zero target year {claim.target_year_net_zero} exceeds SBTi maximum {NET_ZERO_TARGET_LATEST_YEAR}."
-            )
-        elif claim.net_zero_pct_reduction < NET_ZERO_MIN_REDUCTION_PCT:
-            findings.append(
-                f"Net-zero reduction commitment ({claim.net_zero_pct_reduction:.1f}%) "
-                f"below SBTi minimum ({NET_ZERO_MIN_REDUCTION_PCT:.0f}%)."
-            )
-            recommendations.append(
-                f"Commit to ≥{NET_ZERO_MIN_REDUCTION_PCT:.0f}% absolute reduction by {claim.target_year_net_zero}; "
-                "neutralise residuals with permanent removals."
-            )
-        else:
-            net_zero_pass = True
-            findings.append("Net-zero commitment meets SBTi Net-Zero Standard.")
-    else:
-        findings.append("No net-zero target submitted.")
-        recommendations.append("Set a net-zero target ≤2050 with ≥90% absolute reduction.")
-
-    # Scope 3
-    scope3_pass = True
-    if claim.scope3_pct_of_inventory >= SCOPE3_THRESHOLD_INVENTORY_PCT:
-        if not claim.scope3_covered:
-            scope3_pass = False
-            findings.append(
-                f"Scope 3 emissions are material ({claim.scope3_pct_of_inventory:.0f}% of inventory) "
-                "but no Scope 3 target is set."
-            )
-            recommendations.append(
-                f"Set a Scope 3 target covering ≥{SCOPE3_TARGET_REQUIRED_COVERAGE:.0f}% of category inventory."
-            )
-
-    # Status sanity checks
-    if claim.sbti_status == "removed" or claim.sbti_status == "expired":
-        findings.append(f"SBTi status flagged as {claim.sbti_status} — public commitments lapsed.")
-        recommendations.append("Re-submit targets to SBTi for re-validation.")
-
-    # Version window (R6): say which thresholds were used when a later version is accepted.
+    today = today or date.today()
+    accepted = pack_updates.sbti_standard_in_force(today)
     accepted_ids = [row["id"] for row in accepted]
-    if not thresholds.get("v2_thresholds_recorded") and "CNZS_V2" in accepted_ids:
-        only_v2 = thresholds.get("version") not in accepted_ids
-        findings.append(
-            "Checked against the V1 numerical thresholds; Corporate Net-Zero Standard V2.0 "
-            + ("is the only version accepted for new submissions" if only_v2 else "is also accepted")
-            + f" on {today.isoformat()} and its criteria are not encoded here."
+    refs = [
+        "Corporate Near-Term Criteria V5.3.1, C13: https://files.sciencebasedtargets.org/production/files/SBTi-criteria.pdf#page=11",
+        "Corporate Net-Zero Standard V1.3.1: https://files.sciencebasedtargets.org/production/files/Net-Zero-Standard.pdf#page=28",
+        *[f"{row['title']} — accepted on {today.isoformat()} ({row['source_url']})" for row in accepted],
+    ]
+    if "CNZS_V1" not in accepted_ids or claim.standard_version == "CNZS_V2":
+        note = ("V2.0 is the only version accepted for new submissions on this date."
+                if accepted_ids == ["CNZS_V2"] else "Requested version not supported for this submission.")
+        return SBTiAlignmentCheck(
+            company_name=claim.company_name, overall_alignment="unsupported_version",
+            thresholds_version="none", standards_accepted=accepted_ids, near_term_pass=False,
+            net_zero_pass=False, scope3_pass=False, references=refs,
+            findings=[note, "V2.0 checks are not implemented. No V1 result substituted."],
+            recommendations=["Review the applicable criteria with SBTi."],
         )
-        recommendations.append("Review the targets against the SBTi Corporate Net-Zero Standard V2.0 criteria.")
 
-    # Aggregate
-    has_data = bool(claim.target_year_near_term or claim.target_year_net_zero)
-    if not has_data:
-        overall: Literal["aligned", "partially_aligned", "not_aligned", "insufficient_data"] = "insufficient_data"
-    elif near_term_pass and net_zero_pass and scope3_pass:
-        overall = "aligned"
-    elif near_term_pass or net_zero_pass:
-        overall = "partially_aligned"
+    findings = []
+    recs = []
+    if "CNZS_V2" in accepted_ids:
+        findings.append("V2.0 is also accepted. Only a local subset of V1 is screened here.")
+    withdrawn = claim.sbti_status in {"removed", "expired"} or claim.aligned_to_15c is False
+    if withdrawn:
+        findings.append("Removed or expired status, or an explicit adverse pathway response. Recheck the claim.")
+    scope12 = (claim.scope1_2_covered is True and claim.scope1_2_target_coverage_pct is not None
+               and claim.scope1_2_target_coverage_pct >= 95)
+    if not scope12:
+        recs.append("Document Scope 1 and 2 coverage including the covered percentage (local check: at least 95%).")
+    share = claim.scope3_pct_of_inventory
+    scope3 = share is not None and (
+        share < SCOPE3_THRESHOLD_INVENTORY_PCT or (
+            claim.scope3_covered is True and claim.scope3_target_coverage_pct is not None
+            and claim.scope3_target_coverage_pct >= SCOPE3_TARGET_REQUIRED_COVERAGE
+        )
+    )
+    if not scope3:
+        recs.append("Disclose the Scope 3 inventory share; at 40% or more, document at least 67% near-term coverage.")
+
+    near = False
+    year = claim.target_year_near_term
+    base = claim.base_year
+    reduction = claim.near_term_pct_reduction
+    if year is None or base is None or reduction is None:
+        recs.append("Provide base year, near-term year and absolute reduction percentage.")
+    elif not (2015 <= base < today.year and today.year < year and
+              (year == 2030 or 5 <= year - today.year <= 10)):
+        findings.append("Outside local submission-year window: 2030 transition or 5–10 years from "
+                        "submission and a prior base year from 2015.")
     else:
-        overall = "not_aligned"
-
+        required = round((NEAR_TERM_MIN_PCT_15C / 10) * (year - base), 6)
+        near = reduction >= required and scope12 and not withdrawn
+        findings.append(f"Local linear reduction check: {reduction:g}% stated vs {required:g}% comparator.")
+    net = (claim.target_year_net_zero is not None and year is not None
+           and today.year < year <= claim.target_year_net_zero <= NET_ZERO_TARGET_LATEST_YEAR
+           and claim.net_zero_pct_reduction is not None and claim.net_zero_pct_reduction >= NET_ZERO_MIN_REDUCTION_PCT
+           and scope12 and not withdrawn)
+    if not net:
+        recs.append("Check the long-term year and reduction (local comparator: at least 90% by 2050).")
+    overall: ScreenStatus
+    if withdrawn:
+        overall = "screen_failed"
+    elif year is None and claim.target_year_net_zero is None:
+        overall = "insufficient_data"
+    elif near and net and scope3:
+        overall = "screen_met"
+    elif near or net:
+        overall = "screen_partial"
+    else:
+        overall = "screen_failed"
     return SBTiAlignmentCheck(
-        company_name=claim.company_name,
-        overall_alignment=overall,
-        near_term_pass=near_term_pass,
-        net_zero_pass=net_zero_pass,
-        scope3_pass=scope3_pass,
-        thresholds_version=str(thresholds.get("version", "CNZS_V1")),
-        standards_accepted=accepted_ids,
-        findings=findings,
-        recommendations=recommendations,
-        references=refs + [
-            f"{row['title']} — accepted for target submissions on {today.isoformat()} ({row['source_url']})"
-            for row in accepted
-        ],
+        company_name=claim.company_name, overall_alignment=overall, near_term_pass=near,
+        net_zero_pass=net, scope3_pass=scope3, standards_accepted=accepted_ids,
+        findings=findings, recommendations=recs, references=refs,
     )
 
 
-# ---------------------------------------------------------------------------
-# SBTi Financial Institutions Net-Zero (FINZ) Standard V1.0 (PE / Impact Funds)
-# ---------------------------------------------------------------------------
-
 FINZ_VERSION = "FINZ_V1.0"
-FINZ_MANDATORY_FROM = date(2027, 1, 1)  # FINT V2 coexists with FINZ V1.0 until 2026-12-31
 FINZ_PE_OWNERSHIP_THRESHOLD_PCT = 25.0
 FINZ_PE_GRACE_PERIOD_MONTHS = 24
 FINZ_PORTFOLIO_COVERAGE_2030_MIN_PCT = 50.0
 FINZ_PORTFOLIO_COVERAGE_2040_REQUIRED_PCT = 100.0
+FINZ_WINDOW = (
+    "SBTi's 8 October 2026 update keeps the FI Near-Term Criteria and FI Net-Zero "
+    "Standard available without a specified end date. Select the route for the target type."
+)
+FINZ_SCOPE = (
+    "Local five-point PE checklist, not SBTi validation. Numeric cutoffs are local comparators. "
+    "Check the sector, sub-asset class, special exclusions and pathway separately. "
+    "Narrative mentions and individual emissions metrics earn no credit."
+)
 
 
 class PEHoldingClimateInput(BaseModel):
-    """Single private-equity / venture / private-credit holding for SBTi FINZ screening."""
+    """Use one row per consolidated investee; exclusions require an explicit eligibility review."""
 
-    name: str
-    ownership_pct: float = 0.0
-    board_seat: bool = False
-    months_since_acquisition: int = 0
-    invested_value_usd: float = 1_000_000.0
-    has_sbti_validated_target: bool = False
+    model_config = ConfigDict(strict=True, allow_inf_nan=False, extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1)
+    ownership_pct: Percent | None = None
+    board_seat: bool | None = None
+    months_since_acquisition: int | None = Field(default=None, ge=0)
+    invested_value_usd: float | None = Field(default=None, ge=0)
+    has_sbti_validated_target: bool | None = None
+    onboarding_exclusion_eligible: bool = False
     fossil_fuel_expansion: bool = False
     deforestation_exposed_unmitigated: bool = False
 
 
 class SBTiFINZInput(BaseModel):
-    """Inputs for SBTi Financial Institutions Net-Zero (FINZ V1.0) assessment."""
-
+    model_config = ConfigDict(strict=True, allow_inf_nan=False, extra="forbid")
     fund_name: str = "Impact Fund"
-    near_term_portfolio_coverage_2030_pct: float | None = None
-    portfolio_temperature_score_c: float | None = None
-    portfolio_coverage_2040_pct: float | None = None
+    near_term_portfolio_coverage_2030_pct: Percent | None = None
+    portfolio_temperature_score_c: float | None = Field(default=None, gt=0)
+    portfolio_coverage_2040_pct: Percent | None = None
     net_zero_target_year: int | None = None
     fossil_expansion_halt_policy: bool | None = None
     deforestation_flag_policy: bool | None = None
@@ -234,7 +195,8 @@ class SBTiFINZInput(BaseModel):
 class SBTiFINZResult(BaseModel):
     fund_name: str
     standard_version: str = FINZ_VERSION
-    overall_alignment: Literal["aligned", "partially_aligned", "not_aligned", "insufficient_data"]
+    overall_alignment: ScreenStatus
+    scope_note: str = FINZ_SCOPE
     readiness_pct: float
     pillars_passed: int
     pillars_total: int = 5
@@ -249,12 +211,24 @@ class SBTiFINZResult(BaseModel):
     transition_window_note: str
     findings: list[str] = Field(default_factory=list)
     recommendations: list[str] = Field(default_factory=list)
-    references: list[str] = Field(
-        default_factory=lambda: [
-            "SBTi Financial Institutions Net-Zero (FINZ) Standard V1.0 (https://sciencebasedtargets.org/financial-institutions)",
-            "PCAF Global GHG Standard Part A — Scope 3 Category 15 Financed Emissions",
-        ]
-    )
+    references: list[str] = Field(default_factory=lambda: [
+        "https://sciencebasedtargets.org/financial-institutions",
+        "https://sciencebasedtargets.org/news/financial-institutions-near-term-criteria-to-continue-without-end-date",
+        "https://files.sciencebasedtargets.org/production/files/Financial-Institutions-Net-Zero-Standard.pdf",
+    ])
+
+
+def _active_share(holdings: list[PEHoldingClimateInput]) -> float | None:
+    """Observed investee share, never a substitute for a forward target."""
+    total = 0.0
+    tagged = 0.0
+    for h in holdings:
+        if h.invested_value_usd is None or h.has_sbti_validated_target is None:
+            return None
+        total += h.invested_value_usd
+        if h.has_sbti_validated_target:
+            tagged += h.invested_value_usd
+    return round(100.0 * tagged / total, 1) if total else None
 
 
 def assess_sbti_finz(
@@ -266,191 +240,92 @@ def assess_sbti_finz(
     structured_inputs: dict[str, Any] | None = None,
     today: date | None = None,
 ) -> SBTiFINZResult:
-    """Assess a PE/VC or impact fund against SBTi FINZ V1.0."""
+    """Check distinct structured signals; never grant credit just for a mention."""
     today = today or date.today()
-    raw = dict(structured_inputs or {})
     if finz is None:
-        allowed = set(SBTiFINZInput.model_fields)
-        filtered = {k: v for k, v in raw.items() if k in allowed}
-        if "fund_name" not in filtered and raw.get("company_name"):
-            filtered["fund_name"] = str(raw["company_name"])
-        finz = SBTiFINZInput.model_validate(filtered)
-
-    blob = " ".join([description or "", document_text or ""]).strip()
-    lower = blob.lower()
-    metrics = reported_metrics or {}
+        raw = dict(structured_inputs or {})
+        alias = raw.pop("company_name", None)
+        if alias and "fund_name" not in raw:
+            raw["fund_name"] = alias
+        finz = SBTiFINZInput.model_validate(raw)
+    elif structured_inputs:
+        raise ValueError("Provide one FI input set, not both finz and structured_inputs.")
 
     findings: list[str] = []
-    recs: list[str] = []
+    text = f"{description} {document_text}".strip()
+    if text or reported_metrics:
+        findings.append("Text and metric mentions are context only. Supply structured FI evidence for each check.")
 
-    # 1. Fossil-fuel expansion halt & deforestation / portfolio segmentation
-    fossil_cue = bool(
-        re.search(
-            r"\b(?:no new coal|fossil[- ]fuel exclusion|coal phase[- ]out|halt.*fossil|unabated fossil|fossil expansion)\b",
-            lower,
-        )
-    )
-    deforest_cue = bool(
-        re.search(r"\b(?:deforestation[- ]free|flag target|zero deforestation|eudr|forest risk)\b", lower)
-    )
-    holding_fossil_breach = any(h.fossil_fuel_expansion for h in finz.holdings)
-    holding_deforest_breach = any(h.deforestation_exposed_unmitigated for h in finz.holdings)
-    fossil_ok = (finz.fossil_expansion_halt_policy is True or (finz.fossil_expansion_halt_policy is None and fossil_cue)) and not holding_fossil_breach
-    deforest_ok = (finz.deforestation_flag_policy is True or (finz.deforestation_flag_policy is None and deforest_cue)) and not holding_deforest_breach
-    fossil_policy_pass = bool(fossil_ok and deforest_ok)
-    if holding_fossil_breach:
-        findings.append("Portfolio contains holding(s) engaged in unabated fossil-fuel expansion (breaches FINZ immediate halt rule).")
-    if holding_deforest_breach:
-        findings.append("Portfolio contains unmitigated deforestation-exposed holding(s) without FLAG transition plan.")
-    if fossil_policy_pass:
-        findings.append("Fossil-fuel expansion halt and deforestation/FLAG portfolio segmentation policies verified.")
-    else:
-        recs.append(
-            "Adopt an immediate halt to new unabated coal/oil/gas expansion financing and segment deforestation-exposed (FLAG) holdings."
-        )
+    # Do not turn negative claims into evidence or ignore an explicit contradiction.
+    def denied(subject: str) -> bool:
+        return bool(re.search(
+            rf"\b(?:no|not|never|without|lack(?:s|ing)?)\b[^.!?;\n]{{0,45}}?\b(?:{subject})\b",
+            text, re.IGNORECASE,
+        ))
 
-    # 2. PE boundary (>=25% ownership + board seat) & 24-month post-investment grace period
+    adverse = any(h.fossil_fuel_expansion or h.deforestation_exposed_unmitigated for h in finz.holdings)
+    if adverse:
+        findings.append("A holding reports fossil expansion or unmitigated deforestation exposure. Resolve before review.")
+    fossil_ok = (finz.fossil_expansion_halt_policy is True and finz.deforestation_flag_policy is True
+                 and not adverse and not denied(r"fossil expansion policy|deforestation policy|forest risk screening"))
+
+    keys = [" ".join(h.name.casefold().split()) for h in finz.holdings]
+    duplicate = len(set(keys)) != len(keys)
+    if duplicate:
+        findings.append("Duplicate investee names: consolidate or disambiguate holdings before calculating coverage.")
+    complete = not duplicate and all(h.ownership_pct is not None and h.board_seat is not None for h in finz.holdings)
     in_scope = [
-        h for h in finz.holdings if h.ownership_pct >= FINZ_PE_OWNERSHIP_THRESHOLD_PCT and h.board_seat
+        h for h in finz.holdings
+        if h.ownership_pct is not None and h.ownership_pct >= FINZ_PE_OWNERSHIP_THRESHOLD_PCT and h.board_seat
+    ] if complete else []
+    grace = [
+        h for h in in_scope
+        if finz.pe_24m_onboarding_policy is True and h.onboarding_exclusion_eligible
+        and h.months_since_acquisition is not None and h.months_since_acquisition <= FINZ_PE_GRACE_PERIOD_MONTHS
+        and not h.fossil_fuel_expansion and not h.deforestation_exposed_unmitigated
+        and h.has_sbti_validated_target is False
     ]
-    grace = [h for h in in_scope if h.months_since_acquisition <= FINZ_PE_GRACE_PERIOD_MONTHS and not h.fossil_fuel_expansion]
-    mature = [h for h in in_scope if h not in grace]
-    active_align_pct: float | None = None
-    if mature:
-        total_val = sum(max(h.invested_value_usd, 0.0) for h in mature) or float(len(mature))
-        aligned_val = sum(
-            (max(h.invested_value_usd, 0.0) if sum(max(x.invested_value_usd, 0.0) for x in mature) > 0 else 1.0)
-            for h in mature
-            if h.has_sbti_validated_target
-        )
-        active_align_pct = round(100.0 * aligned_val / total_val, 1)
+    active = [h for h in in_scope if h not in grace]
+    active_pct = _active_share(active)
+    boundary_ok = (bool(active) and active_pct is not None and finz.pe_24m_onboarding_policy is True
+                   and not denied(r"board seat|onboarding policy"))
+    coverage = finz.near_term_portfolio_coverage_2030_pct
+    temp = finz.portfolio_temperature_score_c
+    near_ok = (coverage is not None and coverage >= FINZ_PORTFOLIO_COVERAGE_2030_MIN_PCT
+               and (temp is None or temp <= 1.75) and not denied(r"finz commitment|portfolio target"))
+    net_ok = (finz.net_zero_target_year is not None and today.year <= finz.net_zero_target_year <= NET_ZERO_TARGET_LATEST_YEAR
+              and finz.portfolio_coverage_2040_pct == FINZ_PORTFOLIO_COVERAGE_2040_REQUIRED_PCT
+              and not denied(r"net[- ]zero"))
+    ops_ok = (finz.pcaf_cat15_inventory_disclosed is True and finz.gp_scope1_2_15c_aligned is True
+              and not denied(r"pcaf|financed emissions|operational emissions"))
 
-    boundary_cue = bool(
-        re.search(r"\b(?:25%\s*ownership|board seat|24[- ]month|post[- ]investmentonboarding|grace period|stewardship)\b", lower)
-    )
-    pe_boundary_pass = bool(
-        finz.pe_24m_onboarding_policy is True
-        or boundary_cue
-        or (in_scope and (active_align_pct is None or active_align_pct >= FINZ_PORTFOLIO_COVERAGE_2030_MIN_PCT))
-    )
-    if in_scope:
-        findings.append(
-            f"PE active-ownership boundary (>=25% equity + board seat): {len(in_scope)} holding(s) in scope "
-            f"({len(grace)} in 24-month post-acquisition grace window)."
-        )
-    if not pe_boundary_pass:
-        recs.append(
-            "Encode SBTi FINZ private-equity boundary rules (>=25% ownership + board seat in mandatory scope; 24-month onboarding grace window for new non-fossil deals)."
-        )
-
-    # 3. Near-term 2030 portfolio coverage / temperature alignment target
-    cov_2030 = finz.near_term_portfolio_coverage_2030_pct
-    if cov_2030 is None and active_align_pct is not None:
-        cov_2030 = active_align_pct
-    temp_ok = finz.portfolio_temperature_score_c is not None and finz.portfolio_temperature_score_c <= 1.75
-    nt_cue = bool(
-        re.search(r"\b(?:portfolio coverage|temperature rating|2030.*target|finz|fint|1\.5\s*°?c\s*portfolio)\b", lower)
-    )
-    near_term_2030_pass = bool(
-        (cov_2030 is not None and cov_2030 >= FINZ_PORTFOLIO_COVERAGE_2030_MIN_PCT)
-        or temp_ok
-        or (cov_2030 is None and finz.portfolio_temperature_score_c is None and nt_cue)
-    )
-    if near_term_2030_pass:
-        detail = (
-            f"{cov_2030:.1f}% 2030 portfolio coverage"
-            if cov_2030 is not None
-            else f"{finz.portfolio_temperature_score_c:.2f}°C temperature rating"
-            if finz.portfolio_temperature_score_c is not None
-            else "documented 2030 portfolio alignment target"
-        )
-        findings.append(f"Near-term FI portfolio target meets FINZ pathway ({detail}).")
-    else:
-        recs.append(
-            "Set a 2030 near-term portfolio alignment target (>=50% SBTi-validated investees on linear path to 100% by 2040, or <=1.75°C Scope 1+2+3 temperature score)."
-        )
-
-    # 4. Long-term Net-Zero <=2050 & 100% 2040 portfolio coverage
-    nz_cue = bool(re.search(r"\b(?:net[- ]zero by 20(?:3\d|4\d|50)|2050 net[- ]zero|100%.*by 2040)\b", lower))
-    cov_2040_ok = finz.portfolio_coverage_2040_pct is None or finz.portfolio_coverage_2040_pct >= FINZ_PORTFOLIO_COVERAGE_2040_REQUIRED_PCT
-    net_zero_2050_pass = bool(
-        ((finz.net_zero_target_year is not None and finz.net_zero_target_year <= NET_ZERO_TARGET_LATEST_YEAR) or nz_cue)
-        and cov_2040_ok
-    )
-    if net_zero_2050_pass:
-        findings.append("Long-term fund net-zero target (<=2050 with 100% portfolio alignment trajectory) verified.")
-    else:
-        recs.append("Commit to 100% SBTi-aligned portfolio coverage by 2040 and fund-level net-zero by <=2050.")
-
-    # 5. PCAF Category 15 financed emissions & GP Scope 1+2 inventory
-    pcaf_cue = bool(
-        re.search(r"\b(?:pcaf|category 15|financed emissions|attribution factor|evic)\b", lower)
-        or any(k in metrics for k in ("OI4112", "OI1479", "PCAF_TCO2E", "FINANCED_EMISSIONS"))
-    )
-    ops_cue = bool(re.search(r"\b(?:scope 1\s*(?:and|&|\+)\s*2|operational emissions)\b", lower))
-    disclosure_and_ops_pass = bool(
-        (finz.pcaf_cat15_inventory_disclosed is True or pcaf_cue)
-        and (finz.gp_scope1_2_15c_aligned is not False)
-        and (finz.gp_scope1_2_15c_aligned is True or finz.pcaf_cat15_inventory_disclosed is True or ops_cue or pcaf_cue)
-    )
-    if disclosure_and_ops_pass:
-        findings.append("PCAF Scope 3 Category 15 financed-emissions disclosure and GP operational boundary addressed.")
-    else:
-        recs.append("Disclose annual Scope 3 Category 15 financed emissions (PCAF Part A) alongside GP Scope 1+2 1.5°C reductions.")
-
-    pillars = [
-        fossil_policy_pass,
-        pe_boundary_pass,
-        near_term_2030_pass,
-        net_zero_2050_pass,
-        disclosure_and_ops_pass,
+    checks = [
+        (fossil_ok, "Obtain both policies and resolve any adverse holdings."),
+        (boundary_ok, "Supply the onboarding policy and distinct holdings with known boundary, exposure and target status."),
+        (near_ok, "Document the 2030 coverage target and investigate any contradictory temperature indicator."),
+        (net_ok, "Provide both the fund target year and explicit 2040 coverage."),
+        (ops_ok, "Provide separate Category 15 and GP operational evidence."),
     ]
-    passed = sum(1 for p in pillars if p)
-    readiness_pct = round(100.0 * passed / len(pillars), 1)
-
-    has_signal = bool(
-        blob
-        or metrics
-        or finz.holdings
-        or finz.near_term_portfolio_coverage_2030_pct is not None
-        or finz.net_zero_target_year is not None
-        or finz.fossil_expansion_halt_policy is not None
-    )
-    if not has_signal:
-        overall: Literal["aligned", "partially_aligned", "not_aligned", "insufficient_data"] = "insufficient_data"
-    elif passed == 5 and not holding_fossil_breach:
-        overall = "aligned"
-    elif passed >= 3 and not holding_fossil_breach:
-        overall = "partially_aligned"
+    recs = [message for ok, message in checks if not ok]
+    passed = sum(1 for ok, _ in checks if ok)
+    has_data = any(getattr(finz, k) is not None for k in finz.model_fields_set if k not in {"holdings", "fund_name"})
+    overall: ScreenStatus
+    if adverse or duplicate:
+        overall = "screen_failed"
+    elif not has_data and not finz.holdings:
+        overall = "insufficient_data"
+    elif passed == len(checks):
+        overall = "screen_met"
     else:
-        overall = "not_aligned"
-
-    if today < FINZ_MANDATORY_FROM:
-        window_note = (
-            f"As of {today.isoformat()}, SBTi FINZ V1.0 coexists with FINT Criteria V2 through 2026-12-31; "
-            "FINZ V1.0 becomes required for new FI target submissions from 2027-01-01."
-        )
-    else:
-        window_note = (
-            f"As of {today.isoformat()}, SBTi FINZ V1.0 is the mandatory standard for new financial-institution submissions."
-        )
-
+        overall = "screen_partial" if passed else "screen_failed"
     return SBTiFINZResult(
-        fund_name=finz.fund_name,
-        overall_alignment=overall,
-        readiness_pct=readiness_pct,
-        pillars_passed=passed,
-        in_scope_pe_holdings=len(in_scope),
-        grace_period_holdings=len(grace),
-        active_pe_alignment_pct=active_align_pct,
-        fossil_policy_pass=fossil_policy_pass,
-        near_term_2030_pass=near_term_2030_pass,
-        net_zero_2050_pass=net_zero_2050_pass,
-        pe_boundary_pass=pe_boundary_pass,
-        disclosure_and_ops_pass=disclosure_and_ops_pass,
-        transition_window_note=window_note,
-        findings=findings,
-        recommendations=recs,
+        fund_name=finz.fund_name, overall_alignment=overall,
+        readiness_pct=round(100 * passed / len(checks), 1), pillars_passed=passed,
+        in_scope_pe_holdings=len(in_scope), grace_period_holdings=len(grace),
+        active_pe_alignment_pct=active_pct, fossil_policy_pass=fossil_ok,
+        near_term_2030_pass=near_ok, net_zero_2050_pass=net_ok,
+        pe_boundary_pass=boundary_ok, disclosure_and_ops_pass=ops_ok,
+        transition_window_note=FINZ_WINDOW, findings=findings, recommendations=recs,
     )
 
 
@@ -458,14 +333,15 @@ def finz_to_text(res: SBTiFINZResult) -> str:
     lines = [
         f"SBTi FINANCIAL INSTITUTIONS NET-ZERO ({res.standard_version}) — {res.fund_name}",
         "=" * 64,
-        f"Overall Alignment: {res.overall_alignment.upper()} ({res.readiness_pct:.1f}% · {res.pillars_passed}/{res.pillars_total} pillars)",
-        f"Submission Window: {res.transition_window_note}",
+        res.scope_note,
+        f"Local checklist: {res.overall_alignment} ({res.readiness_pct:.1f}% · {res.pillars_passed}/{res.pillars_total} checks)",
+        f"Submission routes: {res.transition_window_note}",
         "",
-        f"  [{'OK' if res.fossil_policy_pass else 'GAP'}] 1. Immediate Fossil Expansion Halt & FLAG Deforestation Policy",
-        f"  [{'OK' if res.pe_boundary_pass else 'GAP'}] 2. PE Active-Ownership Boundary (>=25% + Board Seat) & 24m Grace Period",
-        f"  [{'OK' if res.near_term_2030_pass else 'GAP'}] 3. Near-Term 2030 Portfolio Coverage (>=50%) / Temperature Target",
-        f"  [{'OK' if res.net_zero_2050_pass else 'GAP'}] 4. Long-Term Net-Zero (<=2050) & 100% Coverage by 2040",
-        f"  [{'OK' if res.disclosure_and_ops_pass else 'GAP'}] 5. PCAF Category 15 Financed Emissions & GP Scope 1+2 Alignment",
+        f"  [{'INPUT' if res.fossil_policy_pass else 'GAP'}] 1. Fossil expansion and deforestation policies",
+        f"  [{'INPUT' if res.pe_boundary_pass else 'GAP'}] 2. PE boundary and onboarding evidence",
+        f"  [{'INPUT' if res.near_term_2030_pass else 'GAP'}] 3. 2030 coverage target (local comparator: 50%)",
+        f"  [{'INPUT' if res.net_zero_2050_pass else 'GAP'}] 4. Net-zero year and 2040 coverage (local comparator: 100%)",
+        f"  [{'INPUT' if res.disclosure_and_ops_pass else 'GAP'}] 5. Category 15 inventory and GP operations",
     ]
     if res.findings:
         lines += ["", "Findings:"] + [f"  - {f}" for f in res.findings]

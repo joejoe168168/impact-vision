@@ -13,12 +13,42 @@ thresholds without touching code.
 from __future__ import annotations
 
 import re
-from typing import Literal
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 
 from impact_vision.impact.fund_thesis import FundThesis
 from impact_vision.impact.models import Assessment
+
+if TYPE_CHECKING:
+    from impact_vision.impact.metric_import import ImportResult
+
+FATALITIES_CHECK = "Annual worker fatalities (OI6525)"
+
+
+def _fatalities_check(assessment: Assessment, limit: int, imported: ImportResult | None) -> GateCheck:
+    """A reported count is not a rate, an estimate, or a bare number from the deck."""
+    obs = imported.selected.get("OI6525") if imported else None
+    # The general importer can retain a prior value when a later cell is blank.
+    # For this safety criterion, require review rather than clear on stale data.
+    unresolved = imported and any(
+        w.get("metric_id") == "OI6525" and w.get("code") in {"invalid_value", "invalid_period", "missing_period"}
+        for w in imported.warnings
+    )
+    if (obs and not unresolved and obs.metric_id == "OI6525" and obs.source and obs.row > 0
+            and obs.period_key[0] in {"year", "fiscal year"}
+            and 0 < obs.period_key[1] < datetime.now(timezone.utc).year
+            and obs.unit.casefold() in {"case", "cases", "count", "counts", "fatality", "fatalities", "death", "deaths"}
+            and type(obs.value) in {int, float} and 0 <= obs.value < 2**53 and int(obs.value) == obs.value
+            and assessment.company.reported_metrics.get("OI6525") == obs.value):
+        actual = int(obs.value)
+        period = ("FY" if obs.period_key[0] == "fiscal year" else "") + str(obs.period_key[1])
+        return GateCheck(name=FATALITIES_CHECK, status="fail" if actual > limit else "pass",
+                         actual=actual, threshold=limit,
+                         message=f"{FATALITIES_CHECK}: {actual} reported for {period}; fund maximum {limit}.")
+    return GateCheck(name=FATALITIES_CHECK, status="fail", data_gap=True, threshold=limit,
+                     message=f"{FATALITIES_CHECK}: need a reported count for a completed year (fund maximum {limit}).")
 
 
 class TargetCondition(BaseModel):
@@ -127,6 +157,7 @@ def evaluate_deal(
     greenwashing_score: float | None = None,
     exclusion_pass: bool | None = None,
     exclusion_detail: str = "",
+    metric_import: ImportResult | None = None,
 ) -> DealScorecard:
     """Score a deal against the fund thesis IC gate.
 
@@ -141,6 +172,10 @@ def evaluate_deal(
     gate = thesis.ic_gate
     checks: list[GateCheck] = []
     fd = assessment.five_dimensions
+    if not thesis.is_default and not thesis.is_example:
+        limit = thesis.adverse_thresholds.worker_fatality_max_per_year
+        if limit is not None:
+            checks.append(_fatalities_check(assessment, limit, metric_import))
 
     # 5D overall
     if assessment.five_dimensions is not None:

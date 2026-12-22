@@ -3,7 +3,7 @@ import {Box, Text} from 'ink';
 
 import {useTheme} from '../theme/ThemeContext.js';
 
-const VERSION = '0.21.0';
+const VERSION = '0.30.0';
 
 // prettier-ignore
 const LOGO = [

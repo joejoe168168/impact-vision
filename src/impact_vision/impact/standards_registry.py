@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from calendar import monthrange
+from datetime import date
 from typing import Any, Literal
 
 import yaml
@@ -18,7 +20,7 @@ class StandardArticle(BaseModel):
     article_id: str
     chapter: str
     text_summary: str
-    modality: Literal["shall", "encouraged", "neutral"]
+    modality: Literal["shall", "conditional", "encouraged", "neutral", "unknown"]
     topics: list[str] = Field(default_factory=list)
     content_status: Literal["source_text", "curated_summary", "generated_summary"] = "generated_summary"
     source_url: str = ""
@@ -30,24 +32,24 @@ def load_articles(standard_id: str) -> list[StandardArticle]:
     if not path.exists():
         raise KeyError(f"No article data for {standard_id}")
     payload = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    modalities = [
-        name for name, count in payload["modality_counts"].items() for _ in range(int(count))
-    ]
     chapters = payload["chapter_ranges"]
+    # Aggregate counts cannot assign a legal modality to individual articles.
+    reviewed = {int(row["id"]): row for row in payload.get("reviewed_articles", [])}
     rows = []
     for number in range(1, int(payload["article_count"]) + 1):
         chapter = next(
             item["chapter"] for item in chapters if item["start"] <= number <= item["end"]
         )
+        article = reviewed.get(number, {})
         rows.append(
             StandardArticle(
                 standard_id=payload["standard_id"],
                 article_id=str(number),
                 chapter=chapter,
-                text_summary=f"Article {number} establishes a {chapter.lower()} reporting or governance requirement.",
-                modality=modalities[number - 1],
+                text_summary=article.get("summary", "Not reviewed at article level; consult the issuer text."),
+                modality=article.get("modality", "unknown"),
                 topics=[],
-                content_status=payload.get("content_status", "generated_summary"),
+                content_status="curated_summary" if article else "generated_summary",
                 source_url=payload.get("source_url", ""),
             )
         )
@@ -55,21 +57,26 @@ def load_articles(standard_id: str) -> list[StandardArticle]:
 
 
 def mandatory_gap_scan(standard_id: str, covered_article_ids: list[str]) -> dict:
+    """Return partial, sourced review triage, never a compliance or coverage percentage."""
     articles = load_articles(standard_id)
     covered = {str(value) for value in covered_article_ids}
-    mandatory = [article for article in articles if article.modality == "shall"]
+    actionable = [article for article in articles if article.modality in {"shall", "conditional"}]
     gaps = [
         article.model_dump(mode="json")
-        for article in mandatory
+        for article in actionable
         if article.article_id not in covered
     ]
     return {
         "standard_id": articles[0].standard_id if articles else standard_id,
-        "mandatory_total": len(mandatory),
-        "covered_mandatory": len(mandatory) - len(gaps),
-        "coverage_pct": round(100 * (len(mandatory) - len(gaps)) / len(mandatory), 1)
-        if mandatory
-        else 100,
+        "assessment_basis": "partial_source_linked_article_review",
+        "mandatory_total": None,
+        "covered_mandatory": None,
+        "coverage_pct": None,
+        "reviewed_obligation_articles": len(actionable),
+        "caller_marked_reviewed_obligation_articles": len(actionable) - len(gaps),
+        "unreviewed_article_ids": [article.article_id for article in articles if article.modality == "unknown"],
+        "note": "No compliance or completeness conclusion. A caller marking an article is not evidence of coverage; "
+                "confirm scope, applicability, evidence and all other articles against the issuer text.",
         "gaps": gaps,
     }
 
@@ -152,9 +159,17 @@ class StandardsRegistry(BaseModel):
             matches, key=lambda item: (_status_rank(item.status), item.version), reverse=True
         )[0]
 
-    def active_rule_packs(self) -> list[StandardVersion]:
-        """Return standards that should be used by default in new reports."""
-        return [item for item in self.standards if item.status in {"active", "under_revision"}]
+    def active_rule_packs(self, *, as_of: date | None = None) -> list[StandardVersion]:
+        """Filter candidate rule packs by status and their known effective-date bounds.
+
+        A published row is not auto-promoted; its implementation still requires review.
+        This metadata filter does not decide which laws apply to any company or filing.
+        """
+        on = as_of or date.today()
+        return [
+            item for item in self.standards
+            if item.status in {"active", "under_revision"} and _has_effective_date_started(item.effective_date, on)
+        ]
 
     def summary(self) -> dict[str, int]:
         """Count registered standards by status."""
@@ -195,6 +210,20 @@ def _status_rank(status: StandardStatus) -> int:
         "draft": 2,
         "superseded": 1,
     }[status]
+
+
+def _has_effective_date_started(raw: str, as_of: date) -> bool:
+    if not raw:
+        return True  # source provides no date override; keep the explicit registry status
+    try:
+        if len(raw) == 4 and raw.isdigit():
+            return date(int(raw), 12, 31) <= as_of
+        if len(raw) == 7:
+            year, month = map(int, raw.split("-"))
+            return date(year, month, monthrange(year, month)[1]) <= as_of
+        return date.fromisoformat(raw) <= as_of
+    except ValueError:
+        return False  # unparseable dates must not auto-activate a candidate
 
 
 # ---------------------------------------------------------------------------

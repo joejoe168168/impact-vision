@@ -35,9 +35,11 @@ def model_impact_scenario(
     Simulates adding/removing metrics or changing sector, then computes
     projected scores vs the baseline to show the delta.
     """
+    from impact_vision.impact.database import get_metric_store
     from impact_vision.impact.five_dimensions import assess_five_dimensions
 
-    baseline = assess_five_dimensions(company)
+    store = get_metric_store()
+    baseline = assess_five_dimensions(company, store)
     baseline_score = baseline.overall_score
 
     modified = company.model_copy(deep=True)
@@ -51,7 +53,7 @@ def model_impact_scenario(
     if change_sector:
         modified.sector = change_sector
 
-    projected = assess_five_dimensions(modified)
+    projected = assess_five_dimensions(modified, store)
     projected_score = projected.overall_score
     delta = round(projected_score - baseline_score, 2)
 

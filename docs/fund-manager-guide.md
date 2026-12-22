@@ -13,9 +13,18 @@ impact-vision serve-web --open        # http://127.0.0.1:8787
 ```
 
 No API key is needed for deck screening, reports, the portfolio home or the
-console. Connect a model (chat settings, or `OPENAI_API_KEY`) only when you
-want the conversational agent, or LLM claim extraction, which is then used
-automatically.
+console. **Analyze a pitch deck** and `impact-vision assess` extract claims
+on the machine running Impact Vision. Chat settings, `OPENAI_API_KEY` and
+`IMPACT_VISION_EXTRACTOR` do not enable model extraction in these workflows.
+Conversational chat is separate and may send messages to its configured provider.
+
+**Python integrations:** `assess_document`, `assess_file` and `assess_files`
+default to local rules. Only pass `extractor_id="llm"` for a document approved
+for external processing. With `OPENAI_API_KEY` set, the bundled LLM extractor
+sends up to 24,000 characters of scoring text to OpenAI, independently of chat
+settings. A fallback to rules does not mean that no request was sent.
+The lower-level `ImpactVision()` SDK retains automatic selection; use
+`ImpactVision(extractor_id="regex")` there for local claim extraction.
 
 ---
 
@@ -32,12 +41,27 @@ CLI: `impact-vision assess deck.pdf --open`. Agent: "screen this deck" runs
 
 ## 2. Send a report to someone
 
-1. In the report viewer, pick the **audience** (IC, LP, public, regulator),
-   **language** (English, 繁體中文, 简体中文) and theme.
-2. Click **Share** to create a signed, read-only link. Revoke it from the
-   **Reports** tab at any time.
-3. For an offline copy, download the HTML, PDF (with the `[pdf]` extra),
-   IC memo `.docx`, or the XLSX / CSV / JSON data export.
+1. In the report viewer, pick the **edition** and **language**. Full and IC
+   are internal. Choose Public, LP or Regulator for an external link.
+2. Choose **Public** for an aggregate overview. It leaves out deal terms, raw
+   figures, quotes, source filenames and reviewer names. The LP and IC editions
+   are not public summaries. Check the company name and scores before sharing.
+3. Click **Share…**, then read the preview before clicking **Create link**.
+   The same edition and language are used for the link. Opening sharing
+   options or changing a selection does not create a link. You can revoke a
+   link from the sharing controls; revocation cannot retrieve saved copies.
+
+For an offline copy, `impact-vision assess deck.pdf --audience public -o public-copy`
+writes only the public decision report as HTML. Add `--pdf` for its PDF. The
+`lp` and `regulator` editions also produce only the chosen report, but can include
+non-public evidence. **Use a fresh output folder.** Older files in a reused
+directory are not redacted or removed. Share only the exact files from this run.
+
+Keep the `full` and `ic` bundles internal, including the technical report, IC
+memo, one-pager, DD documents and data exports. Console output (including
+`--json`) and the `--save` company record remain internal for every audience.
+Web report-card downloads are internal files. Use the viewer's audience-specific
+HTML or PDF export instead. One-pager exports require `audience=ic`.
 
 Every output carries an **AI & automation disclosure** (EU AI Act Art 50)
 and the **methodology version + config hash**. Two reports are directly
@@ -77,12 +101,16 @@ Ask the agent, or use the console form for `regulatory_calendar`:
 
 ## 6. Collect data from investees
 
-- **SME investees:** use the VSME template (`sector="vsme"`). It is the most
-  a CSRD reporter may require from a partner with ≤1,000 employees, and the
-  data-request packs enforce that cap automatically.
+- **SME investees:** use `sector="vsme"` for an intake template. Verify which
+  current value-chain rules apply to the reporting entity, its partner, and
+  the reporting period before treating a field as mandatory. A template
+  or coverage screen does not establish legal applicability.
 - **LP reporting:** use the EDCI-first pack (`bundle_id="edci_core"`).
 - **Offline portal:** `investee_portal` produces a self-contained HTML form
   with plain-language SFDR PAI guidance.
+- **Evidence requests:** [review replies linked to a verified assessment](reporting-guide.md#review-replies-offline).
+  Keep reviewer notes and outstanding requests separate from updated source
+  figures and reassess only after a deliberate correction.
 
 ## 7. Run a consultant engagement
 

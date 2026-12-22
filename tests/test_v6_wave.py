@@ -148,11 +148,13 @@ def test_china_reporting_materiality_and_articles() -> None:
     assert results[0].quadrant == "dual" and results[0].disclose
     articles = load_articles("sse_g14")
     assert len(articles) == 63
-    assert {
-        mode: sum(a.modality == mode for a in articles)
-        for mode in {"shall", "encouraged", "neutral"}
-    } == {"shall": 49, "encouraged": 7, "neutral": 7}
-    assert mandatory_gap_scan("sse_g14", [str(i) for i in range(1, 64)])["gaps"] == []
+    assert articles[51].modality == "encouraged"
+    assert articles[52].modality == "shall"
+    assert articles[57].modality == "conditional"
+    scan = mandatory_gap_scan("sse_g14", [str(i) for i in range(1, 50)])
+    assert {"53", "58"} <= {item["article_id"] for item in scan["gaps"]}
+    assert scan["coverage_pct"] is None and len(scan["unreviewed_article_ids"]) == 59
+    assert mandatory_gap_scan("sse_g14", [str(i) for i in range(1, 64)])["coverage_pct"] is None
 
 
 def test_calculators_cids_and_ddq_bank() -> None:

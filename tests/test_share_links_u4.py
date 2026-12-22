@@ -133,3 +133,83 @@ def test_ui_reuses_one_live_link_per_edition_and_language(client, report_id, eve
     assert fresh["jti"] != first["jti"] and not fresh["reused"]
     # Without reuse (the API default) every call issues its own link, as before.
     assert _share(client, report_id)["jti"] != fresh["jti"]
+
+
+def test_view_uses_current_registry_and_preserves_sign_off(client, report_id, events):
+    first = _share(client, report_id)
+    snapshot = reports_api.load_report(report_id)
+    second = _share(client, report_id, audience="public")
+    reports_api.sign_off_report(report_id, "Test reviewer")
+    claims = reports_api.read_share_token(first["path"].removeprefix("/shared/"))
+    reports_api.record_share_view(claims, snapshot)
+
+    current = reports_api.load_report(report_id)
+    assert current["sign_offs"][-1]["reviewer"] == "Test reviewer"
+    assert {s["jti"]: s["views"] for s in current["shares"]} == {first["jti"]: 1, second["jti"]: 0}
+    assert snapshot["shares"] == current["shares"]
+
+    reports_api.revoke_share(report_id, first["jti"])
+    with pytest.raises(reports_api.ShareRevoked):
+        reports_api.record_share_view(claims, snapshot)
+    rows = {s["jti"]: s for s in reports_api.list_shares(report_id)}
+    assert rows[first["jti"]]["status"] == "revoked"
+    assert rows[first["jti"]]["views"] == 1
+    assert rows[second["jti"]]["status"] == "live"
+    assert [e[0] for e in events].count("report.share_viewed") == 1
+
+
+def test_simultaneous_share_reuse_and_view_counts(report_id, events):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    workers = 4
+    ready = Barrier(workers, timeout=15)
+
+    def share_and_view(index):
+        ready.wait()
+        share = reports_api.create_share(report_id, reuse=True)
+        claims = reports_api.read_share_token(share["path"].removeprefix("/shared/"))
+        snapshot = reports_api.load_report(report_id)
+        ready.wait()
+        agent = "Slackbot" if index % 2 else "Chrome"
+        reports_api.record_share_view(claims, snapshot, user_agent=agent)
+        return share["jti"]
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        issued = list(pool.map(share_and_view, range(workers)))
+    (entry,) = reports_api.list_shares(report_id)
+    assert set(issued) == {entry["jti"]}
+    assert (entry["views"], entry["previews"]) == (2, 2)
+    assert [e[0] for e in events].count("report.share_created") == 1
+    assert [e[0] for e in events].count("report.share_viewed") == workers
+
+
+def test_failed_registry_replace_preserves_record_and_can_retry(client, report_id, events, monkeypatch):
+    share = _share(client, report_id)
+    before = reports_api.load_report(report_id)
+
+    def fail_replace(source, target):
+        assert target.name == "report.json"
+        raise OSError("simulated write failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("impact_vision.utils.fs.os.replace", fail_replace)
+        with pytest.raises(OSError, match="simulated write failure"):
+            reports_api.revoke_share(report_id, share["jti"])
+    assert reports_api.load_report(report_id) == before
+    assert reports_api.revoke_share(report_id, share["jti"])["revoked"]
+    assert [e[0] for e in events].count("report.share_revoked") == 1
+
+
+def test_pending_view_cannot_restore_deleted_report(client, report_id, events):
+    from fastapi import HTTPException
+
+    share = _share(client, report_id)
+    claims = reports_api.read_share_token(share["path"].removeprefix("/shared/"))
+    snapshot = reports_api.load_report(report_id)
+    assert client.delete(f"/api/v1/chat/reports/{report_id}").status_code == 200
+    with pytest.raises(HTTPException) as caught:
+        reports_api.record_share_view(claims, snapshot)
+    assert caught.value.status_code == 404
+    assert not (reports_api.reports_dir() / report_id).exists()
+    assert not any(e[0] == "report.share_viewed" for e in events)

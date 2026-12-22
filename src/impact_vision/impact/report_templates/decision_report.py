@@ -52,8 +52,7 @@ SPECS: dict[str, ReportSpec] = {
                             "risks", "appendix"), False, False),
     "regulator": ReportSpec("regulator", ("summary", "kpis", "impact", "evidence", "greenwashing", "five_d", "sdg",
                                           "risks", "appendix"), False, True),
-    "public": ReportSpec("public", ("summary", "kpis", "impact", "glance", "sdg", "five_d", "evidence", "feedback",
-                                    "appendix"), False, False),
+    "public": ReportSpec("public", ("summary", "sdg", "five_d", "appendix"), False, False),
 }
 
 SECTION_IDS = {
@@ -423,7 +422,7 @@ def _label(t, prefix: str, value: Any) -> str:  # type: ignore[no-untyped-def]
     return raw.replace("_", " ") if out == prefix + raw else str(out)
 
 
-def _evidence(data: dict[str, Any], t) -> dict[str, Any]:  # type: ignore[no-untyped-def]
+def _evidence(data: dict[str, Any], t, *, internal: bool) -> dict[str, Any]:  # type: ignore[no-untyped-def]
     claims = []
     for c in data.get("impact_claims") or []:
         signals = (c.get("entities") or {}).get("evidence") or []
@@ -457,7 +456,8 @@ def _evidence(data: dict[str, Any], t) -> dict[str, Any]:  # type: ignore[no-unt
                          "cite": t("cite_page", page=s["page"]) if s.get("page") else ""} for s in c["sources"]],
         })
     checks = [{"text": f["action"], "sentence": str(f.get("sentence", "")).strip(" -•*\t")}
-              for f in (data.get("expected_impact") or {}).get("plausibility") or []]
+              for f in (data.get("expected_impact") or {}).get("plausibility") or []
+              if internal or f.get("kind") != "not_reach"]
     return {"claims": claims, "metrics": metrics, "conflicts": conflicts, "checks": checks}
 
 
@@ -539,9 +539,20 @@ def _who(noun: str, lang: str) -> str:
     return table.get(noun, noun) if table else noun
 
 
+def _outcome_label(row: dict[str, Any], lang: str) -> str:
+    """Keep the legacy 'people' key, but do not call a measured organization a person."""
+    from impact_vision.impact.i18n_phrasebook import localize
+
+    if row.get("unit") in {"depth-weighted household-years", "depth-weighted business-years",
+                           "depth-weighted stakeholder-years"}:
+        return localize("Stakeholder outcome", lang)
+    return translator(lang)(f"impact_{row['kind']}")
+
+
 def _impact(data: dict[str, Any], t, lang: str = "en") -> dict[str, Any] | None:  # type: ignore[no-untyped-def]
     """Methodology 2.0 block for the 'Expected impact' section (v8 Wave 1)."""
     import math
+    from impact_vision.impact.i18n_phrasebook import localize
 
     def why(f: dict[str, Any]) -> str:
         args = dict(f.get("why_args") or {})
@@ -568,8 +579,8 @@ def _impact(data: dict[str, Any], t, lang: str = "en") -> dict[str, Any] | None:
         pos = lambda v: round((math.log10(max(v, 1e-9)) - a) / (b - a) * 100, 1)  # noqa: E731
         per = o.get("per_usd_1m")
         rows.append({
-            "kind": t(f"impact_{o['kind']}"),
-            "unit": t(f"impact_unit_{o['kind']}"),
+            "kind": _outcome_label(o, lang),
+            "unit": localize(str(o["unit"]), lang) if o.get("unit") else t(f"impact_unit_{o['kind']}"),
             "stakeholder": (o.get("stakeholder_raw") if lang != "en" and not str(o.get("stakeholder_raw", "")).isascii()
                             else _who(o.get("stakeholder", ""), lang)),
             "p10": _sig(o["p10"]), "p50": _sig(o["p50"]), "p90": _sig(o["p90"]),
@@ -684,8 +695,80 @@ def _actions(data: dict[str, Any], spec: ReportSpec, t) -> list[dict[str, str]]:
     return out[:10]
 
 
+def _public_projection(data: dict[str, Any]) -> dict[str, Any]:
+    """Allow only the company title, aggregate scores and non-personal provenance.
+
+    Project before building sections or metadata: quotations also occur in the
+    summary, charts and investor contribution, not just the evidence ledger.
+    """
+    from impact_vision.impact.ai_provenance import ai_provenance_for_report
+    from impact_vision.impact.sdg_taxonomy import get_sdg_goal
+
+    def score(value: Any, maximum: int) -> bool:
+        return type(value) in (int, float) and 0 <= value <= maximum
+
+    def evidence(value: Any) -> str:
+        return value if value in ("evidence-based", "partial") else "estimated"
+
+    name = str((data.get("company") or {}).get("name") or "").strip()
+    # A missing company title can be populated from an uploaded filename.
+    if (name == data.get("source_label") or re.search(r"[/\\@\r\n]", name)
+            or re.search(r"\.(?:pdf|docx?|pptx?|xlsx?|md|markdown|csv|txt)$", name, re.I)):
+        name = ""
+    date = str(data.get("generated_at") or "")[:10]
+    prov = ai_provenance_for_report(data)
+    public: dict[str, Any] = {
+        "company": {"name": name or "Company"},
+        "generated_at": date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) else "—",
+        "theme": "dark" if data.get("theme") == "dark" else "",
+        "ai_usage": prov.model_dump(include={
+            "extraction", "calculation", "tagging", "drafting", "human_reviewed",
+        }),
+        "sdg_alignments": [],
+    }
+    stamp = data.get("methodology") or {}
+    if stamp:
+        public["methodology"] = {
+            key: value if re.fullmatch(pattern, value := str(stamp.get(key) or "")) else fallback
+            for key, pattern, fallback in (
+                ("methodology_version", r"\d+(?:\.\d+)*", "—"),
+                ("expected_impact_version", r"\d+(?:\.\d+)*", ""),
+                ("config_hash", r"[0-9a-fA-F]{12,64}", "—"),
+            )
+        }
+    fd = data.get("five_dimensions") or {}
+    if score(fd.get("overall_score"), 5) and all(
+        score((fd.get(key) or {}).get("score"), 5) for key in DIMENSIONS
+    ):
+        public["five_dimensions"] = {
+            "overall_score": fd["overall_score"],
+            "overall_provenance": evidence(fd.get("overall_provenance")),
+            **{key: {"score": fd[key]["score"], "provenance": evidence(fd[key].get("provenance"))}
+               for key in DIMENSIONS},
+        }
+    for row in data.get("sdg_alignments") or []:
+        goal = get_sdg_goal(row["goal"]) if type(row.get("goal")) is int else None
+        if goal and score(row.get("score"), 100):
+            confidence = row.get("confidence")
+            public["sdg_alignments"].append({
+                "goal": goal.number, "goal_name": goal.name, "score": row["score"],
+                "material": row.get("material", True) is True,
+                "confidence": confidence if confidence in ("high", "medium") else "low",
+                "provenance": evidence(row.get("provenance")),
+            })
+    return public
+
+
 def _summary(data: dict[str, Any], view: dict[str, Any], t) -> dict[str, str]:  # type: ignore[no-untyped-def]
-    """Audience-safe executive summary for LP, regulator, and public views."""
+    """Use aggregate scores only in the public summary."""
+    if view["audience"] == "public":
+        headlines = []
+        if fd := view["five_d"]:
+            headlines.append(f"{t('kpi_5d')}: {fd['overall']:.1f}/5")
+        if material := view["sdg"]["material"]:
+            top = material[0]
+            headlines.append(f"{t('kpi_sdg')}: SDG {top['goal']} · {top['score']:.0f}/100")
+        return {"overview": t("public_summary"), "impact": " · ".join(headlines), "eq": ""}
     company = data.get("company") or {}
     description = str(company.get("description") or "").strip()
     sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", description) if len(x.strip()) > 20]
@@ -764,7 +847,7 @@ def _kpis(view: dict[str, Any], spec: ReportSpec, decision: dict | None, t) -> l
 
 def _ai(data: dict[str, Any], t) -> dict[str, Any]:  # type: ignore[no-untyped-def]
     """Localised AI-provenance badge + disclosure (EU AI Act Art 50, W4.5)."""
-    from impact_vision.impact.ai_provenance import ai_provenance_for_report
+    from impact_vision.impact.ai_provenance import ai_provenance_for_report, machine_marking
 
     prov = ai_provenance_for_report(data)
     if prov.ai_generated:
@@ -787,6 +870,7 @@ def _ai(data: dict[str, Any], t) -> dict[str, Any]:  # type: ignore[no-untyped-d
         badges.append(t("ai_badge_drafted"))
     return {
         "generated": prov.ai_generated,
+        "marking": machine_marking(prov),
         "badges": badges,
         "disclosure": sentence,
         "rows": [(t(f"ai_stage_{s}"), t(f"ai_m_{getattr(prov, s)}"))
@@ -846,10 +930,13 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
                branding: dict[str, Any] | None = None) -> dict[str, Any]:
     """Assemble everything the template needs from ``report_data``."""
     lang = normalize_lang(lang)
-    audience = (audience or data.get("audience") or "full").lower()
+    audience = (audience or data.get("audience") or "full").strip().lower()
     if data.get("report_type") == "lp_ready" and audience == "full":
         audience = "lp"
     spec = SPECS.get(audience, SPECS["full"])
+    if spec.audience == "public":
+        data = _public_projection(data)
+        branding = None  # Internal fund names, logos and free-text footers are not public.
     t = translator(lang)
     company = data.get("company") or {}
     decision = _decision(data) if spec.show_gate else None
@@ -871,8 +958,8 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
         "branding": _branding(branding),
         "five_d": _five_d(data, t),
         "sdg": _sdg(data, lang),
-        "lang_note": t("lang_note"),
-        "evidence": _evidence(data, t),
+        "lang_note": "" if spec.audience == "public" else t("lang_note"),
+        "evidence": _evidence(data, t, internal=spec.audience in {"full", "ic"}),
         "greenwashing": _greenwashing(data, t) if spec.show_greenwashing else None,
         "risks": _risks(data),
         "negatives": data.get("negative_impacts"),
@@ -907,7 +994,7 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
         }
     else:
         view["pill"] = None
-    view["kpis"] = _kpis(view, spec, decision, t)
+    view["kpis"] = _kpis(view, spec, decision, t) if "kpis" in spec.sections else []
     view["summary"] = _summary(data, view, t)
     view["mind"] = _mind(data, view["five_d"], decision, t)
     view["mind_is_plan"] = bool(_v2_gate(data) and (data.get("expected_impact") or {}).get("evidence_plan"))
@@ -948,7 +1035,8 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
         "impact": view["impact"] is not None,
         "five_d": view["five_d"] is not None,
         "sdg": bool(view["sdg"]["material"] or view["sdg"]["other"]),
-        "evidence": bool(view["evidence"]["claims"] or view["evidence"]["metrics"]),
+        "evidence": bool(view["evidence"]["claims"] or view["evidence"]["metrics"]
+                         or (spec.audience in {"full", "ic"} and view["evidence"]["checks"])),
         "greenwashing": view["greenwashing"] is not None,
         "risks": any(view["risks"].values()) or bool((view.get("negatives") or {}).get("items")),
         "actions": bool(view["actions"]),
@@ -979,9 +1067,10 @@ def render_decision_report(data: dict[str, Any], *, audience: str | None = None,
         body = env.get_template("report.html.j2").render(
             css=design_css(), glossary_html=Markup(glossary), **view  # nosec B704 - glossary HTML is escaped term by term
         )
-    from impact_vision.impact.ai_provenance import ai_provenance_for_report, machine_marking, mark_html
+    from impact_vision.impact.ai_provenance import mark_html
 
-    return mark_html(body, machine_marking(ai_provenance_for_report(data)))
+    # Metadata, including PDF-bound tags, must use the same projection as the visible report.
+    return mark_html(body, view["ai"]["marking"])
 
 
 __all__ = [

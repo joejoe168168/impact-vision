@@ -80,14 +80,21 @@ def _sig2(value: float) -> str:
 
 
 def _impact_markdown(expected_impact: dict) -> list[str]:
-    out = ["## Expected impact (methodology 2.0)"]
+    stamp = expected_impact.get("methodology")
+    version = stamp.get("methodology_version") if isinstance(stamp, dict) else None
+    out = ["## Expected impact" + (f" (methodology {version})" if version else "")]
     eq = expected_impact.get("evidence_quality") or {}
     comp = expected_impact.get("data_completeness_pct")
     out.append(f"- **Evidence quality**: {eq.get('score', 0)}/100 ({eq.get('label', '')})"
                + (f" · **data completeness** {comp:.0f}%" if comp is not None else ""))
     for o in expected_impact.get("outcomes") or []:
-        out.append(f"- **{o['kind'].title()}** ({o['stakeholder']}): P50 **{_sig2(o['p50'])}** {o['unit']} "
+        kind, stakeholder = o["kind"].title(), o["stakeholder"]
+        label = "" if kind.casefold() == str(stakeholder).casefold() else f" ({stakeholder})"
+        out.append(f"- **{kind}**{label}: P50 **{_sig2(o['p50'])}** {o['unit']} "
                    f"(P10 {_sig2(o['p10'])} – P90 {_sig2(o['p90'])}; {o['uncertainty']} uncertainty)")
+    if expected_impact.get("outcomes"):
+        out.append("P50 is the modelled median. P10 to P90 covers the middle 80% of modelled values. "
+                   "These estimates do not establish observed change.")
     if not expected_impact.get("outcomes"):
         out.append("- No quantified outcome in the documents yet.")
     plan = expected_impact.get("evidence_plan") or []
@@ -99,24 +106,33 @@ def _impact_markdown(expected_impact: dict) -> list[str]:
     return out
 
 
-def _impact_html(expected_impact: dict) -> str:
-    eq = expected_impact.get("evidence_quality") or {}
-    comp = expected_impact.get("data_completeness_pct")
+def _impact_html(expected_impact: dict, lang: str = "en") -> str:
+    from impact_vision.impact.i18n_phrasebook import localize
+    from impact_vision.impact.report_templates.decision_report import _outcome_label, _who
+    from impact_vision.impact.report_templates.review_design import review_label
+
     rows = "".join(
-        f"<tr><td>{escape(o['kind'].title())} · {escape(o['stakeholder'])}</td>"
+        f"<tr><td>{escape(_outcome_label(o, lang))}"
+        + (f" · {escape(_who(o['stakeholder'], lang))}" if o['stakeholder'] != o['unit'] else "")
+        + "</td>"
         f"<td class='num'><b>{_sig2(o['p50'])}</b></td><td class='num'>{_sig2(o['p10'])} – {_sig2(o['p90'])}</td>"
-        f"<td>{escape(o['unit'])}</td><td>{escape(o['uncertainty'])}</td></tr>"
+        f"<td>{escape(localize(o['unit'], lang))}</td><td>{escape(o['uncertainty'])}</td></tr>"
         for o in expected_impact.get("outcomes") or [])
-    table = (f"<table class='data'><thead><tr><th>Outcome</th><th>P50</th><th>P10 – P90</th><th>Unit</th>"
-             f"<th>Uncertainty</th></tr></thead><tbody>{rows}</tbody></table>" if rows else
-             "<div class='callout warn'>No quantified outcome in the documents yet.</div>")
-    plan = "".join(f"<li><b>{escape(i['action'])}</b> <span class='muted'>{escape(i['why'])}</span></li>"
-                   for i in (expected_impact.get("evidence_plan") or [])[:3])
+    table = (
+        f'<p class="section-lede">{review_label("forecast", lang)}</p>'
+        '<table class="data"><thead><tr><th>Outcome</th><th class="num">P50</th>'
+        '<th class="num">P10 – P90</th><th>Unit</th><th>Uncertainty</th></tr></thead>'
+        f'<tbody>{rows}</tbody></table>' if rows else
+        '<div class="callout warn">No quantified outcome in the documents yet.</div>'
+    )
+    plan = "".join(
+        f'<li><div><b>{escape(i["action"])}</b><span class="muted">{escape(i["why"])}</span></div></li>'
+        for i in expected_impact.get("evidence_plan") or []
+    )
     return (
-        "<section class='card' id='impact2'><h2 class='section-title'>Expected impact</h2>"
-        f"<p>Evidence quality <b>{eq.get('score', 0)}/100</b> ({escape(str(eq.get('label', '')))})"
-        + (f" · data completeness <b>{comp:.0f}%</b>" if comp is not None else "") + "</p>"
-        + table + (f"<h3>Evidence plan</h3><ol>{plan}</ol>" if plan else "") + "</section>"
+        '<section class="card" id="impact2"><h2 class="section-title">Expected impact</h2>'
+        + table + (f'<h3>Evidence plan</h3><ol class="worklist">{plan}</ol>' if plan else "")
+        + "</section>"
     )
 
 
@@ -252,6 +268,9 @@ def render_ic_memo_markdown(
     out.append("")
 
     out.append("## 6. IC Gate Detail")
+    if gate2:
+        out.append("These fund thesis checks are separate from the expected-impact gate shown above.")
+        out.append("")
     out.append("| Check | Status | Actual | Threshold | Note |")
     out.append("|---|---|---|---|---|")
     for c in scorecard.checks:
@@ -259,7 +278,7 @@ def render_ic_memo_markdown(
     out.append("")
 
     if scorecard.blocking_failures:
-        out.append("### Blocking failures")
+        out.append("### Thesis thresholds not met" if gate2 else "### Blocking failures")
         for m in scorecard.blocking_failures:
             out.append(f"- ❌ {m}")
         out.append("")
@@ -352,7 +371,9 @@ def render_ic_memo_markdown(
 
 
 _DOCX_INLINE = re.compile(r"(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)")
-_DOCX_BRAND = "1C5CAB"
+_DOCX_INK = "112E43"
+_DOCX_BRAND = "08665E"
+_DOCX_MUTED = "485F6B"
 
 
 def _docx_runs(paragraph, text: str, *, size: float | None = None, color: str | None = None,
@@ -394,76 +415,125 @@ def _docx_shade(cell, fill: str) -> None:  # noqa: ANN001
 
 
 def _docx_table(doc, rows: list[list[str]]) -> None:  # noqa: ANN001
-    """A Markdown table as a real Word table: shaded bold header, light grid."""
-    from docx.shared import Pt
+    """Use native tables with repeated headers and room for explanatory text."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Emu, Pt
 
     header, body = rows[0], rows[1:]
-    table = doc.add_table(rows=1, cols=len(header))
-    table.style = "Table Grid"
-    for i, text in enumerate(header):
-        cell = table.rows[0].cells[i]
-        cell.text = ""
-        _docx_runs(cell.paragraphs[0], text.replace("**", ""), size=9.5)
-        for run in cell.paragraphs[0].runs:
-            run.bold = True
-        _docx_shade(cell, "E8EEF7")
-    for row in body:
-        cells = table.add_row().cells
-        for i, text in enumerate(row[: len(header)]):
-            cells[i].text = ""
-            _docx_runs(cells[i].paragraphs[0], text, size=9.5)
-    for row in table.rows:
-        for cell in row.cells:
-            for p in cell.paragraphs:
-                p.paragraph_format.space_after = Pt(1)
-    doc.add_paragraph()
+    table = doc.add_table(rows=0, cols=len(header))
+    table.autofit = False
+    widths = {
+        "Dimension": (19, 12, 18, 51),
+        "SDG": (42, 13, 17, 28),
+        "Check": (22, 11, 15, 19, 33),
+        "Type": (17, 39, 18, 26),
+    }.get(header[0], ())
+    if len(widths) == len(header):
+        section = doc.sections[0]
+        available = section.page_width - section.left_margin - section.right_margin
+        for column, pct in zip(table.columns, widths, strict=True):
+            column.width = Emu(available * pct // 100)
+    margins = OxmlElement("w:tblCellMar")
+    for side in ("top", "left", "bottom", "right"):
+        edge = OxmlElement(f"w:{side}")
+        edge.set(qn("w:w"), "80" if side in ("top", "bottom") else "100")
+        edge.set(qn("w:type"), "dxa")
+        margins.append(edge)
+    table._tbl.tblPr.append(margins)
+    for index, values in enumerate([header, *body]):
+        row = table.add_row()
+        props = row._tr.get_or_add_trPr()
+        props.append(OxmlElement("w:cantSplit"))
+        if not index:
+            props.append(OxmlElement("w:tblHeader"))
+        for col, cell in enumerate(row.cells):
+            p = cell.paragraphs[0]
+            p.paragraph_format.space_after = Pt(0)
+            p.paragraph_format.keep_with_next = not index
+            if header[col] in {"Score", "Targets matched", "Baseline", "Target", "Value"}:
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            value = values[col] if col < len(values) else ""
+            _docx_runs(p, value, size=10, color="FFFFFF" if not index else _DOCX_INK)
+            if not index:
+                for run in p.runs:
+                    run.bold = True
+                _docx_shade(cell, _DOCX_INK)
+            elif index % 2:
+                _docx_shade(cell, "EFF4F5")
 
 
 def _docx_page_footer(doc, label: str) -> None:  # noqa: ANN001
-    """'label · Page N' in the footer (a PAGE field Word fills in)."""
+    """Keep the report type and review status visible on detached pages."""
+    from docx.enum.text import WD_TAB_ALIGNMENT
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.shared import Pt, RGBColor
 
-    p = doc.sections[0].footer.paragraphs[0]
-    run = p.add_run(f"{label} · Page ")
-    run.font.size = Pt(8)
-    run.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)
-    field = p.add_run()
-    for tag, attr in (("w:fldChar", {"w:fldCharType": "begin"}),
-                      ("w:instrText", None), ("w:fldChar", {"w:fldCharType": "end"})):
-        el = OxmlElement(tag)
-        if attr:
-            for k, v in attr.items():
-                el.set(qn(k), v)
-        else:
-            el.set(qn("xml:space"), "preserve")
-            el.text = "PAGE"
-        field._r.append(el)
-    field.font.size = Pt(8)
+    section = doc.sections[0]
+    width = section.page_width - section.left_margin - section.right_margin
+    head, foot = section.header.paragraphs[0], section.footer.paragraphs[0]
+    for p in (head, foot):
+        # Do not inherit Word's centre tab, which would defeat right alignment.
+        p.style = "Normal"
+        p.paragraph_format.tab_stops.add_tab_stop(width, WD_TAB_ALIGNMENT.RIGHT)
+        p.paragraph_format.space_after = Pt(0)
+    brand = head.add_run("IMPACT VISION")
+    brand.bold = True
+    brand.font.size = Pt(9)
+    brand.font.color.rgb = RGBColor.from_string(_DOCX_BRAND)
+    _docx_runs(head, f"\t{label}", size=9, color=_DOCX_INK)
+    _docx_runs(foot, "Working document for review", size=9, color=_DOCX_MUTED)
+    for prefix, code in (("\tPage ", "PAGE"), (" of ", "NUMPAGES")):
+        _docx_runs(foot, prefix, size=9, color=_DOCX_MUTED)
+        field = OxmlElement("w:fldSimple")
+        field.set(qn("w:instr"), code)
+        foot._p.append(field)
 
 
 def docx_house_style(doc, footer_label: str, *, marking: dict[str, Any] | None = None) -> None:  # noqa: ANN001
-    """Shared Word look for every .docx deliverable: margins, Calibri, brand
-    headings and a page-numbered footer."""
+    """Shared A4 layout for the IC memo and editable DD questionnaire."""
+    from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
 
     from impact_vision.impact.ai_provenance import mark_docx
 
-    mark_docx(doc, marking)  # machine-readable AI Act marking in the core properties
+    mark_docx(doc, marking)
+    doc.core_properties.title = footer_label[:255]
+    doc.core_properties.subject = "Working document for review"
     section = doc.sections[0]
-    section.left_margin = section.right_margin = Cm(2.2)
-    section.top_margin = section.bottom_margin = Cm(2.0)
+    section.page_width, section.page_height = Cm(21), Cm(29.7)
+    section.left_margin = section.right_margin = Cm(2)
+    section.top_margin = section.bottom_margin = Cm(2.2)
+    section.header_distance = section.footer_distance = Cm(1)
     normal = doc.styles["Normal"]
     normal.font.name = "Calibri"
-    normal.font.size = Pt(10.5)
-    normal.paragraph_format.space_after = Pt(4)
-    for name, size in (("Title", 22), ("Heading 1", 14), ("Heading 2", 12), ("Heading 3", 11)):
+    normal.font.size = Pt(11)
+    normal.font.color.rgb = RGBColor.from_string(_DOCX_INK)
+    normal.paragraph_format.space_after = Pt(5)
+    normal.paragraph_format.line_spacing = 1.08
+    normal.paragraph_format.widow_control = True
+    for name, size in (("Title", 22), ("Heading 1", 15), ("Heading 2", 12),
+                       ("Heading 3", 11), ("Intense Quote", 11)):
         style = doc.styles[name]
+        for rule in style.element.xpath("./w:pPr/w:pBdr"):
+            rule.getparent().remove(rule)
+        for fonts in style.element.xpath("./w:rPr/w:rFonts"):
+            for theme in ("asciiTheme", "hAnsiTheme"):
+                fonts.attrib.pop(qn("w:" + theme), None)
         style.font.name = "Calibri"
         style.font.size = Pt(size)
-        style.font.bold = True
-        style.font.color.rgb = RGBColor.from_string("111111" if name == "Title" else _DOCX_BRAND)
+        style.font.bold = name != "Intense Quote"
+        style.font.italic = False
+        color = _DOCX_INK if name in ("Title", "Heading 1") else _DOCX_BRAND
+        style.font.color.rgb = RGBColor.from_string(color)
+        fmt = style.paragraph_format
+        fmt.keep_with_next = name != "Intense Quote"
+        fmt.keep_together = True
+        fmt.left_indent = fmt.right_indent = Pt(0)
+        fmt.space_before = Pt(0 if name == "Title" else 5 if name == "Intense Quote" else 11)
+        fmt.space_after = Pt(6)
     _docx_page_footer(doc, footer_label)
 
 
@@ -482,6 +552,7 @@ def render_ic_memo_docx(
     """
     try:
         from docx import Document  # type: ignore
+        from docx.shared import Pt
     except ImportError as exc:
         raise ImportError(
             "Word export requires the optional dependency 'python-docx'. "
@@ -489,7 +560,7 @@ def render_ic_memo_docx(
         ) from exc
 
     doc = Document()
-    docx_house_style(doc, "Impact Vision · IC memo", marking=marking)
+    docx_house_style(doc, "Investment committee memo", marking=marking)
 
     lines = markdown.splitlines()
     i = 0
@@ -519,15 +590,26 @@ def render_ic_memo_docx(
             doc.add_heading(line[3:].replace("**", ""), level=1)
         elif line.startswith("### "):
             doc.add_heading(line[4:].replace("**", ""), level=2)
+        elif line.startswith("- **IC gate result**:"):
+            p = doc.add_paragraph(style="Intense Quote")
+            _docx_runs(p, line[2:], size=12)
+        elif line.startswith(("- **Date**:", "- **Fund**:", "- **Sector**:",
+                              "- **Proposed deal size**:", "- **Fund thesis checks**:", "- **Note**:")):
+            p = doc.add_paragraph()
+            p.paragraph_format.space_after = Pt(2)
+            _docx_runs(p, line[2:], size=10, color=_DOCX_MUTED)
         elif line.startswith("- "):
-            _docx_runs(doc.add_paragraph(style="List Bullet"), line[2:])
+            text = line[2:].removeprefix("❌ ").removeprefix("⚠️ ")
+            _docx_runs(doc.add_paragraph(style="List Bullet"), text)
         elif num_match:
             _docx_runs(doc.add_paragraph(style="List Number"), num_match.group(1))
         elif line.startswith("> "):
             _docx_runs(doc.add_paragraph(style="Intense Quote"), line[2:])
         elif after_rule:
             # Closing disclosure / provenance lines: small, grey, italic.
-            _docx_runs(doc.add_paragraph(), line.strip("*"), size=8.5, color="6B6B6B", italic=True)
+            _docx_runs(doc.add_paragraph(), line.strip("*"), size=9, color=_DOCX_MUTED, italic=True)
+        elif re.fullmatch(r"\*\*[^*]+\*\*", line):
+            doc.add_heading(line[2:-2], level=2)
         else:
             _docx_runs(doc.add_paragraph(), line)
 
@@ -713,6 +795,8 @@ def render_ic_memo_html(
     so the output can be shared with LPs or archived in the signed feed
     without depending on Markdown renderers.
     """
+    from impact_vision.impact.report_templates.review_design import review_head, review_label
+
     company = assessment.company
     fd = assessment.five_dimensions
     sdgs = sorted(assessment.sdg_alignments, key=lambda a: a.score, reverse=True)
@@ -728,60 +812,38 @@ def render_ic_memo_html(
     if deal_size_eur_m is not None:
         meta.append(("Deal size", f"EUR {deal_size_eur_m:.1f}m"))
     gate2 = _gate2(expected_impact)
-    meta.append(("IC gate", gate2["label"] if gate2 else scorecard.display_status))
 
     hero = render_hero(
         eyebrow="Investment Committee Memo",
         title=escape(company.name or "Unnamed Company"),
-        subtitle=escape(_GATE2_REC[gate2["state"]] if gate2 else (scorecard.recommendation or "")),
         meta=meta,
         tags=(company.impact_themes or [])[:6],
     )
 
     # --- KPI strip --------------------------------------------------
     kpis: list[dict] = []
-    gate_kind = {"pass": "pass", "warn": "warn", "fail": "fail"}.get(
-        scorecard.overall_status,
-        "neutral",
-    )
-    if scorecard.evidence_status == "insufficient":
-        gate_kind = "warn"
-    insufficient = scorecard.evidence_status == "insufficient"
-    if gate2:
-        eq = (expected_impact or {}).get("evidence_quality") or {}
+    if expected_impact:
+        eq = expected_impact.get("evidence_quality") or {}
+        completeness = expected_impact.get("data_completeness_pct")
         kpis.append({
-            "label": "IC Gate",
-            "value": {"ready": "READY", "evidence_plan": "EVIDENCE PLAN", "fails_thesis": "FAILS"}[gate2["state"]],
-            "sub": f"evidence quality {eq.get('score', 0)}/100 · thesis checks: {scorecard.display_status.lower()}",
-            "kind": {"ready": "pass", "evidence_plan": "warn", "fails_thesis": "fail"}[gate2["state"]],
+            "label": "Evidence quality",
+            "value": f"{escape(str(eq['score']))}/100" if eq.get("score") is not None else "—",
+            "sub": escape(str(eq.get("label") or "")),
         })
-        head = (expected_impact or {}).get("outcomes") or []
-        if head:
-            kpis.append({"label": "Expected impact", "value": _sig2(head[0]["p50"]),
-                         "sub": f"{head[0]['unit']} · P10 {_sig2(head[0]['p10'])} – P90 {_sig2(head[0]['p90'])}",
-                         "kind": "neutral"})
-    else:
-        kpis.append(
-            {
-                "label": "IC Gate",
-                # "INSUFFICIENT EVIDENCE" doesn't fit a tile; the sub-line says why.
-                "value": "NOT READY" if insufficient else scorecard.display_status,
-                "sub": ("insufficient evidence · " if insufficient else "")
-                + f"{len(scorecard.checks)} checks · "
-                + (f"{len(scorecard.blocking_failures)} need data"
-                   if getattr(scorecard, "evidence_status", "") == "insufficient"
-                   else f"{len(scorecard.blocking_failures)} fail")
-                + f" / {len(scorecard.warnings_list)} warn",
-                "kind": gate_kind,
-            }
-        )
+        if completeness is not None:
+            kpis.append({"label": review_label("completeness", lang), "value": f"{completeness:.0f}%"})
+    if not gate2:
+        kpis.append({
+            "label": "IC Gate", "value": escape(scorecard.display_status),
+            "sub": escape(scorecard.recommendation or ""),
+        })
     if fd:
         kpis.append(
             {
                 "label": "5D Overall",
                 "value": f'<span class="{GRADE_CLASS.get(fd.overall_grade, "")}">'
                 f'{fd.overall_score:.1f}<span style="font-size:0.55em;color:var(--text-muted)">/5</span></span>',
-                "sub": f"Grade {fd.overall_grade} · {fd.overall_provenance}",
+                "sub": escape(f"Grade {fd.overall_grade} · {fd.overall_provenance}"),
                 "kind": "pass"
                 if fd.overall_score >= 3.5
                 else "warn"
@@ -794,7 +856,7 @@ def render_ic_memo_html(
             {
                 "label": "Top SDG",
                 "value": f"SDG {top.goal}",
-                "sub": f"{top.goal_name} · {top.score:.0f}/100",
+                "sub": escape(f"{top.goal_name} · {top.score:.0f}/100"),
                 "kind": "pass" if top.score >= 60 else "warn" if top.score >= 30 else "neutral",
             }
         )
@@ -816,7 +878,7 @@ def render_ic_memo_html(
         {
             "label": "Greenwashing risk",
             "value": f"{greenwashing_score:.0f}/100" if greenwashing_score is not None else "—",
-            "sub": greenwashing_classification or "",
+            "sub": escape(greenwashing_classification or ""),
             "badge": gw_badge,
             "badge_kind": gw_kind,
             "kind": gw_kind,
@@ -1030,6 +1092,7 @@ def render_ic_memo_html(
     )
     gate_html: list[str] = [
         '<section class="card" id="gate"><h2 class="section-title">IC gate detail</h2>',
+        f'<p class="section-lede">{review_label("check_note", lang)}</p>' if gate2 else "",
         '<table class="data"><thead><tr><th>Check</th><th>Status</th>'
         "<th>Actual</th><th>Threshold</th><th>Note</th></tr></thead>"
         f"<tbody>{gate_rows}</tbody></table>",
@@ -1090,57 +1153,54 @@ def render_ic_memo_html(
         )
     targets_html.append("</section>")
 
-    # --- Section: Recommendation ----------------------------------
+    # Present the decision before the diagnostics. Keep missing evidence distinct from
+    # negative findings, and use only the supplied gate's reasons and explanatory note.
+    tone = ({"ready": "ok", "evidence_plan": "warn", "fails_thesis": "danger"}[gate2["state"]]
+            if gate2 else _rec_tone(scorecard))
+    decision = gate2["label"] if gate2 else scorecard.display_status
+    action = _GATE2_REC[gate2["state"]] if gate2 else (scorecard.recommendation or "")
+    reasons = "".join(f"<li>{escape(str(reason))}</li>" for reason in (gate2 or {}).get("reasons", []))
+    note = (gate2 or {}).get("note")
     rec_html = (
-        '<section class="card" id="rec">'
-        '<h2 class="section-title">Recommendation</h2>'
-        + (f'<div class="callout {"ok" if gate2["state"] == "ready" else "danger" if gate2["state"] == "fails_thesis" else "warn"}" '
-           f'style="font-size:1.02em"><b>{escape(gate2["label"])}</b> — {escape(_GATE2_REC[gate2["state"]])}</div>'
-           + (f'<p class="verdict-note"><b>Note:</b> {escape(gate2["note"])}</p>' if gate2.get("note") else "")
-           + f'<p class="muted">Fund thesis checks: {escape(scorecard.display_status)}</p>'
-           if gate2 else
-           f'<div class="callout {_rec_tone(scorecard)}" style="font-size:1.02em"><b>{scorecard.display_status}</b> '
-           f"— {escape(scorecard.recommendation)}</div>")
-        + "</section>"
+        f'<section class="review-strip {tone}" id="rec">'
+        '<h2>Recommendation</h2>'
+        f'<p class="decision">{escape(decision)}</p>'
+        f'<p>{escape(action)}</p>'
+        + (f'<div class="drivers"><b>{review_label("reasons", lang)}</b><ul>{reasons}</ul></div>'
+           if reasons else "")
+        + (f'<p class="verdict-note"><b>Note:</b> {escape(str(note))}</p>' if note else "")
+        + f'<p class="scope-note">{review_label("gate_scope", lang)}</p></section>'
     )
-
-    toc_items = [
-        *([("impact2", "Expected impact")] if expected_impact else []),
-        ("thesis-fit", "1. Thesis fit"),
-        ("five-d", "2. 5-Dimension"),
-        ("sdg", "3. SDG alignment"),
-        ("dd-gw", "4. DD & greenwashing"),
-        ("gate", "5. IC gate detail"),
-        ("target-conditions", "6. Impact target conditions"),
-        ("rec", "7. Recommendation"),
+    sections = [
+        ("rec", "Recommendation", rec_html),
+        *([("impact2", "Expected impact", _impact_html(expected_impact, lang))] if expected_impact else []),
+        ("thesis-fit", "Thesis fit", "".join(thesis_html)),
+        ("target-conditions", "Impact target conditions", "".join(targets_html)),
+        ("gate", "IC gate detail", "".join(gate_html)),
+        ("dd-gw", "DD &amp; greenwashing", "".join(extras_html)),
+        ("five-d", "5-Dimension", "".join(five_d_html)),
+        ("sdg", "SDG alignment", "".join(sdg_html)),
     ]
-    if proof_appendix is not None:
-        toc_items.append(("proof", "8. Proof of rigor"))
-    toc = render_toc(toc_items)
-
+    if proof_html:
+        sections.append(("proof", "Proof of rigor", proof_html))
+    toc = render_toc([(anchor, f"{i}. {title}") for i, (anchor, title, _) in enumerate(sections, 1)])
     body = (
-        '<div class="page">'
+        '<div class="page ic-paper">'
         f"{toc}"
         '<div class="memo-main">'
-        f"{hero}"
-        f"{render_kpi_strip(kpis)}"
-        f"{_impact_html(expected_impact) if expected_impact else ''}"
-        f"{''.join(thesis_html)}"
-        f"{''.join(five_d_html)}"
-        f"{''.join(sdg_html)}"
-        f"{''.join(extras_html)}"
-        f"{''.join(gate_html)}"
-        f"{''.join(targets_html)}"
-        f"{rec_html}"
-        f"{proof_html}"
-        f"{render_footer('Review before submission. Not investment advice. ' + _stamp_text(assessment.methodology), ai_disclosure=_ai_disclosure(assessment))}"
-        "</div>"
-        "</div>"
+        f"{hero}{rec_html}{render_kpi_strip(kpis)}"
+        + "".join(content for _, _, content in sections[1:])
+        + render_footer(
+            "Review before submission. Not investment advice. " + escape(_stamp_text(assessment.methodology)),
+            ai_disclosure=_ai_disclosure(assessment),
+        )
+        + "</div></div>"
     )
     return wrap_document(
         lang=lang,
         title=f"IC Memo — {company.name or 'Unnamed'}",
         body_html=body,
+        extra_head=review_head(),
     )
 
 

@@ -44,7 +44,8 @@ ic_gate:
     - tobacco
     - controversial weapons
 
-# Adverse-impact thresholds applied to portfolio companies
+# Illustrative policy only. Only a real mandate's worker-fatality limit is checked
+# automatically on supported annual KPI inputs; the other fields are manual.
 adverse_thresholds:
   scope1_intensity_max_tco2e_per_eur_m: 200
   worker_fatality_max_per_year: 0

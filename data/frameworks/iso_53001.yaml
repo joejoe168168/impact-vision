@@ -6,7 +6,7 @@ standard_id: ISO_53001
 version: "2026"
 published_date: "2026-09-28"
 source: "ISO and UNDP, ISO/UNDP 53001:2026 Management systems for UN Sustainable Development Goals — Requirements; UNDP SDG Impact Standards for Private Equity Funds"
-source_url: https://www.iso.org/standard/87966.html
+source_url: https://www.iso.org/standard/53001
 undp_source_url: https://sdgimpact.undp.org/practice-standards.html
 scope_note: >-
   Published 28 September 2026 as the first certifiable international management system standard (MSS) for the
@@ -24,7 +24,7 @@ clauses:
     pdca: Plan
     undp_pillar: strategy
     title: "Context of the organization, stakeholder needs, and SDG management system scope"
-    iris_refs: ["OI5929", "PD6121"]
+    iris_refs: ["OI5929"]
     cues:
       - '\bsdg\s*\d+\b'
       - '\bsustainable development goals?\b'
@@ -37,7 +37,7 @@ clauses:
     pdca: Plan
     undp_pillar: governance
     title: "Leadership commitment, SDG policy, and board/IC roles and accountability"
-    iris_refs: ["OI1075", "OI8156"]
+    iris_refs: ["OI1075"]
     cues:
       - '\b(?:board|investment committee|ic)\b.{0,55}\b(?:oversight|oversee|accountab|responsib|impact|sustainability|sdg)\b'
       - '\b(?:impact|sustainability|esg|sdg|human rights) policy\b'
@@ -73,7 +73,7 @@ clauses:
     pdca: Do
     undp_pillar: management_approach
     title: "Operational planning, due diligence, investment/procurement integration, and value-chain controls"
-    iris_refs: ["OI1401", "OI1042"]
+    iris_refs: ["OI4364", "OI1042"]
     cues:
       - '\bdue diligence\b|\bscreening\b|\bexclusion\b'
       - '\b(?:covenant|side letter|shareholder agreement|term sheet|condition precedent)\b'

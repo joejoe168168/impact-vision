@@ -136,7 +136,7 @@ def test_hk_taxonomy_screen_wraps_eu_alignment_maths() -> None:
         "SunCo",
         text="We build rooftop solar PV and EV charging stations; we also run an evergreen fund.",
         activities=[{"name": "Solar", "revenue_share_pct": 70, "eligible": True,
-                     "substantial_contribution": True, "dnsh_pass": True},
+                     "substantial_contribution": True, "dnsh_pass": True, "minimum_safeguards": True},
                     {"name": "Charging", "revenue_share_pct": 30, "eligible": True}],
     )
     assert {c.activity_id for c in res.candidates} >= {"HK-PG-1", "HK-TR-2"}

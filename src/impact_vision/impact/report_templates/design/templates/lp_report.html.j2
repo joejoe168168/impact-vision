@@ -24,17 +24,33 @@ table.lp td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
   </div>
 </header>
 
-<section class="kpis" aria-label="Fund totals">
+<section aria-label="Fund totals">
   {% for t in v.totals %}
-  <div class="tile"><p class="label">Expected at IC · {{ t.unit }}</p><p class="value">{{ sig(t.expected) }}</p><p class="sub">sum of company P50s</p></div>
-  <div class="tile"><p class="label">Reported so far · {{ t.unit }}</p><p class="value">{{ sig(t.actual) if t.actual else '—' }}</p><p class="sub">{% if t.expected_matched and t.actual %}{{ '%+.0f' % ((t.actual - t.expected_matched) / t.expected_matched * 100) }}% vs expected, for the {{ t.reporting }} {{ 'company' if t.reporting == 1 else 'companies' }} reporting{% else %}no actuals yet{% endif %}</p></div>
+  <h2>{{ t.outcome | capitalize }} · {{ t.unit }} · {{ t.period_type }}</h2>
+  <div class="kpis">
+    <div class="tile">
+      <p class="label">Expected at IC</p>
+      <p class="value">{{ sig(t.expected) if t.expected_count else '—' }}</p>
+      <p class="sub">{{ t.expected_count }} {{ 'company' if t.expected_count == 1 else 'companies' }} with a baseline</p>
+    </div>
+    <div class="tile">
+      <p class="label">Reported so far</p>
+      <p class="value">{{ sig(t.actual) if t.reporting else '—' }}</p>
+      <p class="sub">{% if t.reporting %}{{ t.reporting }} {{ 'company' if t.reporting == 1 else 'companies' }} reporting{% else %}no eligible actuals{% endif %}</p>
+    </div>
+    <div class="tile">
+      <p class="label">Change vs IC · matched companies only</p>
+      <p class="value">{% if t.matched %}{{ '%+d' % t.variance_pct if t.variance_pct else '0' }}%{% else %}—{% endif %}</p>
+      <p class="sub">{% if t.matched %}{{ t.matched }} matched {{ 'company' if t.matched == 1 else 'companies' }} · {{ sig(t.actual_matched) }} reported vs {{ sig(t.expected_matched) }} expected{% else %}no comparable pairs{% endif %}</p>
+    </div>
+  </div>
   {% endfor %}
-  {% if not v.totals %}<div class="tile"><p class="label">Expected impact</p><p class="value">—</p><p class="sub">no quantified outcomes on record</p></div>{% endif %}
+  {% if not v.totals %}<p class="lede">No outcomes eligible for fund totals.</p>{% endif %}
 </section>
 
 <section class="card" aria-labelledby="h-companies">
   <h2 id="h-companies">Expected vs actual, company by company</h2>
-  <p class="lede">Expectations are those set before the investment committee; actuals come from assessments made once the company was invested. Ranges are P10–P90.</p>
+  <p class="lede">The baseline is the pre-investment forecast. Actuals use reported results, not updated forecasts. The latest period per company is shown, so dates can differ. Ranges are P10–P90.</p>
   {% if v.companies %}
   <div class="table-wrap"><table class="lp">
     <caption class="sr-only">Expected vs actual impact by portfolio company</caption>
@@ -45,9 +61,16 @@ table.lp td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
       {% for r in rows %}
       <tr>
         {% if loop.first %}<th scope="row" rowspan="{{ rows | length }}">{{ c.company }}<br><small class="muted">{{ [c.sector, c.geography, c.stage] | select | join(' · ') }}</small></th>{% endif %}
-        <td>{{ r.outcome or '—' }}{% if r.unit %}<br><small class="muted">{{ r.unit }}</small>{% endif %}</td>
-        <td class="num">{% if r.expected %}{{ sig(r.expected.p50) }}<br><small class="muted">{{ sig(r.expected.p10) }} – {{ sig(r.expected.p90) }}</small>{% else %}—{% endif %}</td>
-        <td class="num">{% if r.actual %}{{ sig(r.actual.p50) }}<br><small class="muted">{{ r.actual.period }}</small>{% else %}—{% endif %}</td>
+        <td>{{ r.outcome or '—' }}</td>
+        {% for level in (r.expected, r.actual) %}
+        <td class="num">
+          {% if level %}
+          {{ sig(level.p50) }} {{ level.unit or 'unknown unit' }}
+          {% if loop.first %}<br><small class="muted">{{ sig(level.p10) }} – {{ sig(level.p90) }}</small>{% endif %}
+          <br><small class="muted">{{ level.period or 'period unknown' }}{% if r.outcome == 'people' %} · {{ level.stakeholder or 'stakeholder unknown' }}{% endif %}</small>
+          {% else %}—{% endif %}
+        </td>
+        {% endfor %}
         <td>{% if r.status %}<span class="status-{{ r.status.split(' ')[0] }}">{{ r.status }}</span>{% if r.variance_pct is defined and r.variance_pct is not none %}<br><small class="muted">{{ '%+d' % r.variance_pct }}%</small>{% endif %}{% else %}—{% endif %}</td>
         {% if loop.first %}<td class="num" rowspan="{{ rows | length }}">{{ c.evidence_quality if c.evidence_quality is not none else '—' }}{% if c.evidence_quality is not none %}/100{% endif %}</td>
         <td rowspan="{{ rows | length }}">{% if c.ic_decision %}{{ 'Approved' if c.ic_decision.kind == 'approval' else 'Declined' }} by {{ c.ic_decision.author }}<br><small class="muted">{{ c.ic_decision.created_at[:10] }}</small>{% else %}—{% endif %}</td>{% endif %}
@@ -60,7 +83,8 @@ table.lp td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
 </section>
 
 <footer class="footer">
-  <p style="margin:0 0 4px">Methodology 2.0: expected impact = reach × depth × duration × (1 − deadweight) × attribution × probability of success, with ranges set by the evidence level of each figure. Totals add company P50s per unit and are indicative.</p>
+  <p style="margin:0 0 4px">Methodology 2.0: expected impact = reach × depth × duration × (1 − deadweight) × attribution × probability of success. Reported results have no forward-looking success discount.</p>
+  <p style="margin:0 0 4px">Totals add the latest eligible company P50s, not a common-period portfolio estimate. Unclear periods, missing units or populations, and missing values are excluded. Change compares the same companies on both sides, with matching units, populations and period types and a positive baseline.</p>
   <p style="margin:0">Generated by Impact Vision from the company record.</p>
 </footer>
 </main>

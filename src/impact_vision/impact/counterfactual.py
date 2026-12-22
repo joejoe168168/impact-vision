@@ -3,11 +3,10 @@
 Produces a structured "what would have happened anyway?" estimate for an
 impact claim. Real counterfactual evaluation requires RCTs or
 quasi-experiments (DID, RDD, propensity-score matching) that no template
-can substitute for. What this module *does* provide is a defensible
-working estimate using GIIN's *additionality* heuristics, so that GPs can
-benchmark a deal's net additionality before commissioning a full eval.
+can substitute for. This module provides scenarios for sensitivity analysis.
+The local percentages are neither GIIN benchmarks nor empirical estimates.
 
-Three template families are supported, mirroring the GIIN COMPASS guide:
+Three local template families are supported:
   1. **Investor additionality** (financial)
   2. **Enterprise additionality** (would the activity have happened anyway?)
   3. **Beneficiary additionality** (would the user have used something else?)
@@ -86,7 +85,7 @@ def estimate_investor_additionality(input_data: CounterfactualInput) -> Counterf
         net_outcome_unit=input_data.target_outcome_unit,
         rationale=rationale,
         references=[
-            "GIIN COMPASS — The Methodology for Comparing and Assessing Impact (2020)",
+            "GIIN COMPASS (2021; context only, not the source of local percentages)",
             "Brest & Born, 'Unpacking the Impact in Impact Investing' (SSIR, 2013)",
         ],
     )
@@ -116,7 +115,7 @@ def estimate_enterprise_additionality(input_data: CounterfactualInput) -> Counte
         net_outcome_value=net,
         net_outcome_unit=input_data.target_outcome_unit,
         rationale=rationale,
-        references=["GIIN COMPASS Methodology (2020)"],
+        references=["GIIN COMPASS (2021; context only, not the source of local percentages)"],
     )
 
 
@@ -144,7 +143,7 @@ def estimate_beneficiary_additionality(input_data: CounterfactualInput) -> Count
         net_outcome_unit=input_data.target_outcome_unit,
         rationale=rationale,
         references=[
-            "GIIN COMPASS Methodology (2020)",
+            "GIIN COMPASS (2021; context only, not the source of local percentages)",
             "Karlan & Goldberg — 'Microfinance Evaluation Strategies' (J-PAL, 2011)",
         ],
     )

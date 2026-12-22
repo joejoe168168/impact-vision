@@ -9,6 +9,9 @@ severity × likelihood (1–9); 6 or more is material.
 Material impacts with no disclosed control go into the evidence plan
 ("show how you manage X"). They never fail a deal on their own: a missing
 disclosure is a question to ask, not a finding.
+
+Sector-wide checks apply by default. Narrower activities require a positive
+text cue before scoring. Absence of such a cue is not evidence of safety.
 """
 from __future__ import annotations
 
@@ -35,6 +38,23 @@ def _band(score: int) -> str:
     return "high" if score >= MATERIAL_AT else "medium" if score >= 3 else "low"
 
 
+def _applies(item: dict[str, Any], sentences: list[str]) -> bool:
+    """Require stated activity, not a plan, a denial, or a substring of another word."""
+    from impact_vision.impact.negation import asserts
+
+    if "when_any" not in item:
+        return True
+    for cue in item["when_any"]:
+        # Literal catalogue terms; tolerate hyphens and spaces in compound names.
+        body = r"[\s‐‑-]+".join(re.escape(word) for word in cue.split())
+        if cue.isascii():
+            body = rf"\b{body}\b(?![‐‑-]free\b)"
+        pattern = re.compile(body, re.IGNORECASE)
+        if any(asserts(pattern, sentence) for sentence in sentences):
+            return True
+    return False
+
+
 def assess_negative_impacts(sector: str, text: str) -> dict[str, Any]:
     """Score the sector's potential negative impacts against the company's own text."""
     from impact_vision.tools.impact.common import normalize_sector
@@ -48,6 +68,8 @@ def assess_negative_impacts(sector: str, text: str) -> dict[str, Any]:
     sentences = [x.strip(" -•*\t") for x in re.split(r"(?<=[.!?。])\s+|\n+", text or "") if x.strip()]
     rows = []
     for item in items:
+        if not _applies(item, sentences):
+            continue
         # A control counts only where the company states it has one: "we do not
         # yet have a client protection policy" is the absence of a control.
         controls = []

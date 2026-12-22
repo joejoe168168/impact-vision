@@ -233,6 +233,55 @@ def test_upload_filename_is_sanitised(client):
     assert Path(saved["path"]).parent == uploads_dir()
 
 
+@pytest.mark.parametrize("filename", ["投資報告.PDF", "🌱.csv", "期末資料" * 100 + ".xlsx"])
+def test_upload_preserves_extension_and_original_display_name(client, filename):
+    response = client.post("/api/v1/chat/uploads", files={"files": (filename, b"fixture")})
+    assert response.status_code == 200
+    item = response.json()["files"][0]
+    stored = item["stored_name"]
+    assert item["name"] == filename
+    assert Path(stored).suffix == Path(filename).suffix.lower()
+    assert len(stored.encode("utf-8")) <= 255
+    assert Path(item["path"]).read_bytes() == b"fixture"
+
+
+def test_unicode_upload_reaches_offline_assessment(client):
+    deck = b"# Example Solar\nWe installed 600 solar panels and reached 800 households in 2025."
+    upload = client.post("/api/v1/chat/uploads", files={"files": ("項目報告.md", deck)})
+    name = upload.json()["files"][0]["stored_name"]
+    res = client.post("/api/v1/chat/assess", json={"stored_name": name, "name": "Example Solar"})
+    assert res.status_code == 200, res.text
+    report = res.json()
+    assert report["source"] == "項目報告.md"
+    assert report["inputs"]["stored_names"] == [name]
+    assert report["summary"]["gate"]
+
+
+def test_upload_retries_collisions_and_resolves_legacy_names(client, monkeypatch):
+    from impact_vision.web import chat_api, reports_api
+
+    # Same names, names sanitised to the same stem, and even a repeated generated ID.
+    ids = iter(["a" * 24, "a" * 24, "b" * 24, "c" * 24])
+    monkeypatch.setattr(chat_api, "token_hex", lambda _: next(ids))
+    files = [("files", ("Memo A.txt", b"first")), ("files", ("Memo A.txt", b"second")),
+             ("files", ("Memo_A.txt", b"third"))]
+    res = client.post("/api/v1/chat/uploads", files=files)
+    assert res.status_code == 200
+    names = [entry["stored_name"] for entry in res.json()["files"]]
+    assert len(set(names)) == 3
+    legacy = "20260101-120000-" + "x" * 116 + ".txt"
+    (chat_api.uploads_dir() / legacy).write_bytes(b"legacy")
+
+    def inspect_sources(sources, *, label, **kwargs):
+        return {"contents": [s.read_text(encoding="utf-8") for s in sources], "label": label}
+
+    monkeypatch.setattr(reports_api, "create_report", inspect_sources)
+    res = client.post("/api/v1/chat/assess", json={"stored_names": names + [legacy]})
+    assert res.status_code == 200
+    assert res.json()["contents"] == ["first", "second", "third", "legacy"]
+    assert res.json()["label"] == "Memo_A.txt + " * 3 + "x" * 116 + ".txt"
+
+
 def test_upload_refuses_non_document_types(client):
     response = client.post("/api/v1/chat/uploads", files={"files": ("tool.exe", b"MZ", "application/octet-stream")})
     assert response.status_code == 415

@@ -10,6 +10,7 @@ Reference: https://www.esgdc.org/metrics/
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -250,14 +251,11 @@ def get_edci_metrics(
 EDCI_2027_SUPPLEMENTAL_METRICS: list[EDCIMetric] = [
     EDCIMetric(
         id="EDCI-G2",
-        name="AI Adoption & Responsible AI Governance",
+        name="Artificial Intelligence Use: Codified Policies",
         category="governance",
-        description=(
-            "2027 EDCI / ILPA refresh field: board/management AI governance policy, "
-            "human-in-the-loop controls, and responsible AI risk assessment."
-        ),
-        unit="Yes/No + policy scope",
-        data_points=["AI governance policy", "Responsible AI risk controls"],
+        description="Optional 2027 EDCI pilot: is AI use governed by codified policies?",
+        unit="Yes/No/N.A.",
+        data_points=["Written AI-use policy", "Staff communication and oversight", "Evidence for any N.A. answer"],
         required=False,
         reporting_cycle="2027",
     ),
@@ -266,8 +264,8 @@ EDCI_2027_SUPPLEMENTAL_METRICS: list[EDCIMetric] = [
         name="PCAF Attribution Denominator (EVIC / Total Equity + Debt)",
         category="environment",
         description=(
-            "2027 EDCI / ILPA Portfolio Company refresh field: enterprise value including cash (EVIC) "
-            "or total balance-sheet equity + debt enabling LP Scope 3 Category 15 attribution."
+            "Local attribution-evidence prompt, not a standalone official EDCI KPI. "
+            "Use the official template and an asset-specific PCAF denominator."
         ),
         unit="currency",
         data_points=["Enterprise value including cash (EVIC)", "Total equity + debt"],
@@ -283,25 +281,44 @@ def assess_edci_2027_readiness(
     document_text: str = "",
     reported_data: dict[str, str] | None = None,
 ) -> dict[str, object]:
-    """Screen readiness for the 2027 EDCI + ILPA Portfolio Company refresh additions."""
+    """Screen two 2027-related inputs; never certify a submission or verify a policy."""
     base = assess_edci_coverage(reported_data=reported_data, company_description=description, document_text=document_text)
     combined = f"{description}\n{document_text}".lower()
     reported = {str(k).strip().upper(): str(v) for k, v in (reported_data or {}).items()}
-    ai_gov = "EDCI-G2" in reported or any(
-        k in combined for k in ("ai governance", "responsible ai", "eu ai act", "human-in-the-loop", "ai policy")
-    )
-    pcaf_denom = "EDCI-E8" in reported or any(
-        k in combined for k in ("evic", "enterprise value including cash", "pcaf attribution", "financed emissions")
-    )
+    ai_answer = reported.get("EDCI-G2", "").strip().casefold()
+    na = ai_answer.replace(".", "").replace("/", "")
+    if ai_answer in {"y", "yes"}:
+        ai_status = "reported_yes_unverified"
+    elif ai_answer in {"n", "no"}:
+        ai_status = "reported_no"
+    elif na == "na" or ai_answer == "not applicable":
+        ai_status = "reported_not_applicable_review_no_use"
+    elif ai_answer:
+        ai_status = "invalid_answer"
+    elif any(k in combined for k in ("ai governance", "responsible ai", "ai-use policy", "ai policy")):
+        ai_status = "unverified_mention"
+    else:
+        ai_status = "missing"
+    raw_denom = reported.get("EDCI-E8", "").strip()
+    try:
+        denominator = float(raw_denom)
+        pcaf_denom = math.isfinite(denominator) and denominator > 0
+    except ValueError:
+        pcaf_denom = False
     return {
         "reporting_cycle": "2027-preview",
         "core_2026_coverage_pct": base["coverage_pct"],
-        "ai_governance_ready": ai_gov,
+        "ai_policy_response_status": ai_status,
+        "ai_governance_ready": ai_status == "reported_yes_unverified",
         "pcaf_attribution_ready": pcaf_denom,
-        "ilpa_2027_refresh_note": (
-            "ILPA Portfolio Company Metrics Template (final due January 2027) converges ESG/diversity "
-            "data onto EDCI core fields plus AI governance (EDCI-G2) and PCAF attribution (EDCI-E8)."
+        "pcaf_attribution_status": "reported_positive_unverified" if pcaf_denom else (
+            "invalid_or_nonpositive" if raw_denom else "missing"
         ),
+        "ilpa_2027_refresh_note": (
+            "Partial preview, not an official submission. EDCI's 2027 template includes optional AI Use "
+            "and places investment attribution inputs on its main data tab. Check the issuer template for exact fields."
+        ),
+        "source_url": "https://www.esgdc.org/metrics/",
     }
 
 

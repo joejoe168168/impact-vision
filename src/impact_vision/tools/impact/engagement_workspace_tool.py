@@ -16,9 +16,8 @@ agent / MCP client can drive the whole Track 1 flow with a single tool:
 * ``attach_document`` / ``add_note`` / ``record_decision`` / ``record_override``
   — wire into the evidence vault and audit trail.
 
-The tool keeps a **single module-level workspace** so consecutive calls
-operate on the same state, mirroring the pattern used by the v3
-verification workspace tool.
+The engagement and ToC tools and the web views share persisted state, not
+a live workspace. Each call resolves the workspace for its current tenant.
 """
 
 from __future__ import annotations
@@ -38,17 +37,12 @@ from impact_vision.impact.engagements import (
 from impact_vision.tools.base import BaseTool, ToolExecutionContext, ToolResult
 
 
-_DEFAULT_WORKSPACE: EngagementWorkspace | None = None
-
-
 def _workspace() -> EngagementWorkspace:
-    global _DEFAULT_WORKSPACE
-    if _DEFAULT_WORKSPACE is None:
-        from impact_vision.impact.state_store import get_state_store
+    """Restore this caller's workspace without retaining another request's store guard."""
+    from impact_vision.impact.identity import current_tenant
+    from impact_vision.impact.state_store import get_state_store
 
-        # Persisted (W5.3): consultant work survives a restart.
-        _DEFAULT_WORKSPACE = EngagementWorkspace(store=get_state_store())
-    return _DEFAULT_WORKSPACE
+    return EngagementWorkspace(tenant_id=current_tenant(), store=get_state_store())
 
 
 EngagementAction = Literal[

@@ -13,10 +13,10 @@ expected_cost_reduction: ">30%"
 source: Commission Delegated Regulation (EU) 2026/1563 (revised ESRS), OJ 2026-09-21; in force 2026-11-10; mandatory for financial years beginning on or after 2027-01-01
 source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj
 last_verified: "2026-10-06"
-source_note: Datapoint rows are the named ESRS disclosure requirements used for screening. Verify codes against the Regulation's annex before filing; no placeholder rows are generated.
-standard_counts: {ESRS 2: 80, E1: 55, E2: 30, E3: 30, E4: 30, E5: 30, S1: 55, S2: 30, S3: 30, S4: 30, G1: 30}
+source_note: Four local reference examples only, not a complete disclosure mapping or a list of mandatory requirements. E1-8-S1/S2/S3 are local subdivisions of revised E1-8 (Annex I, p. 72), not official taxonomy tags. Assess materiality and phase-ins separately.
+legacy_reference_standards: [ESRS 2, E1, E2, E3, E4, E5, S1, S2, S3, S4, G1]
 datapoints:
-  - {datapoint_id: ESRS2-GOV-1, standard: ESRS 2, name: Governance roles, mandatory: true, phase_in: null, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}
-  - {datapoint_id: E1-6-S1, standard: E1, name: Gross Scope 1 GHG emissions, mandatory: true, phase_in: null, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}
-  - {datapoint_id: E1-6-S2, standard: E1, name: Gross Scope 2 GHG emissions, mandatory: true, phase_in: null, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}
-  - {datapoint_id: E1-6-S3, standard: E1, name: Gross Scope 3 GHG emissions, mandatory: true, phase_in: first-year relief, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}
+  - {datapoint_id: ESRS2-GOV-1, standard: ESRS 2, name: Governance roles, mandatory: null, phase_in: null, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}
+  - {datapoint_id: E1-8-S1, standard: E1, name: Gross Scope 1 GHG emissions, mandatory: null, phase_in: null, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}
+  - {datapoint_id: E1-8-S2, standard: E1, name: Gross Scope 2 GHG emissions, mandatory: null, phase_in: null, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}
+  - {datapoint_id: E1-8-S3, standard: E1, name: Gross Scope 3 GHG emissions, mandatory: null, phase_in: null, removed_in_simplification: false, source: Delegated Regulation (EU) 2026/1563, source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj}

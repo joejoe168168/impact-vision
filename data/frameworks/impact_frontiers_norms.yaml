@@ -1,20 +1,30 @@
 # Impact Frontiers — Impact Performance Reporting Norms (IPRN)
 # Industry reporting norms for private-market impact funds (PE, VC, private credit, real assets).
-as_of: "2026-12-05"
-last_verified: "2026-12-05"
+as_of: "2026-12-12"
+last_verified: "2026-12-12"
 standard_id: IMPACT_FRONTIERS_IPRN
 version: "1.0"
-published_date: "2024-04-16"
-source: "Impact Frontiers, Impact Performance Reporting Norms for Investing for Positive Impact in Private Markets"
-source_url: https://impactfrontiers.org/norms/impact-performance-reporting-norms/
+published_date: "2024-04-12"
+source: "Impact Frontiers, Impact Performance Reporting Norms Version 1"
+source_url: https://impactfrontiers.org/work/impact-performance-reporting
+sections_url: https://impactreporting.org/what-to-report/
+consultation_url: https://impactreporting.org/report/iprn-consultation-draft-2027/
 scope_note: >-
-  Developed through multi-year consultation with 500+ GP, LP, and assurance practitioners, building on the IMP
-  Five Dimensions, GIIN IRIS+, and IFC Operating Principles for Impact Management (OPIM). Establishes shared
-  expectations for GP-to-LP impact performance reports in private markets, with optional independent assurance
-  under ISSA 5000 / ISAE 3000.
+  The five local groups and their legacy IDs are not official IPRN section numbers.
+  Coverage counts cues or user confirmations, not conformance or assurance.
+  In particular, the screen does not assess case-study selection or verify an independent review.
+  The 2027 consultation draft is not applied.
+reference_sections:
+  - {number: 1, title: "Entity Overview & Impact Thesis"}
+  - {number: 2, title: "Impact Management Approach"}
+  - {number: 3, title: "Impact Performance"}
+  - {number: 4, title: "Governance"}
+  - {number: 5, title: "Case Studies"}
+  - {number: 6, title: "Independent Review", optional: true}
+# Preserve legacy IDs and cue order for existing structured_inputs and local coverage comparisons.
 pillars:
   - id: entity_overview_thesis
-    title: "1. Entity Overview & Impact Thesis"
+    title: "Local A: Entity overview and thesis"
     requirements:
       - id: iprn_1_1
         title: "Reporting boundary, fund vehicle scope, and reporting period"
@@ -26,7 +36,7 @@ pillars:
         title: "Alignment with external goals and taxonomies (SDGs, IRIS+ themes)"
         cues: ['\bsdg\s*\d+\b|\bsustainable development goals?\b', '\biris\+?\b']
   - id: impact_management_approach
-    title: "2. Impact Management Approach"
+    title: "Local B: Impact management"
     requirements:
       - id: iprn_2_1
         title: "Pre-investment impact screening, due diligence, and IC integration"
@@ -38,7 +48,7 @@ pillars:
         title: "Exit sustainability and impact durability approach"
         cues: ['\b(?:exit|post[- ]exit|impact durability|opim\s*[78]|responsible exit)\b']
   - id: portfolio_asset_performance
-    title: "3. Portfolio & Asset-Level Impact Performance"
+    title: "Local C: Portfolio and asset performance"
     requirements:
       - id: iprn_3_1
         title: "Actual vs. baseline and actual vs. target / expected performance comparison"
@@ -53,7 +63,7 @@ pillars:
         title: "Explanation of underperforming assets and material variances"
         cues: ['\b(?:variances?|underperform\w*|shortfalls?|below expected|deviations?|challenges?)\b']
   - id: investor_contribution
-    title: "4. Investor Contribution"
+    title: "Local D: Investor contribution"
     requirements:
       - id: iprn_4_1
         title: "Investor contribution strategy and channels (signalling, active engagement, market growth, flexible capital)"
@@ -62,7 +72,7 @@ pillars:
         title: "Evidence of investor actions taken during the reporting period (distinct from enterprise impact)"
         cues: ['\b(?:enterprise contribution|covenant|esg action plan|100[- ]day plan|governance support|stewardship)\b']
   - id: governance_negative_impacts
-    title: "5. Governance, Verification & Negative Impacts"
+    title: "Local E: Governance, review and adverse impacts"
     requirements:
       - id: iprn_5_1
         title: "Material negative / unintended impacts, ESG incidents, and remediation"

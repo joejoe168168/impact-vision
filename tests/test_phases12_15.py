@@ -1,6 +1,8 @@
 """Regression tests for Phases 12-15 (fund workflow, frameworks, AI, platform)."""
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from impact_vision.impact.counterfactual import (
@@ -103,7 +105,8 @@ class TestPCAF:
             FinancedEmissionsInput(
                 company_name="B", asset_class="business_loans",
                 outstanding_investment_eur=5_000_000,
-                enterprise_value_eur=20_000_000,
+                issuer_is_listed=False, total_equity_and_debt_eur=20_000_000,
+                allow_revenue_proxy=True,
                 company_revenue_eur=30_000_000,
                 sector="energy",
             ),
@@ -118,16 +121,19 @@ class TestPCAF:
 
 
 class TestSBTi:
-    def test_aligned_target(self):
+    def test_corporate_numeric_screen_not_validation(self):
         claim = SBTiClaim(
             company_name="GreenCo",
             base_year=2020, target_year_near_term=2030,
             near_term_pct_reduction=50.0,
             target_year_net_zero=2045, net_zero_pct_reduction=95.0,
+            scope1_2_covered=True, scope1_2_target_coverage_pct=100,
+            scope3_target_coverage_pct=70,
             scope3_covered=True, scope3_pct_of_inventory=60.0,
         )
-        result = check_sbti_alignment(claim)
-        assert result.overall_alignment == "aligned"
+        result = check_sbti_alignment(claim, today=date(2026, 12, 12))
+        assert result.overall_alignment == "screen_met"
+        assert "not SBTi validation" in result.scope_note
         assert result.near_term_pass and result.net_zero_pass
 
     def test_below_15c_pathway(self):
@@ -136,9 +142,9 @@ class TestSBTi:
             base_year=2020, target_year_near_term=2030,
             near_term_pct_reduction=20.0,
         )
-        result = check_sbti_alignment(claim)
+        result = check_sbti_alignment(claim, today=date(2026, 12, 12))
         assert result.near_term_pass is False
-        assert result.overall_alignment != "aligned"
+        assert result.overall_alignment == "screen_failed"
 
 
 class TestEUTaxonomy:
@@ -324,7 +330,8 @@ class TestEdgeCases:
         from impact_vision.impact.frameworks.pcaf import rollup_pcaf
         r = rollup_pcaf([])
         assert r.company_count == 0
-        assert r.total_financed_emissions_tco2e == 0.0
+        assert r.total_financed_emissions_tco2e is None
+        assert r.status == "insufficient_data"
 
     def test_pcaf_no_emissions_and_no_revenue_is_flagged(self):
         from impact_vision.impact.frameworks.pcaf import (
@@ -333,10 +340,10 @@ class TestEdgeCases:
         r = rollup_pcaf([FinancedEmissionsInput(
             company_name="X", asset_class="business_loans",
             outstanding_investment_eur=1_000_000,
-            enterprise_value_eur=10_000_000,
+            issuer_is_listed=True, enterprise_value_eur=10_000_000,
         )])
-        assert r.total_financed_emissions_tco2e == 0.0
-        assert r.entries[0].notes  # should carry a follow-up flag
+        assert r.total_financed_emissions_tco2e is None
+        assert "reported_emissions_tco2e" in r.entries[0].notes
 
     def test_sbti_insufficient_data(self):
         from impact_vision.impact.frameworks.sbti import (

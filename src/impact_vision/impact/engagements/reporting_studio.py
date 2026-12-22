@@ -562,15 +562,18 @@ def _content_index_universe(framework: str) -> list[dict]:
             for disclosure in standard.disclosures
         ]
     if framework == "esrs":
-        from impact_vision.impact.frameworks.esrs import load_simplified_datapoints
+        from impact_vision.impact.frameworks.esrs import get_esrs_standards
 
+        # The unversioned index is a Set 1 checklist. Do not mix in a few
+        # revised-ESRS reference examples or assume every topic is mandatory.
         return [
             {
-                "topic": row.datapoint_id,
-                "requirement_ref": row.datapoint_id,
-                "mandatory": row.mandatory,
+                "topic": f"ESRS2-{item.code}" if standard.code == "ESRS 2" else item.code,
+                "requirement_ref": item.code,
+                "mandatory": None,
             }
-            for row in load_simplified_datapoints()
+            for standard in get_esrs_standards()
+            for item in standard.disclosures
         ]
     if framework == "issb":
         from impact_vision.impact.frameworks.issb_ifrs_s1 import IFRS_S1
@@ -610,12 +613,26 @@ def build_content_index(
         rows.append(
             {**item, "chapter": chapter, "status": status, "reason": reason, "also_satisfies": []}
         )
-    return {"framework": framework, "rows": rows}
+    index = {"framework": framework, "rows": rows}
+    if framework == "esrs":
+        index["basis"] = "ESRS Set 1 local checklist only; applicability and revised ESRS not assessed."
+    return index
 
 
 def completeness_check(framework: str, covered: dict) -> dict:
     index = build_content_index(framework, covered)
     complete = sum(row["status"] == "disclosed" for row in index["rows"])
+    if framework == "esrs":
+        return {
+            "framework": framework,
+            "basis": index["basis"],
+            "complete_pct": None,
+            "checklist_rows_marked": complete,
+            "checklist_rows_total": len(index["rows"]),
+            "mandatory_gaps": None,
+            "encouraged_gaps": None,
+            "applicability_review": index["rows"],
+        }
     return {
         "framework": framework,
         "complete_pct": round(100 * complete / len(index["rows"]), 1) if index["rows"] else 100,

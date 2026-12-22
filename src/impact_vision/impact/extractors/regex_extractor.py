@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from impact_vision.impact.expected_impact import _SP, _ZH_DIGITS, _number
+from impact_vision.impact.expected_impact import _SP, _ZH_DIGITS, _label_number, _number
 from impact_vision.impact.extractors.base import (
     ClaimCategory,
     ClaimExtractor,  # noqa: F401 — re-exported protocol for documentation / subclassing
@@ -134,6 +134,12 @@ _CERTIFICATION_RE = re.compile(
 )
 
 
+def _quantity_matches(text: str) -> list[re.Match[str]]:
+    """Filter labels before de-duplication so a real value later on the line still wins."""
+    return [m for m in _NUMBER_UNIT.finditer(text)
+            if not _label_number(text, m.start(), m.group("value"), m.end())]
+
+
 def _extract_year(window: str) -> int | None:
     m = _YEAR_RE.search(window)
     return int(m.group()) if m else None
@@ -166,7 +172,7 @@ class RegexExtractor:
         seen: set[str] = set()
 
         matches: list[tuple[int, str, str | None, str]] = [
-            (m.start(), m.group("value"), None, m.group("unit")) for m in _NUMBER_UNIT.finditer(text)]
+            (m.start(), m.group("value"), None, m.group("unit")) for m in _quantity_matches(text)]
         matches += [(m.start(), m.group("value"), m.group("scale"),
                      "households" if m.group("hh") else _ZH_PEOPLE_UNITS[m.group("noun")])
                     for m in _ZH_NUMBER_UNIT.finditer(text)]

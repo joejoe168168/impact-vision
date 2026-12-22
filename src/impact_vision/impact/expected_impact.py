@@ -4,8 +4,8 @@ v1 scores describe disclosure. This module answers the IC questions:
 
 * **How much change?**  ``reach × depth × duration × (1 − deadweight) ×
   attribution × probability of success`` (Impact Multiple of Money
-  structure), in natural units: depth-weighted person-years for people,
-  tCO2e for climate.
+  structure), in natural units: depth-weighted years of the counted
+  stakeholder (not always an individual), tCO2e for climate.
 * **How sure are we?**  Every factor is a lognormal whose spread follows the
   NESTA evidence level of the claim it came from; a seeded Monte Carlo gives
   P10 / P50 / P90. Evidence quality (0–100) is reported beside impact and
@@ -23,7 +23,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
@@ -85,7 +85,7 @@ _PEOPLE_RE = re.compile(
 # Chinese: "3,200 名長者" / "3200名长者" / "一萬二千名長者"
 _ZH_DIGITS = "〇零一二兩两三四五六七八九十百千萬万億亿"
 _PEOPLE_ZH = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|[" + _ZH_DIGITS + r"]+)\s*(萬|万|億|亿)?\s*(?:多|余|餘)?\s*[名位個个戶户]\s*(長者|长者|學生|学生|病人|農民|农民|居民|用戶|用户|婦女|妇女|兒童|儿童)")
-_CHANGE_WORDS = (r"higher|lower|more|less|fewer|increase[sd]?|reduction|reduced|decrease[sd]?|cut|"
+_CHANGE_WORDS = (r"higher|lower|more|less|fewer|increase[sd]?|reduction|reduced|reducing|decrease[sd]?|cut|"
                  r"improve(?:d|ment)?|gain(?:ed)?|uplift|ris(?:e|en)|rose|grew|growth|drop(?:ped)?|fell|"
                  r"fall(?:en)?|declin(?:e|ed)|lowered|sav(?:ed|ings)|down|up|better|faster")
 _DEPTH_RE = [
@@ -100,7 +100,10 @@ _CO2_RE = re.compile(_NUM + r"\s*(?:t|tonnes|tons|metric tons)\b\s*(?:of\s+)?(?:
 _CO2_UNIT_RE = re.compile(_NUM + r"\s*(?:tco2e?|tco₂e?)\b", re.I)
 _AVOID_WORDS = re.compile(r"avoid|reduc|sav|cut|replac|displac|abat|lower|offset|减排|減排", re.I)
 _TARGET_WORDS = re.compile(
-    r"\b(target|aim|plan|goal|will|by 20\d\d|next (?:three|two|five|\d+) years|over the next)\b|目標|目标|未來|未来",
+    r"\b(targets?|targeted|targeting|aims?|aiming|plans?|goals?|will|intends?|"
+    r"(?:planned|planning)(?=\s+(?:to\b|reach\b|coverage\b|impact\b|outcomes?\b|\d))|"
+    r"commit(?:ted)? to|projected|projections?|forecasts?|forecasted|expects?|expected to|hopes? to|"
+    r"by 20\d\d|next (?:three|two|five|\d+) years|over the next)\b|目標|目标|未來|未来|預計|预计",
     re.I)
 # A purpose clause is a goal, not a result: "USD 10m to reach 1 million students".
 _GOAL_BEFORE = re.compile(
@@ -114,10 +117,11 @@ _CUMULATIVE = re.compile(
     r"lifetime|in\s+total\s+since|over\s+(?:the\s+)?(?:past|last)\s+(?:\d+|two|three|four|five|six|ten)\s+years)\b"
     r"|累計|累计|至今|自成立以來|自成立以来", re.I)
 # Prefixed dollar signs first (R$, S$, A$ are not US dollars); a bare "$" must not follow a letter.
-_ASK_RE = re.compile(
+_CURRENCY = (
     r"(usd|us\$|hkd|hk\$|r\$|brl|s\$|sgd|a\$|aud|c\$|cad|nz\$|nzd|(?<![a-z])\$|eur|€|gbp|£|myr|rm|kes|inr|₹|cop|"
-    r"php|idr|cny|rmb|jpy|mxn|zar|ngn|ghs|thb|vnd|bdt|pkr|chf)\s*"
-    r"(\d+(?:\.\d+)?)\s*(m|mn|million|k|bn|billion)?\b", re.I)
+    r"php|idr|cny|rmb|jpy|mxn|zar|ngn|ghs|thb|vnd|bdt|pkr|chf)\s*")
+_ASK_RE = re.compile(_CURRENCY + r"(\d+(?:\.\d+)?)\s*(m|mn|million|k|bn|billion)?\b", re.I)
+_MONEY_BEFORE = re.compile(r"(?<![a-z])" + _CURRENCY + r"$|[¥₦₱₫]\s*$", re.I)
 _CURRENCY_ALIASES = {"US$": "USD", "HK$": "HKD", "R$": "BRL", "S$": "SGD", "A$": "AUD", "C$": "CAD", "NZ$": "NZD",
                      "$": "USD", "€": "EUR", "£": "GBP", "RM": "MYR", "₹": "INR", "RMB": "CNY"}
 
@@ -129,6 +133,75 @@ _ZH_BIG = {"萬": 10_000, "万": 10_000, "億": 100_000_000, "亿": 100_000_000}
 # Contexts where a count is accounts or traffic, not people served.
 _NOT_SERVED = re.compile(r"\b(?:registered|sign[- ]?ups?|signed\s+up|downloads?|downloaded|visits?|visitors|"
                          r"page\s*views|impressions|followers|waitlist(?:ed)?)\b", re.I)
+
+# The stakeholder can be the source of a count, not its unit ("complaints
+# from clients"). Match the role of this quantity, not an entire sentence:
+# a neighbouring served population is still eligible.
+_EVENT = (r"complaints?|grievances?|tickets?|incidents?|accidents?|injur(?:y|ies)|concerns?|"
+          r"fatalit(?:y|ies)|deaths?|disputes?|defaults?|evictions?|refunds?|claims?|feedback")
+_OBJECT = (rf"{_EVENT}|accounts?|visits?|applications?|transactions?|orders?|loans?|"
+           r"payments?|sessions?|calls?|requests?|cases?|surveys?|downloads?|subscriptions?")
+_BRIDGE = re.compile(
+    rf"\b(?:{_OBJECT}|from|by|for|among(?:st)?|to|per|against|across|with|involving|"
+    r"affecting|about|between|within|towards?|dollars?|euros?|tonnes?|kg|kwh|years?|months?)\b", re.I)
+_EVENT_BEFORE = re.compile(
+    rf"\b(?:(?:{_EVENT})\s*(?:[:–—-]\s*)?(?:(?:were|was|reported|filed|made|received|submitted|"
+    r"affecting|affected|involving|involved|from|by|among|to|of|against|for|in|with)\s+){0,4}|"
+    r"(?:injured|killed|harmed|displaced|evicted|excluded|denied)\s+)$", re.I)
+_EVENT_AFTER = re.compile(
+    rf"^\s*(?:(?:who|have|had|been|were|are|was|filed|lodged|raised|made|reported|submitted|"
+    rf"opened|sent|experienced|suffered|sustained|with|a|an|serious|formal|workplace|support|occupational)\s+){{0,5}}"
+    rf"(?:{_OBJECT}|complained|died|injured|killed|hurt|harmed|evicted|displaced|defaulted)\b"
+    r"|^\s*(?:投訴|投诉|受傷|受伤|死亡|身亡)", re.I)
+
+
+_DATE_OR_ID_PREFIX = re.compile(
+    r"[a-z_]$|\b(?:OI|PI|OD|PD|PDIV|FP|ISO|GRI|IRIS\+?)[- :#]+$|"
+    r"\b(?:\d{1,2}|(?:19|20)\d{2})[-/]\d{1,2}[-/]$|\b(?:19|20)\d{2}[-/]$", re.I)
+_YEAR_PREFIX = re.compile(
+    r"\b(?:in|during|as of|since|until|through|dated|fy|cy|q[1-4]|h[12]|(?:fiscal|calendar) year|"
+    r"year end(?:ing|ed)?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+    r"aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+\d{1,2},?)?)\s*$", re.I)
+_DOCUMENT_SUFFIX = re.compile(
+    r"^\s+(?:(?:annual|occupational|health|and|safety|training|engagement|satisfaction|feedback|"
+    r"compliance|impact|work|welfare|protection|performance|monitoring|registration)\s+){0,4}"
+    r"(?:returns?|reports?|statements?|surveys?|reviews?|records?|registers?|logs?|polic(?:y|ies)|"
+    r"permits?|licen[cs]es?|audits?|handbooks?|forms?|ledgers?|statistics|data|rosters?|census|"
+    r"counts?|headcount|totals?|turnover|files?|certificates?)\b", re.I)
+
+
+def _label_number(text: str, start: int, raw: str, end: int) -> bool:
+    """Reject identifiers, date tails and year-qualified labels, not every year-shaped count."""
+    before = text[max(0, start - 65):start]
+    if _DATE_OR_ID_PREFIX.search(before):
+        return True  # FY2025, PI4060, 2025-06-12, 31/12/2025
+    if not re.fullmatch(r"(?:19|20)\d{2}", raw):
+        return False  # "2,025 clients report ..." is explicitly a quantity.
+    if _YEAR_PREFIX.search(before):
+        return True
+    after = text[end:end + 100]
+    if re.match(r"^\s+report\s+(?:that\b|\d|better\b|higher\b|lower\b|improved\b)", after, re.I):
+        return False  # clients report a result; "report" is a verb
+    return bool(_DOCUMENT_SUFFIX.search(after))
+
+
+def _people_counts(text: str) -> list[re.Match[str]]:
+    return [m for m in _PEOPLE_RE.finditer(text) if not _label_number(text, m.start(), m.group(1), m.end())] + list(
+        _PEOPLE_ZH.finditer(text))
+
+
+def _non_reach(text: str, start: int, number_end: int, noun_start: int, end: int) -> bool:
+    """Shared count-role guard for modeled reach and client metric mappings."""
+    before, after = text[max(0, start - 96):start], text[end:end + 96]
+    bridge = text[number_end:noun_start].strip()
+    if (_MONEY_BEFORE.search(before) or _BRIDGE.search(bridge) or _NOT_SERVED.search(bridge)
+            or re.search(r"\b(?:potential|prospective|intended|expected|planned|projected)\b", bridge, re.I)):
+        return True
+    if _EVENT_BEFORE.search(before) or _EVENT_AFTER.search(after):
+        return True
+    # A clinic may genuinely treat injured people. An injury tally alone is not reach.
+    return bool(re.search(r"\b(?:injured|deceased|killed|displaced|evicted)\b", bridge, re.I)
+                and not re.search(r"\b(?:treated|served|supported|helped|reached)\s*$", before, re.I))
 
 
 def _zh_number(raw: str) -> float:
@@ -189,6 +262,9 @@ class OutcomeInputs:
     targets: list[str] = field(default_factory=list)
     sector: str = ""
     other_reach: list[Figure] = field(default_factory=list)  # largest figure for each other noun
+    depth_basis: str = "assumed_missing"
+    unlinked_outliers: list[Figure] = field(default_factory=list)
+    excluded_reach: list[Figure] = field(default_factory=list)
 
 
 def _claim_fields(claim: Any) -> tuple[str, int, bool, str]:
@@ -216,6 +292,78 @@ def _sentence_level(sentence: str) -> tuple[int, bool]:
     return level, bool(signals & {"third_party_verified", "audited", "certified"})
 
 
+_OTHER_METRIC = re.compile(
+    rf"\b(?:{_EVENT}|revenue|profit|turnover|valuation|ebitda|sales|share price|tco2e?|emissions?|"
+    r"water withdrawal|per kg)\b|營收|营收|利潤|利润|排放", re.I)
+_COHORT = re.compile(r"\b(?:" + "|".join(_PEOPLE) + r")\b|長者|长者|學生|学生|病人|農民|农民|居民|用戶|用户|婦女|妇女|兒童|儿童", re.I)
+_REFER_BACK = re.compile(r"\b(?:participants?|their|these|those|this cohort)\b|參加者|参加者|參與者|参与者|他們|他们", re.I)
+_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+_STUDY_OUTCOMES = {
+    "farmer": r"\b(?:yields?|harvests?|crop income)\b",
+    "student": r"\b(?:test scores?|maths?|literacy|learning|reading|attendance|exam scores?)\b",
+    "household": r"\b(?:household|energy (?:costs?|spend|bills?)|electricity (?:costs?|bills?))\b",
+}
+_COHORT_NAMES = {"smallholder": "farmer", "learner": "student", "pupil": "student", "home": "household"}
+
+
+def _link_depth(inp: OutcomeInputs, candidates: list[Figure], document: str, files: dict[str, str]) -> None:
+    """Prefer the reach claim, never a document-wide maximum. Allow an adjacent
+    cohort reference or a single compatible controlled study in a one-cohort
+    document. These are textual links for review, not proof of identical groups.
+    """
+    if not candidates:
+        return
+    reach = inp.reach
+    if not reach:
+        inp.depth, inp.depth_basis = candidates[0], "standalone"
+        return
+    inp.depth_basis = "assumed_unlinked"
+    noun = reach.noun.rstrip("s")
+    noun = _COHORT_NAMES.get(noun, noun)
+    reach_text = reach.text.strip().lower()
+    start = document.find(reach_text)
+    for candidate in sorted(candidates, key=lambda c: c.text != reach.text):
+        text = candidate.text.strip().lower()
+        if _OTHER_METRIC.search(text) or files.get(candidate.text, "") != files.get(reach.text, ""):
+            continue
+        counts = _people_counts(text)
+        groups = {m.group().rstrip("s") for m in _COHORT.finditer(text)}
+        groups = {_COHORT_NAMES.get(group, group) for group in groups}
+        if text == reach_text:
+            if len(counts) == 1 and groups == {noun}:
+                inp.depth, inp.depth_basis = candidate, "same_claim"
+                return
+            continue
+        # A second reach count is a different population until reconciled.
+        if counts or start < 0:
+            continue
+        end = start + len(reach_text)
+        pos = document.find(text, end)
+        if pos < 0:
+            continue
+        years, other_years = set(_YEAR.findall(reach_text)), set(_YEAR.findall(text))
+        if years and other_years and not years.intersection(other_years):
+            continue
+        adjacent = not document[end:pos].strip(" \t\n\r.!?。-•*")
+        # Household income is a welfare measure, not a count of households.
+        # Keep this common adjacent proxy for estimates, but require review.
+        if (adjacent and not inp.other_reach and len(candidates) == 1
+                and noun in {"people", "person", "individual"} and groups == {"household"}
+                and re.search(r"\bhousehold (?:income|expenditure|spending|savings)\b", text)):
+            inp.depth, inp.depth_basis = candidate, "household_proxy"
+            return
+        if groups and groups != {noun}:
+            continue
+        topical = noun in _STUDY_OUTCOMES and re.search(_STUDY_OUTCOMES[noun], text)
+        if adjacent and (groups or _REFER_BACK.search(text) or topical):
+            inp.depth, inp.depth_basis = candidate, "adjacent_cohort"
+            return
+        if (not inp.other_reach and len(candidates) == 1 and (groups or topical)
+                and _has_comparison(candidate)):
+            inp.depth, inp.depth_basis = candidate, "cohort_study"
+            return
+
+
 def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str = "",
                   full_text: str = "") -> OutcomeInputs:
     """Pick the company's headline reach, depth of change and tCO2e from its claims.
@@ -229,6 +377,7 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
     scoring_lower = (scoring_text or "").lower()
     seen: set[str] = set()
     rows: list[tuple[str, int, bool, str]] = []
+    files: dict[str, str] = {}
     for claim in claims:
         text, level, verified, category = _claim_fields(claim)
         key = text.strip().lower()
@@ -237,6 +386,7 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
         seen.add(key)
         if scoring_lower and key[:60] not in scoring_lower:
             continue  # problem statement / market context
+        files[text] = claim.get("source_file", "") if isinstance(claim, dict) else getattr(claim, "source_file", "")
         rows.append((text, level, verified, category))
     # Sentences the regex extractor missed (bullets, Chinese) still count.
     for sentence in re.split(r"(?<=[.!?。])\s+|\n+", scoring_text or ""):
@@ -249,12 +399,13 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
         rows.append((sentence, level, verified, ""))
 
     by_noun: dict[str, Figure] = {}
+    depths: list[Figure] = []
     for text, level, verified, category in rows:
-        is_target = category == "commitment" or bool(_TARGET_WORDS.search(text))
+        is_target = category in {"commitment", "intent"} or bool(_TARGET_WORDS.search(text))
         if is_target:
             out.targets.append(text)
             continue
-        for match in list(_PEOPLE_RE.finditer(text)) + list(_PEOPLE_ZH.finditer(text)):
+        for match in _people_counts(text):
             groups = match.groups()
             if match.re is _PEOPLE_RE and (groups[1] or "") == "m":
                 between = text[match.end(2):match.start(3)].strip().lower()
@@ -262,13 +413,16 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
                     continue  # "500 m of households" is metres, not 500 million
             value = _number(groups[0], groups[1] if len(groups) > 2 else None)
             noun = groups[-1].lower()
-            if "visit" in text[match.end():match.end() + 8].lower():
-                continue  # patient visits are not people
-            if value < 5:
-                continue
             if _GOAL_BEFORE.search(text[:match.start()]):
                 if text not in out.targets:
                     out.targets.append(text)  # what the money is meant to achieve, not what was achieved
+                continue
+            if _non_reach(text, match.start(), match.end(2) if groups[1] else match.end(1),
+                          match.start(3), match.end()):
+                if len(out.excluded_reach) < 10 and not any(f.text == text for f in out.excluded_reach):
+                    out.excluded_reach.append(Figure(value, text, level, verified, noun))
+                continue
+            if value < 5:
                 continue
             if _NOT_SERVED.search(text[match.end():match.end() + 24]) or _NOT_SERVED.search(
                     text[max(0, match.start() - 24):match.start()]):
@@ -291,11 +445,11 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
                 depth_val = min(effect * float(conv.get("per_sd", 0.4)), float(conv.get("cap", 0.5)))
         if depth_val is not None and 0 < depth_val <= 5:
             stated, depth_val = depth_val, min(depth_val, 1.0)
-            better = out.depth is None or (level, depth_val) > (out.depth.level, out.depth.value)
-            if better:
-                out.depth = Figure(depth_val, text, level, verified, raw_value=stated, effect_size=effect)
+            depths.append(Figure(depth_val, text, level, verified, raw_value=stated, effect_size=effect))
         for pattern in (_CO2_RE, _CO2_UNIT_RE):
             for m in pattern.finditer(text):
+                if _label_number(text, m.start(), m.group(1), m.end()):
+                    continue
                 if not _AVOID_WORDS.search(text) or re.search(r"\bper\s+(?:kg|unit|item)", text, re.I):
                     continue
                 value = _number(m.group(1), m.group(2))
@@ -307,6 +461,10 @@ def read_outcomes(claims: Iterable[Any], scoring_text: str = "", *, sector: str 
         generic = {str(n).lower() for n in (params().get("reach_noun_priority") or {}).get("generic", [])}
         ordered = sorted(by_noun.values(), key=lambda f: (f.noun in generic, -f.value))
         out.reach, out.other_reach = ordered[0], ordered[1:]
+    _link_depth(out, depths, scoring_lower, files)
+    out.unlinked_outliers = [
+        d for d in depths if (d.raw_value or 0) > 1 and (out.reach is None or d is not out.depth)
+    ]
     out.ask_usd, out.ask_text = _ask(full_text or scoring_text)
     return out
 
@@ -370,6 +528,15 @@ def _sigma(fig: Figure) -> float:
     return sigma
 
 
+def _has_comparison(fig: Figure | None) -> bool:
+    """Require an asserted evaluation on the change itself, not assurance on a count."""
+    if fig is None or fig.level < int(params()["deadweight"]["netted_from_level"]):
+        return False
+    from impact_vision.impact.extractors.regex_extractor import evidence_signals
+
+    return "controlled_evaluation" in evidence_signals(fig.text)
+
+
 def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool, actual: bool = False) -> list[Factor]:
     p = params()
     who = "tCO2e" if climate else stakeholder_label(primary.noun)
@@ -395,7 +562,9 @@ def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool, actual: bool
         else:
             du = p["depth_unknown"]
             factors.append(Factor("Depth of change", du["mean"], du["sigma"],
-                                  "no change measured: an assumed 10%", cap=1.0, why_key="why_depth_assumed"))
+                                  ("Provisional: no change linked to this cohort; "
+                                   f"{du['mean']:.0%} assumed, not measured."), cap=1.0,
+                                  why_key="why_depth_assumed"))
     dur: dict[str, dict[str, float]] = p.get("duration_years") or {}
     d = dur.get(inp.sector) or dur["default"]
     if climate and primary.cumulative:
@@ -405,11 +574,16 @@ def _factors(inp: OutcomeInputs, primary: Figure, *, climate: bool, actual: bool
         factors.append(Factor("Duration (years)", d["mean"], d["sigma"],
                               f"typical for {inp.sector or 'this sector'}",
                               why_key="why_duration", why_args={"sector": inp.sector or "-"}))
-    evidence_level = (inp.depth.level if (inp.depth is not None and not climate) else primary.level)
-    if evidence_level >= int(p["deadweight"]["netted_from_level"]):
+    change = primary if climate else inp.depth
+    evidence_level = change.level if change is not None else 1
+    if _has_comparison(change):
         factors.append(Factor("Without deadweight", 1.0, 0.0, "netted out by the comparison group", cap=1.0,
                               why_key="why_dw_netted"))
     else:
+        # The historical rubric gives some assurances a level-3 signal. It
+        # can tighten the measurement, not raise causal success probability.
+        if change and change.verified:
+            evidence_level = min(evidence_level, 2)
         dw = p["deadweight"]["default"]
         factors.append(Factor("Without deadweight", 1 - dw["mean"], dw["sigma"] * 0.5,
                               "no comparison group: ~30% would have happened anyway", cap=1.0,
@@ -480,13 +654,14 @@ def _words(sigma: float) -> str:
 # --------------------------------------------------------------------------- assessment
 
 def evidence_quality(inp: OutcomeInputs, claims: Iterable[Any]) -> dict[str, Any]:
+    """Retain the document-wide v2 rubric, without implying headline assurance."""
     cfg = params()["evidence_quality"]
     figures = [f for f in (inp.reach, inp.depth, inp.tco2e_per_year) if f is not None]
-    levels = [f.level for f in figures] or [max((_claim_fields(c)[1] for c in claims), default=1)]
+    levels = [f.level for f in figures] or [1]
     verified = any(f.verified for f in figures) or any(_claim_fields(c)[2] for c in claims)
     score = min(100, round(cfg["per_level"] * (sum(levels) / len(levels)) + (cfg["verified_bonus"] if verified else 0)))
     label = next(b["label"] for b in cfg["bands"] if score >= b["min"])
-    return {"score": score, "label": label, "levels": levels, "verified": verified}
+    return {"score": score, "label": label, "levels": levels, "verified": verified, "scope": "document"}
 
 
 def assess_expected_impact(
@@ -515,18 +690,32 @@ def assess_expected_impact(
     inp = read_outcomes(claims, scoring_text, sector=sector, full_text=full_text)
     from impact_vision.impact.consistency import plausibility_flags, plausibility_plan_items
 
-    flags = plausibility_flags(inp, geography)
+    # Standalone changes are not multiplied into an outcome. Never claim a
+    # numerical cap was applied to a figure that was not used.
+    flags = plausibility_flags(inp if inp.reach else replace(inp, depth=None), geography)
+    for excluded in inp.excluded_reach:
+        flags.append({
+            "kind": "not_reach", "severity": "note", "figure": "reach", "value": excluded.value,
+            "sentence": excluded.text,
+            "action": "Not counted as reach. Confirm the number of distinct recipients served.",
+        })
+    for figure in inp.unlinked_outliers:
+        flags.append({
+            "kind": "depth_unlinked", "severity": "note", "figure": "depth",
+            "value": figure.raw_value, "limit": 1.0, "sentence": figure.text,
+            "action": f"Check the source of the {figure.raw_value:.0%} change; it was not used in the estimate.",
+        })
     for flag in flags:
-        figure = {"reach": inp.reach, "tonnes": inp.tco2e_per_year}.get(flag["figure"])
-        if figure is not None and flag["severity"] == "doubt":
-            figure.doubt = True
+        flagged_figure = {"reach": inp.reach, "tonnes": inp.tco2e_per_year}.get(flag["figure"])
+        if flagged_figure is not None and flag["severity"] == "doubt":
+            flagged_figure.doubt = True
     seed = f"{company_name}|{scoring_text[:4000]}"
     outcomes: list[dict[str, Any]] = []
     if inp.reach is not None:
         factors = _factors(inp, inp.reach, climate=False)
         sim = _simulate(factors, seed + "|people")
         outcomes.append(_outcome_row("people", inp, inp.reach, factors, sim,
-                                     unit="depth-weighted person-years", per_usd=inp.ask_usd))
+                                     unit=_reach_unit(inp.reach.noun), per_usd=inp.ask_usd))
     if inp.tco2e_per_year is not None:
         factors = _factors(inp, inp.tco2e_per_year, climate=True)
         sim = _simulate(factors, seed + "|climate")
@@ -566,6 +755,21 @@ def stakeholder_label(noun: str) -> str:
     return _STAKEHOLDER_WORDS.get(noun, noun)
 
 
+def _reach_unit(noun: str) -> str:
+    """Preserve the denominator. No household size or employee multiplier is known."""
+    who = stakeholder_label(noun.strip().casefold())
+    if who in {"households", "home", "住戶", "住户", "家庭"}:
+        return "depth-weighted household-years"
+    if who in {"business", "businesses", "small business", "small businesses", "sme", "企業", "企业"}:
+        return "depth-weighted business-years"
+    if who in {"people", "persons", "individuals", "patients", "students", "learners", "pupils",
+               "children", "farmers", "smallholders", "residents", "women", "girls", "entrepreneurs",
+               "older people", "villagers", "employees", "workers"}:
+        return "depth-weighted person-years"
+    # A customer, client, tenant or borrower might itself be an organization.
+    return "depth-weighted stakeholder-years"
+
+
 def _outcome_row(kind: str, inp: OutcomeInputs, primary: Figure, factors: list[Factor],
                  sim: dict[str, Any], *, unit: str, per_usd: float | None) -> dict[str, Any]:
     row = {
@@ -585,6 +789,10 @@ def _outcome_row(kind: str, inp: OutcomeInputs, primary: Figure, factors: list[F
         "factors": [{"name": f.name, "median": f.median, "sigma": f.sigma, "why": f.why,
                      "why_key": f.why_key, "why_args": f.why_args} for f in factors],
     }
+    if kind == "people":
+        row["depth_basis"] = inp.depth_basis
+        row["depth_source"] = inp.depth.text if inp.depth else None
+        row["provisional"] = inp.depth is None or inp.depth_basis == "household_proxy"
     if per_usd:
         scale = per_usd / 1_000_000
         row["per_usd_1m"] = {k: sim[k] / scale for k in ("p10", "p50", "p90")}
@@ -608,13 +816,10 @@ def _evidence_plan(inp: OutcomeInputs, outcomes: list[dict[str, Any]], eq: dict[
                          "why": f"Depth of change is assumed, and it carries "
                                 f"{_share(people, 'Depth of change')} of the uncertainty.",
                          "kind": "measure_depth"})
-        level = max(inp.depth.level if inp.depth else 1, people["evidence_level"])
-        if level < 3:
+        if not _has_comparison(inp.depth):
             plan.append({"action": "Compare with a group that did not get the product (a comparison group or "
-                                   "a credible baseline), ideally run by someone independent.",
-                         "why": f"Moves evidence from level {level} to 3, nets out deadweight and narrows the "
-                                f"range (now ×{people['spread']} from P10 to P90)." if people["spread"] else
-                                f"Moves evidence from level {level} to 3.",
+                                   "a credible counterfactual), ideally run by someone independent.",
+                         "why": "Verification of a figure does not establish what would have happened anyway.",
                          "kind": "comparison"})
         if not people["verified"] and top == "Reach" and inp.reach is not None:
             plan.append({"action": f"Have the headline reach figure ({int(inp.reach.value):,} "
@@ -683,9 +888,12 @@ def _completeness_floor(ready: dict[str, Any]) -> float:
 def _gate(outcomes: list[dict[str, Any]], eq: dict[str, Any], completeness: float | None,
           greenwashing: Any, v1_checks: list[dict[str, Any]], plan: list[dict[str, str]],
           claims_review: dict[str, Any] | None = None) -> dict[str, Any]:
+    from impact_vision.impact.deal_gate import FATALITIES_CHECK
+
     cfg = params()["gate"]
     reasons: list[str] = []
     found = []
+    fail_rationale = cfg["rationale"]["fails_thesis"]
     # Greenwashing 2.0 (W1.9): several claims that are themselves misleading.
     review = claims_review or {}
     if (review.get("score") or 0) >= 60 and review.get("flagged", 0) >= 2:
@@ -695,11 +903,24 @@ def _gate(outcomes: list[dict[str, Any]], eq: dict[str, Any], completeness: floa
         found.append(f"greenwashing finding ({greenwashing.overall_score:.0f}/100: {greenwashing.classification})")
     for check in v1_checks:
         name = str(check.get("name", "")).lower()
-        if check.get("status") == "fail" and any(k in name for k in ("exclusion", "forbidden", "sector")):
+        if check.get("status") != "fail":
+            continue
+        if name == FATALITIES_CHECK.lower():
+            if check.get("data_gap"):
+                reasons.append(check.get("message") or name)
+            else:
+                found.append(check.get("message") or name)
+                fail_rationale = "The reported annual worker fatality count exceeds the fund's explicit limit."
+        elif any(k in name for k in ("exclusion", "forbidden", "sector")):
             found.append(check.get("message") or name)
     if found:
         return {"state": "fails_thesis", "label": "Fails thesis", "reasons": found,
-                "rationale": cfg["rationale"]["fails_thesis"]}
+                "rationale": fail_rationale}
+    if reasons:
+        # Keep the report's shared evidence plan and its gate recommendation in sync.
+        plan[:] = [{"kind": "worker_fatalities", "why": reasons[0],
+                   "action": "Provide a reconciled OI6525 worker fatality count in cases for a completed year."},
+                  *plan[:3]]
     ready = cfg["ready"]
     quantified = bool(outcomes)
     ok_eq = eq["score"] >= ready["min_evidence_quality"]
@@ -712,8 +933,10 @@ def _gate(outcomes: list[dict[str, Any]], eq: dict[str, Any], completeness: floa
     spread = float(head.get("spread") or 0) if head else 0.0
     ok_level = head is None or level >= min_level
     ok_spread = head is None or not max_spread or spread <= max_spread
+    linked = not head or (head.get("depth_measured") is not False and not head.get("provisional"))
     low_comp = completeness is not None and completeness < _completeness_floor(ready)
-    if (quantified or not ready.get("require_quantified_outcome", True)) and ok_eq and ok_level and ok_spread:
+    if (not reasons and (quantified or not ready.get("require_quantified_outcome", True))
+            and linked and ok_eq and ok_level and ok_spread):
         gate = {"state": "ready", "label": "Ready for IC",
                 "reasons": [f"evidence quality {eq['label']} ({eq['score']}/100)",
                             *(f"{o['kind']} impact P50 {o['p50']:,.0f} {o['unit']}" for o in outcomes)],
@@ -726,6 +949,10 @@ def _gate(outcomes: list[dict[str, Any]], eq: dict[str, Any], completeness: floa
         return gate
     if not quantified:
         reasons.append("no quantified outcome")
+    if head and head.get("depth_basis") == "household_proxy":
+        reasons.append("provisional estimate: confirm the household measure applies to the people reached")
+    elif not linked:
+        reasons.append("provisional estimate: no measured change linked to the headline cohort")
     if not ok_eq:
         reasons.append(f"evidence quality {eq['label']} ({eq['score']}/100, needs {ready['min_evidence_quality']})")
     if not ok_level:
@@ -770,7 +997,7 @@ def assess_actual_impact(
     if inp.reach is not None:
         if inp.reach.value == 0 or (inp.depth is not None and inp.depth.value <= 0):
             outcomes.append({
-                "kind": "people", "unit": "depth-weighted person-years",
+                "kind": "people", "unit": _reach_unit(inp.reach.noun),
                 "stakeholder": stakeholder_label(inp.reach.noun), "stakeholder_raw": inp.reach.noun,
                 "source": inp.reach.text, "evidence_level": inp.reach.level, "verified": inp.reach.verified,
                 "depth_measured": inp.depth is not None, "p10": 0.0, "p50": 0.0, "p90": 0.0,
@@ -782,7 +1009,7 @@ def assess_actual_impact(
             factors = _factors(inp, inp.reach, climate=False, actual=True)
             sim = _simulate(factors, seed + "|people")
             outcomes.append(_outcome_row("people", inp, inp.reach, factors, sim,
-                                         unit="depth-weighted person-years", per_usd=None))
+                                         unit=_reach_unit(inp.reach.noun), per_usd=None))
     if inp.tco2e_per_year is not None:
         factors = _factors(inp, inp.tco2e_per_year, climate=True, actual=True)
         sim = _simulate(factors, seed + "|climate")

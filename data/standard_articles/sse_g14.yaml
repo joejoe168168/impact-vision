@@ -4,10 +4,14 @@ effective_date: "2024-05-01"
 legal_status: effective_trial_guideline
 content_status: generated_summary
 source: SSE Self-Regulatory Guideline No. 14; chapter-level summaries, not regulation text
-source_url: https://www.sse.com.cn/lawandrules/sselawsrules/stocks/mainipo/c/c_20240412_10753180.shtml
-source_note: Use the official Chinese guideline for the controlling text; this fixture supports screening and gap triage only.
+source_url: https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/mainipo/c/c_20250516_10779150.shtml
+source_note: Use the official Chinese guideline for the controlling text. Reviewed entries are selective paraphrases.
 article_count: 63
-modality_counts: {shall: 49, encouraged: 7, neutral: 7}
+reviewed_articles:
+  - {id: 3, modality: conditional, summary: "Specified index constituents and dual-listed companies must publish a sustainability report; other listed companies are encouraged to report."}
+  - {id: 52, modality: encouraged, summary: "The exchange encourages a description of due diligence for adverse sustainability impacts and risks."}
+  - {id: 53, modality: shall, summary: "Reporting entities must disclose the arrangements and execution of engagement with investors and other stakeholders during the period."}
+  - {id: 58, modality: conditional, summary: "If external assurance or verification is obtained, disclose the provider’s independence, credentials and relationship, and the external report."}
 chapter_ranges:
   - {chapter: General provisions, start: 1, end: 8}
   - {chapter: Governance and strategy, start: 9, end: 20}
