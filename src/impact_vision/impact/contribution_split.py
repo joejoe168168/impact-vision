@@ -24,13 +24,25 @@ import yaml
 from impact_vision.impact._paths import data_path
 
 
+# Currency and amount placeholders for the rubric's patterns. RMB / CNY / ¥ / 元
+# were missing, so "a technical assistance budget of RMB 3 million" scored 0.
+CURRENCY = (r"(?:USD|US\$|HK\$|HKD|S\$|SGD|A\$|AUD|C\$|CAD|NZ\$|NZD|R\$|BRL|EUR|€|GBP|£|RMB|CNY|CN¥|¥|￥|JPY|"
+            r"INR|₹|KES|NGN|ZAR|GHS|MYR|RM|IDR|PHP|VND|THB|BDT|PKR|MXN|COP|CHF|\$)")
+AMOUNT = (r"(?:" + CURRENCY + r"\s?[\d.,]+\s?(?:k|m|mn|million|bn|billion)?"
+          r"|[\d.,]+\s?(?:k|m|mn|million|bn|billion|万|萬|亿|億)?\s?(?:元|yuan|人民币|人民幣|renminbi))")
+
+
+def _expand(pattern: str) -> str:
+    return pattern.replace("{AMT}", AMOUNT).replace("{CUR}", CURRENCY)
+
+
 @lru_cache(maxsize=1)
 def rubric() -> dict[str, Any]:
     path = data_path("methodology/contribution_rubric.yaml")
     doc: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
     for channel in doc.get("investor") or []:
-        channel["_l1"] = [re.compile(p, re.IGNORECASE) for p in channel.get("level1") or []]
-        channel["_l2"] = [re.compile(p, re.IGNORECASE) for p in channel.get("level2") or []]
+        channel["_l1"] = [re.compile(_expand(p), re.IGNORECASE) for p in channel.get("level1") or []]
+        channel["_l2"] = [re.compile(_expand(p), re.IGNORECASE) for p in channel.get("level2") or []]
     return doc
 
 

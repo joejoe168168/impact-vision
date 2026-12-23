@@ -6,8 +6,12 @@ module implements a structured screening against the 2X Criteria dimensions
 plus the mandatory 2X minimum requirements (governance & accountability and
 prevention of gender-based violence and harassment, "GBVH").
 
-An investment **qualifies as 2X** when it meets at least one of the six
-dimension thresholds AND satisfies the minimum requirements.
+Besides the minimum requirements, an investment **qualifies as 2X** when:
+  * a company meets two direct criteria (1-5), or one plus a time-bound
+    commitment to a second;
+  * a fund or financial institution meets one direct criterion at its own level
+    AND the portfolio criterion (6). One of the two, not both, may be a
+    time-bound commitment.
 
 Dimensions:
   1. Entrepreneurship   — women ownership / women-founded.
@@ -17,23 +21,34 @@ Dimensions:
   5. Products & Services — products/services that disproportionately benefit women.
   6. Portfolio (FIs)    — share of the portfolio/loan book that is 2X-aligned.
 
-Reference: 2X Global, "2X Criteria" (2024 update). Sector-specific employment
-thresholds are simplified here to a configurable default; consult the official
-2X Criteria sector table for a binding determination.
+Reference: 2X Criteria, January 2024, as set out in the 2X Criteria Reference
+Guide updated September 2025 (read 2026-12-22). Leadership (30-45%) and
+employment (25-45%) thresholds vary by country and sector. The defaults below
+are placeholders: look the threshold up at https://www.2xchallenge.org/2xcriteria
+and pass it in for a binding determination.
 """
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
-# Default thresholds (2X Global 2024, simplified). Employment thresholds are
-# sector-specific in the official criteria; 30% is the common floor.
+# Placeholder thresholds. Leadership and employment vary by country and sector.
 DEFAULT_OWNERSHIP_THRESHOLD = 51.0
 DEFAULT_LEADERSHIP_THRESHOLD = 30.0
 DEFAULT_EMPLOYMENT_THRESHOLD = 30.0
 DEFAULT_SUPPLY_CHAIN_THRESHOLD = 30.0
 DEFAULT_PORTFOLIO_THRESHOLD = 30.0
+# Funds: share of companies at origination or exit. Institutions: share of loan
+# proceeds or portfolio, by who they lend to.
+PORTFOLIO_THRESHOLDS: dict[str, float] = {
+    "origination": DEFAULT_PORTFOLIO_THRESHOLD,
+    "exit": 50.0,
+    "loans_to_businesses": 30.0,
+    "loans_to_individuals": 50.0,
+}
 
 
 class TwoXInput(BaseModel):
@@ -59,6 +74,14 @@ class TwoXInput(BaseModel):
     # 6. Portfolio (financial intermediaries)
     is_financial_intermediary: bool = False
     portfolio_2x_aligned_pct: float | None = Field(default=None, ge=0, le=100)
+    portfolio_basis: Literal["origination", "exit", "loans_to_businesses", "loans_to_individuals"] = "origination"
+    has_time_bound_commitment: bool = Field(
+        default=False,
+        description=(
+            "Formal time-bound commitment to the missing criterion: a second one for a company; the direct or the "
+            "portfolio one for a fund or financial institution"
+        ),
+    )
     # Minimum requirements (mandatory in 2024 criteria)
     has_gender_governance_accountability: bool = Field(
         default=False,
@@ -68,8 +91,9 @@ class TwoXInput(BaseModel):
         default=False,
         description="Policy/process to prevent gender-based violence & harassment",
     )
-    # Optional sector override for employment threshold
+    # Country and sector thresholds from the official 2X thresholds tool
     employment_threshold_override: float | None = Field(default=None, ge=0, le=100)
+    leadership_threshold_override: float | None = Field(default=None, ge=0, le=100)
     living_wage_geography: str = ""
     wages: list[dict] = Field(default_factory=list)
 
@@ -83,7 +107,7 @@ class TwoXDimensionResult(BaseModel):
 
 
 class TwoXResult(BaseModel):
-    framework: str = "2X Criteria (2X Global, 2024)"
+    framework: str = "2X Criteria (January 2024; Reference Guide September 2025)"
     qualifies_2x: bool = False
     dimensions_met: int = 0
     dimensions: list[TwoXDimensionResult] = Field(default_factory=list)
@@ -126,15 +150,16 @@ def assess_2x_criteria(input: TwoXInput) -> TwoXResult:
         [v for v in (input.women_senior_management_pct, input.women_board_pct) if v is not None],
         default=None,
     )
-    lead_met = lead_val is not None and lead_val >= DEFAULT_LEADERSHIP_THRESHOLD
+    lead_threshold = input.leadership_threshold_override or DEFAULT_LEADERSHIP_THRESHOLD
+    lead_met = lead_val is not None and lead_val >= lead_threshold
     dims.append(
         TwoXDimensionResult(
             dimension="Leadership",
             met=lead_met,
-            threshold=DEFAULT_LEADERSHIP_THRESHOLD,
+            threshold=lead_threshold,
             value=lead_val,
             rationale=(
-                f"Women in senior mgmt/board {lead_val}% vs ≥{DEFAULT_LEADERSHIP_THRESHOLD}%"
+                f"Women in senior mgmt/board {lead_val}% vs ≥{lead_threshold}%"
                 if lead_val is not None
                 else "No leadership data"
             ),
@@ -201,15 +226,16 @@ def assess_2x_criteria(input: TwoXInput) -> TwoXResult:
     # 6. Portfolio (FIs only)
     if input.is_financial_intermediary:
         pf = input.portfolio_2x_aligned_pct
-        pf_met = pf is not None and pf >= DEFAULT_PORTFOLIO_THRESHOLD
+        pf_threshold = PORTFOLIO_THRESHOLDS[input.portfolio_basis]
+        pf_met = pf is not None and pf >= pf_threshold
         dims.append(
             TwoXDimensionResult(
                 dimension="Portfolio",
                 met=pf_met,
-                threshold=DEFAULT_PORTFOLIO_THRESHOLD,
+                threshold=pf_threshold,
                 value=pf,
                 rationale=(
-                    f"2X-aligned portfolio {pf}% vs ≥{DEFAULT_PORTFOLIO_THRESHOLD}%"
+                    f"2X-aligned portfolio {pf}% vs ≥{pf_threshold}% ({input.portfolio_basis})"
                     if pf is not None
                     else "No portfolio data"
                 ),
@@ -226,9 +252,25 @@ def assess_2x_criteria(input: TwoXInput) -> TwoXResult:
         min_gaps.append("No policy/process to prevent gender-based violence & harassment (GBVH)")
     min_met = not min_gaps
 
-    qualifies = dimensions_met >= 1 and min_met
+    portfolio_met = any(d.met for d in dims if d.dimension == "Portfolio")
+    direct_met = dimensions_met - int(portfolio_met)
+    if input.is_financial_intermediary:
+        met_levels = int(direct_met >= 1) + int(portfolio_met)
+    else:
+        met_levels = min(direct_met, 2)
+    # Both levels are needed (or two criteria for a company); one may be committed to.
+    criteria_met = met_levels == 2 or (met_levels == 1 and input.has_time_bound_commitment)
+    qualifies = criteria_met and min_met
 
     recs: list[str] = []
+    if dimensions_met and not criteria_met:
+        if not input.is_financial_intermediary:
+            missing = "a second direct criterion"
+        elif portfolio_met:
+            missing = "one direct criterion (1-5) at fund-manager or institution level"
+        else:
+            missing = "the portfolio criterion"
+        recs.append(f"Also needed: {missing}, met now or under a formal time-bound commitment.")
     if dimensions_met == 0:
         recs.append(
             "No 2X dimension threshold met — collect women ownership/leadership/workforce data."
@@ -237,18 +279,19 @@ def assess_2x_criteria(input: TwoXInput) -> TwoXResult:
         recs.append(
             "Address the 2X minimum requirements (governance accountability + GBVH prevention) — these are mandatory to qualify."
         )
-    if dimensions_met >= 1 and not qualifies:
+    if criteria_met and not qualifies:
         recs.append(
-            "Dimension threshold met but minimum requirements unmet — fix those to qualify as 2X."
+            "Criteria met but minimum requirements unmet — fix those to qualify as 2X."
         )
     if not recs:
         recs.append(
-            "2X-qualified — document the evidence and consider committing to a 2X improvement target."
+            "Screens as 2X-aligned — document the evidence and consider committing to a 2X improvement target."
         )
 
     summary = (
         f"{'2X-QUALIFIED' if qualifies else 'NOT 2X-qualified'}: "
-        f"{dimensions_met}/{len(dims)} dimensions met; "
+        f"{dimensions_met}/{len(dims)} dimensions met"
+        f"{' (one level under a time-bound commitment)' if met_levels == 1 and input.has_time_bound_commitment else ''}; "
         f"minimum requirements {'met' if min_met else 'NOT met'}."
     )
 
@@ -267,8 +310,8 @@ def assess_2x_criteria(input: TwoXInput) -> TwoXResult:
         summary=summary,
         living_wage_gap=living_wage,
         limitations=[
-            "Employment thresholds are sector-specific in the official 2X Criteria; "
-            "this screen uses a configurable default (30%).",
+            "Leadership (30-45%) and employment (25-45%) thresholds vary by country and sector; "
+            f"this screen used {lead_threshold:g}% and {emp_threshold:g}%. Check https://www.2xchallenge.org/2xcriteria.",
             "Self-reported inputs — 2X verification / certification requires independent review.",
         ],
     )
@@ -327,6 +370,7 @@ def screen_2x_from_text(
     Numeric percentages are read from ``reported_metrics`` keys when present:
     ``women_ownership_pct``, ``women_senior_management_pct``, ``women_board_pct``,
     ``women_workforce_pct``, ``women_owned_supplier_pct``, ``portfolio_2x_aligned_pct``.
+    ``time_bound_commitment`` ("yes") records a formal commitment to the missing criterion.
     Boolean signals are inferred from keyword hints in the text.
     """
     import re as _re
@@ -373,6 +417,7 @@ def screen_2x_from_text(
             or "investment portfolio" in text
         ),
         portfolio_2x_aligned_pct=num("portfolio_2x_aligned_pct"),
+        has_time_bound_commitment=str(metrics.get("time_bound_commitment", "")).strip().lower() in {"yes", "y", "true"},
         has_gender_governance_accountability=any(h in text for h in _GOVERNANCE_HINTS),
         addresses_gbvh=any(h in text for h in _GBVH_HINTS),
     )

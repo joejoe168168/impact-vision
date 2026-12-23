@@ -13,6 +13,7 @@ expected_cost_reduction: ">30%"
 source: Commission Delegated Regulation (EU) 2026/1563 (revised ESRS), OJ 2026-09-21; in force 2026-11-10; mandatory for financial years beginning on or after 2027-01-01
 source_url: https://eur-lex.europa.eu/eli/reg_del/2026/1563/oj
 last_verified: "2026-10-06"
+digital_taxonomy: "EFRAG consultation on the draft XBRL taxonomy closed 2026-11-11; submission planned by the end of 2026; tagging not yet mandatory (checked 2026-12-22)"
 source_note: Four local reference examples only, not a complete disclosure mapping or a list of mandatory requirements. E1-8-S1/S2/S3 are local subdivisions of revised E1-8 (Annex I, p. 72), not official taxonomy tags. Assess materiality and phase-ins separately.
 legacy_reference_standards: [ESRS 2, E1, E2, E3, E4, E5, S1, S2, S3, S4, G1]
 datapoints:

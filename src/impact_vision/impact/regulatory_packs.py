@@ -86,19 +86,26 @@ def ca_climate_scope(revenue_usd: float, does_business_in_ca: bool) -> dict:
         "sb261": sb261,
         "deadlines": [
             {"law": "SB 253", "scope": "Scope 1 and 2", "due": "2026-11-10"},
-            {"law": "SB 253", "scope": "Scope 3", "due": "2027"},
-            {"law": "SB 261", "scope": "Biennial climate-risk report", "due": "stayed"},
+            {"law": "SB 253", "scope": "Scope 3", "due": "not enforced; no date"},
+            {"law": "SB 261", "scope": "Biennial climate-risk report", "due": "not enforced; no date"},
         ]
         if sb253 or sb261
         else [],
-        "assurance": "limited assurance for Scope 1/2, phasing toward reasonable assurance",
-        "enforcement_notes": "SB 261 enforcement stayed pending Ninth Circuit appeal",
+        "assurance": (
+            "limited assurance for Scope 1/2 waived in the first cycle (due 2026-11-10); for the 2027 "
+            "cycle CARB accepts data already held or being collected, assured or not"
+        ),
+        "enforcement_notes": (
+            "SB 253 Scope 3 and SB 261 are not being enforced after the Ninth Circuit's 2026-11-09 "
+            "ruling (No. 25-5327); neither has a date. Rules for 2027 onward are still being developed."
+        ),
         "disclosure_mapping": ["TCFD-GOV", "TCFD-STR", "TCFD-RM", "TCFD-MET"],
-        "as_of": "2026-02-26",
+        "as_of": "2026-12-22",
         "citations": [
             "California SB 253",
             "California SB 261",
-            "CARB initial regulations 2026-02-26",
+            "CARB initial regulation, 17 CCR 96070-96077 (in effect 2026-10-12)",
+            "CARB SB 253 enforcement notice, December 2026",
         ],
     }
 

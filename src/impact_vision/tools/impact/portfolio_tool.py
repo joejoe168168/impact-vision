@@ -571,6 +571,8 @@ def _to_text(results: list[dict], aggregate: dict) -> str:
 
 
 def _to_csv(results: list[dict], aggregate: dict) -> str:
+    from impact_vision.impact.exports import text_only
+
     output = io.StringIO()
     writer = csv.writer(output)
 
@@ -591,7 +593,7 @@ def _to_csv(results: list[dict], aggregate: dict) -> str:
         ]
     )
     for r in results:
-        writer.writerow(
+        writer.writerow(text_only(
             [
                 r["name"],
                 r["sector"],
@@ -606,7 +608,7 @@ def _to_csv(results: list[dict], aggregate: dict) -> str:
                 r["gap_coverage"],
                 r["metrics_reported"],
             ]
-        )
+        ))
 
     writer.writerow([])
     writer.writerow(["PORTFOLIO AGGREGATE"])

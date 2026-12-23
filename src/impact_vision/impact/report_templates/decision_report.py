@@ -313,6 +313,28 @@ def sdg_wheel_svg(material: list[dict[str, Any]], *, center_label: str, title: s
     )
 
 
+def _claim_kind(claim: dict[str, Any]) -> str:
+    """What the claim is evidence of, for the pathway and the ledger alike.
+
+    People served is an output; a change in their lives (or tonnes avoided) is an
+    outcome. Revenue, payroll and the company's own footprint are neither.
+    """
+    from impact_vision.impact.expected_impact import states_improvement
+    from impact_vision.impact.quantity_roles import is_company_metric, is_own_footprint
+
+    kind = str(claim.get("category") or "")
+    if kind not in {"outcome", "output", "activity"}:
+        return kind
+    text = str(claim.get("text", ""))
+    if is_own_footprint(text):
+        return "footprint"
+    if is_company_metric(text):
+        return "company"
+    if states_improvement(text):
+        return "outcome"
+    return "output" if kind == "outcome" else kind
+
+
 def _pathway(data: dict[str, Any], t) -> list[dict[str, Any]]:  # type: ignore[no-untyped-def]
     company = data.get("company") or {}
     description = str(company.get("description") or "").strip()
@@ -323,10 +345,12 @@ def _pathway(data: dict[str, Any], t) -> list[dict[str, Any]]:  # type: ignore[n
     )
     first = next((x for x in sentences if business.search(x) and "fictional" not in x.lower()),
                  sentences[0] if sentences else "")
-    claims = data.get("impact_claims") or []
+    results = [c for c in data.get("impact_claims") or [] if _claim_kind(c) in {"output", "activity"}]
+    outcomes = [c for c in data.get("impact_claims") or [] if _claim_kind(c) == "outcome"]
+    targets = [c for c in data.get("impact_claims") or [] if c.get("category") == "intent"]
 
-    def items(categories: tuple[str, ...]) -> list[dict[str, Any]]:
-        chosen = [c for c in claims if c.get("category") in categories]
+    def items(chosen: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        chosen = list(chosen)
         chosen.sort(key=lambda c: -int(c.get("evidence_strength") or 1))
         return [
             {"text": _clip(str(c.get("text", "")), 120), "level": int(c.get("evidence_strength") or 1)}
@@ -335,9 +359,9 @@ def _pathway(data: dict[str, Any], t) -> list[dict[str, Any]]:  # type: ignore[n
 
     return [
         {"title": t("stage_activities"), "items": [{"text": _clip(first, 160), "level": 0}] if first else []},
-        {"title": t("stage_outputs"), "items": items(("output", "activity"))},
-        {"title": t("stage_outcomes"), "items": items(("outcome",))},
-        {"title": t("stage_targets"), "items": items(("intent",))},
+        {"title": t("stage_outputs"), "items": items(results)},
+        {"title": t("stage_outcomes"), "items": items(outcomes)},
+        {"title": t("stage_targets"), "items": items(targets)},
     ]
 
 
@@ -370,7 +394,7 @@ def _five_d(data: dict[str, Any], t) -> dict[str, Any] | None:  # type: ignore[n
         dim = fd.get(key) or {}
         notes = str(dim.get("notes") or "").strip()
         gaps = dim.get("gaps") or []
-        sentence = notes if notes and "=" not in notes else (gaps[0] if gaps else "")
+        sentence = notes if notes and "=" not in notes else (t("dim_gap", m=gaps[0]) if gaps else "")
         rows.append({
             "key": key,
             "label": t(f"dim_{key}"),
@@ -428,7 +452,7 @@ def _evidence(data: dict[str, Any], t, *, internal: bool) -> dict[str, Any]:  # 
         signals = (c.get("entities") or {}).get("evidence") or []
         claims.append({
             "text": str(c.get("text", "")).strip(),
-            "category": _label(t, "cat_", c.get("category", "")),
+            "category": _label(t, "cat_", _claim_kind(c)),
             "level": int(c.get("evidence_strength") or 1),
             "signals": [t(f"signal_{s}") for s in signals],
             "metrics": c.get("mapped_metrics") or [],
@@ -583,6 +607,7 @@ def _impact(data: dict[str, Any], t, lang: str = "en") -> dict[str, Any] | None:
             "unit": localize(str(o["unit"]), lang) if o.get("unit") else t(f"impact_unit_{o['kind']}"),
             "stakeholder": (o.get("stakeholder_raw") if lang != "en" and not str(o.get("stakeholder_raw", "")).isascii()
                             else _who(o.get("stakeholder", ""), lang)),
+            "meaning": t(f"op_meaning_{o['kind']}", who=_who(o.get("stakeholder", ""), lang)),
             "p10": _sig(o["p10"]), "p50": _sig(o["p50"]), "p90": _sig(o["p90"]),
             "bar": {"left": pos(lo), "width": max(1.0, pos(hi) - pos(lo)), "mid": pos(mid)},
             "spread": t("impact_spread", uncertainty=t(f"unc_{o['uncertainty']}"), spread=o.get("spread") or "—"),
@@ -605,6 +630,14 @@ def _impact(data: dict[str, Any], t, lang: str = "en") -> dict[str, Any] | None:
         "completeness": block.get("data_completeness_pct"),
         "targets": block.get("targets") or [],
         "methodology": block.get("methodology") or {},
+        # Opt-in animal track (unweighted counts), shown apart from the people / climate rows.
+        "animals": [
+            {"kind": kind, "count": _sig(r["count"]), "animal": r["animal"],
+             "range": (t("animals_range", p50=_sig(r["p50"]), p10=_sig(r["p10"]), p90=_sig(r["p90"]))
+                       if "p50" in r else ""),
+             "source": _clip(str(r.get("source", "")), 160)}
+            for kind in ("results", "commitments", "context")
+            for r in ((block.get("animals") or {}).get(kind) or [])],
     }
 
 
@@ -681,10 +714,16 @@ def _actions(data: dict[str, Any], spec: ReportSpec, t) -> list[dict[str, str]]:
                             text.strip())
         out.append({"text": text, "area": t(area)})
 
+    # What would change the answer comes first; closing metric gaps comes after it.
+    if _v2_gate(data):
+        for item in ((data.get("expected_impact") or {}).get("evidence_plan") or [])[:5]:
+            add(str(item.get("action") or ""), "area_impact")
     for rec in (data.get("gap_analysis") or {}).get("recommendations", []):
-        add(rec, "area_metrics")
-    for rec in (data.get("five_dimensions") or {}).get("recommendations", []):
-        add(rec, "area_5d")
+        if not rec.startswith("Coverage is below 60%"):  # names no metric; the next item does
+            add(rec, "area_metrics")
+    if not out or out[0]["area"] != t("area_impact"):  # the plan already says these, more precisely
+        for rec in (data.get("five_dimensions") or {}).get("recommendations", []):
+            add(rec, "area_5d")
     if spec.show_greenwashing:
         for rec in (data.get("greenwashing") or {}).get("recommendations", []):
             add(rec, "area_evidence_quality")
@@ -970,6 +1009,8 @@ def build_view(data: dict[str, Any], *, audience: str | None = None, lang: str =
         "targets": [dict(x, status_label=_label(t, "tstatus_", x.get("status")))
                     for x in (data.get("target_tracking") or {}).get("targets", []) if isinstance(x, dict)],
         "feedback": data.get("beneficiary_feedback"),
+        # Run warnings (unknown sector, narrowed scoring text, ...): engine messages, shown in English.
+        "run_warnings": [str(w.get("message", "")) for w in data.get("warnings") or [] if isinstance(w, dict)],
     }
     view["impact"] = _impact(data, t, lang)
     view["ai"] = _ai(data, t)

@@ -1,0 +1,87 @@
+{
+  "audience": "full",
+  "files": [
+    {
+      "name": "kampung_makmur_sdn_bhd_data.csv",
+      "sha256": "8d614460ccb266f1588560ed98930ef5fc9a043d0ffaf3b133741757364bcac9",
+      "size_bytes": 7326
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_data.xlsx",
+      "sha256": "0880dea6d32e0f5c51fe694cde98d4208664344a52145fc8111e4d0726af81e2",
+      "size_bytes": 32550
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_dd_questionnaire.docx",
+      "sha256": "5309fa909b7e7e1776eb0168e3a4eba6bc5c1318b8d6eaea26886228f97ecc73",
+      "size_bytes": 42870
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_dd_report.html",
+      "sha256": "c22d1e274046b130771d53999769770e9726de94b68a409066ecc0d9668ad008",
+      "size_bytes": 95152
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_dd_report.pdf",
+      "sha256": "cac6575db346f1df220fdbbfeea3a88a0c528c702106e38ce4ac0130560684fd",
+      "size_bytes": 242983
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_evidence_requests.csv",
+      "sha256": "4ccc7151b6c8c71120d8ec6521c3d5073704d780b341b276e3773ec42db8c3c5",
+      "size_bytes": 21720
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_ic_memo.docx",
+      "sha256": "7d03b73a63f46bf08835a145e134abef9d5da2dbc3e81873ee88b8dec57f0762",
+      "size_bytes": 41961
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_ic_memo.html",
+      "sha256": "8795c3643e6f4ba7c95ff2b0189f885a328c5613e2460fadf272fc6f8ac875e1",
+      "size_bytes": 42929
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_ic_memo.pdf",
+      "sha256": "e40cf042fa17f7a2526b337e5cf728e45d7b7fd0f14cbd9a9a09bd7986dac647",
+      "size_bytes": 98664
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_ic_onepager.html",
+      "sha256": "54b2600c750bc9db3fe8682c4d0586a21ef562bb3e25c402668fda833e6b2037",
+      "size_bytes": 9202
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_ic_onepager.pdf",
+      "sha256": "6dc9b344f4383983a80a20d72105d4b08e3a1fc9e5f8625a839d91a8052f65f4",
+      "size_bytes": 36750
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_impact_report.html",
+      "sha256": "fa3cf186858cf3e4228a5caffcf13803ef451bf5857e792cd00f4a72c353b4ab",
+      "size_bytes": 83366
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_impact_report.pdf",
+      "sha256": "459f63c94a0fa8c9473a98708137eb814be84f93a6d6672acbd7c78ccbe1ef75",
+      "size_bytes": 495595
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_summary.json",
+      "sha256": "11f0545cda0efff118462c441a3e510e265c57fbebab8adb01083891e9900b31",
+      "size_bytes": 4214
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_technical_report.html",
+      "sha256": "44f61a9eaa98beb939d0d3ff08590fb65fff97d471dc445ef393b95cf1d41aab",
+      "size_bytes": 11449
+    },
+    {
+      "name": "kampung_makmur_sdn_bhd_technical_report.pdf",
+      "sha256": "87041d9b54dbd3806218c58a7a174b703159e51b3f8bfbb29d917e27ea8800d1",
+      "size_bytes": 60455
+    }
+  ],
+  "impact_vision_version": "0.31.0",
+  "schema_version": 1
+}

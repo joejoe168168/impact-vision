@@ -23,6 +23,7 @@ body { font-size:15px; font-variant-numeric:tabular-nums; }
 a { color:var(--link); }
 .page { grid-template-columns:206px minmax(0,1fr); max-width:1230px; gap:24px; }
 .memo-main { background:var(--surface); border:1px solid var(--border); overflow-wrap:anywhere; }
+table.data { overflow-wrap:break-word; }  /* "anywhere" lets columns shrink until words split */
 aside.toc { border:0; border-top:3px solid var(--primary); border-radius:0; padding:18px 0;
   background:none; max-height:calc(100vh - 48px); overflow-y:auto; }
 aside.toc h4 { font-size:.88em; }
@@ -129,6 +130,18 @@ table .num { text-align:right; }
   .dd-paper .area-name { min-width:125px; }
   .q-card { padding:13px 4px; }
   .worklist > li { grid-template-columns:2em 1fr; }
+}
+/* Tables and the contents strip scroll sideways on phones: edge shadows and a scrollbar show there is more. */
+@media screen and (max-width:760px) {
+  section.card table.data,aside.toc { scrollbar-color:var(--muted) var(--surface-2); --edge:var(--surface);
+    --edge-shadow:color-mix(in srgb,var(--muted) 45%,transparent);
+    background:
+      linear-gradient(to right,var(--edge) 40%,transparent) left/32px 100% no-repeat local,
+      linear-gradient(to left,var(--edge) 40%,transparent) right/32px 100% no-repeat local,
+      linear-gradient(to right,var(--edge-shadow),transparent) left/10px 100% no-repeat scroll,
+      linear-gradient(to left,var(--edge-shadow),transparent) right/10px 100% no-repeat scroll; }
+  aside.toc { --edge:var(--page); }
+  table.data:focus-visible,aside.toc:focus-visible { outline:2px solid var(--link); outline-offset:-2px; }
 }
 @page { size:A4; margin:16mm 14mm 18mm; }
 @media print {

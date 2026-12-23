@@ -1,8 +1,8 @@
 ﻿Section,Metric,Value,Details,Numeric,Max,Unit
 Company,Name,Kampung Makmur Sdn Bhd,,,,
-Company,Generated,2026-11-10T06:54:08Z,,,,
-Company,AI disclosure,Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.,,,,
-Company,Methodology,1.2.0,config e0d5e058eba0,,,
+Company,Generated,2026-12-22T15:08:37Z,,,,
+Company,AI disclosure,Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.,,,,
+Company,Methodology,1.3.0,config e2b9fbaee20b,,,
 5D,Overall Grade,C,1.9/5.0,1.9,5,score
 5D,What,2.3/5.0,2 metrics reported · 1 of 25 reference metrics,2.3,5,score
 5D,Who,2.5/5.0,3 metrics reported · 1 of 10 reference metrics,2.5,5,score
@@ -18,13 +18,13 @@ SDG,SDG 12,27.5/100,medium | metrics: ,27.5,100,score
 SDG,SDG 15,27.5/100,medium | metrics: ,27.5,100,score
 SDG,SDG 8,27.3/100,"medium | metrics: OI6213,OI8869",27.3,100,score
 SDG,SDG 1,25.0/100,medium | metrics: ,25.0,100,score
+SDG,SDG 3,25.0/100,medium | metrics: ,25.0,100,score
 SDG,SDG 4,22.5/100,medium | metrics: ,22.5,100,score
-SDG,SDG 3,17.5/100,low | metrics: ,17.5,100,score
+SDG,SDG 14,17.5/100,low | metrics: ,17.5,100,score
 SDG,SDG 9,14.0/100,low | metrics: OI8869,14.0,100,score
 SDG,SDG 17,10.5/100,low | metrics: ,10.5,100,score
 SDG,SDG 10,10.0/100,low | metrics: ,10.0,100,score
 SDG,SDG 11,10.0/100,low | metrics: ,10.0,100,score
-SDG,SDG 14,10.0/100,low | metrics: ,10.0,100,score
 SDG,SDG 16,10.0/100,low | metrics: ,10.0,100,score
 Greenwashing,Risk score,38.0/100,Substantive with Gaps,38.0,100,risk
 Gap,Coverage,17.6%,,17.6,100,%
@@ -55,20 +55,21 @@ Claim,intent,Over the next five years we target: 45% reduction in Scope 1+2 emis
 Claim,output,We are SEDEX-audited and have a 4-tier grievance mechanism.,metrics: ,,,
 Claim,output,"Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out protocol, quarterly third-party audit by the Department of Veterinary Services; (ii) nutrient run-off during monsoon - on-site retention ponds sized to 1-in-100-year storm, automated ammonia sensors; (iii) community odour - a covered-lagoon retrofit was completed in Q3 2025 and the formal complaints rate has dropped from 14 to 2 per year.",metrics: ,,,
 Claim,output,"We report against IRIS+, SDG 2/6/7/8/12/13, GRI standards, and have commissioned a first independent ESG audit for FY2026.",metrics: ,,,
-Expected impact,IC gate,Ready for IC,evidence quality good (63/100); people impact P50 61 depth-weighted person-years; climate impact P50 859 tCO2e,,,
-Expected impact,People · households P10,25.7,moderate uncertainty · evidence level 3,25.7,,depth-weighted person-years
-Expected impact,People · households P50,61.1,moderate uncertainty · evidence level 3,61.1,,depth-weighted person-years
-Expected impact,People · households P90,142.5,moderate uncertainty · evidence level 3,142.5,,depth-weighted person-years
+Expected impact,IC gate,Ready for IC,evidence quality good (63/100); people impact P50 47 depth-weighted household-years; climate impact P50 859 tCO2e,,,
+Expected impact,People · households P10,18.7,moderate uncertainty · evidence level 3,18.7,,depth-weighted household-years
+Expected impact,People · households P50,46.9,moderate uncertainty · evidence level 3,46.9,,depth-weighted household-years
+Expected impact,People · households P90,117.1,moderate uncertainty · evidence level 3,117.1,,depth-weighted household-years
 Expected impact,Climate · tCO2e P10,304.6,wide uncertainty · evidence level 2,304.6,,tCO2e
 Expected impact,Climate · tCO2e P50,858.5,wide uncertainty · evidence level 2,858.5,,tCO2e
 Expected impact,Climate · tCO2e P90,2294.2,wide uncertainty · evidence level 2,2294.2,,tCO2e
 Expected impact,Evidence quality,63/100,good,63,100,score
 Expected impact,Data completeness,17.6%,share of the sector's core metrics reported,17.6,100,%
-Expected impact,Methodology,2.2.0,config 1522f7ece889 · illustrative,,,
+Expected impact,Methodology,2.4.0,config d49fd563b220 · illustrative,,,
 Evidence plan,Step 1,"Report the sector's core metrics: Payments to Supplier Individuals: Smallholder, Water Withdrawn, Waste Produced: Total.",Only 18% of the core set is reported.,,,
+Negative impact,Occupational injuries,medium,severity 2 × likelihood 2 · no control described · affects workers,4,9,score
 Negative impact,Land conversion or deforestation in the supply base,medium,severity 3 × likelihood 1 · no control described · affects ecosystems,3,9,score
 Negative impact,Antibiotic overuse drives antimicrobial resistance,medium,severity 3 × likelihood 1 · control described · affects public health,3,9,score
-Negative impact,"Manure, run-off or pesticides pollute soil and water",medium,"severity 3 × likelihood 1 · control described · affects communities, ecosystems",3,9,score
+Negative impact,Manure and effluent pollute soil and water,medium,"severity 3 × likelihood 1 · control described · affects communities, ecosystems",3,9,score
 Negative impact,Water abstraction stresses local sources,low,"severity 2 × likelihood 1 · control described · affects communities, ecosystems",2,9,score
 Contribution,Enterprise,75/100,evidence level 3,75,100,score
 Contribution,Investor,0/100,,0,100,score

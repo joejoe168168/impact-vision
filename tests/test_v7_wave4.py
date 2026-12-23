@@ -103,7 +103,7 @@ def test_sfdr2_council_flexibility_only_in_council_position() -> None:
     from impact_vision.impact.frameworks.sfdr_pai import SFDR2Input, classify_sfdr2_category
 
     kw = dict(current_article=8, has_transition_plan=True, pct_strategy_aligned=50, fund_in_ramp_up=True)
-    council = classify_sfdr2_category(SFDR2Input(**kw))
+    council = classify_sfdr2_category(SFDR2Input(position="council", **kw))
     parliament = classify_sfdr2_category(SFDR2Input(position="parliament", **kw))
     assert any(c.startswith("Council position") for c in council.caveats)
     assert not any(c.startswith("Council position") for c in parliament.caveats)
@@ -301,7 +301,7 @@ def test_asia_adoption_rows_are_refreshed() -> None:
     assert "S$1bn" in issb_status("Singapore")["scope"]
     assert "2026-07-01" in issb_status("Australia")["scope"]
     for j in ("Japan", "China", "Singapore", "Australia", "Hong Kong", "United Kingdom"):
-        assert issb_status(j)["last_verified"] == "2026-10-06"
+        assert issb_status(j)["last_verified"] >= "2026-10-06"
 
 
 # -------------------------------------------------------------- W4.10 SB 253

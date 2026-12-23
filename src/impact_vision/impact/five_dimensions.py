@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 _DEFAULTS_SECTOR_BASELINE: dict[str, dict[str, float]] = {
     "agriculture": {"what": 1.5, "who": 1.5, "how_much": 1.2, "contribution": 1.0, "risk": 1.0},
     "livestock": {"what": 1.3, "who": 1.2, "how_much": 1.0, "contribution": 0.8, "risk": 1.2},
+    "aquaculture": {"what": 1.3, "who": 1.2, "how_much": 1.0, "contribution": 0.8, "risk": 1.2},
     "healthcare": {"what": 2.0, "who": 2.0, "how_much": 1.5, "contribution": 1.5, "risk": 1.0},
     "health": {"what": 2.0, "who": 2.0, "how_much": 1.5, "contribution": 1.5, "risk": 1.0},
     "energy": {"what": 1.8, "who": 1.5, "how_much": 1.5, "contribution": 1.5, "risk": 1.0},
@@ -208,6 +209,8 @@ def _infer_baseline(company: Company) -> dict[str, float]:
         for dim, val in sector_baselines[canonical].items():
             baseline[dim] = max(baseline[dim], val)
     else:
+        if canonical:
+            logger.warning("Unknown sector %r: 5D baseline falls back to every sector named in the text", canonical)
         for sector_key, scores in sector_baselines.items():
             if keyword_match_with_context(text, sector_key):
                 for dim, val in scores.items():

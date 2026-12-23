@@ -144,7 +144,7 @@ FRAMEWORK_CATALOG: tuple[tuple[str, str, str], ...] = (
     ("tisfd", "TISFD Inequality & Social-related Financial Disclosures", "beta, 4 pillars"),
     ("sbtn", "Science Based Targets Network nature readiness", "beta, five steps"),
     ("just_transition", "Just Transition assessment", "19 metrics"),
-    ("opim", "IFC Operating Principles for Impact Management", "9 principles"),
+    ("opim", "Operating Principles for Impact Management", "9 principles"),
     ("cdp", "CDP climate / water / forest questionnaire readiness", "ESG toolbox backed"),
 )
 
@@ -581,6 +581,7 @@ class FrameworkTool(BaseTool):
             SFDRv2Category,
             classify_sfdr_v2,
             migrate_from_v1,
+            sfdr2_facts,
         )
 
         if args.action == "list":
@@ -592,8 +593,9 @@ class FrameworkTool(BaseTool):
                     category.value: sorted(flags)
                     for category, flags in MANDATORY_EXCLUSIONS.items()
                 },
-                "legal_status": "proposal",
-                "as_of": "2025-11-20",
+                "legal_status": "provisional agreement, not in force",
+                "text": sfdr2_facts()["source"],
+                "as_of": str(sfdr2_facts()["as_of"]),
             }
             return ToolResult(output=str(payload), metadata=payload)
 
@@ -1230,7 +1232,7 @@ class FrameworkTool(BaseTool):
         if args.action == "list":
             lines = [
                 "2X Criteria (2X Global, 2024) — gender-lens investing standard\n",
-                "Dimensions (meet ≥1 threshold to qualify):",
+                "Dimensions (a company needs two, or one plus a commitment to a second; see the 2X guide):",
                 "  1. Entrepreneurship    - women ownership ≥51% OR woman-founded",
                 "  2. Leadership          - women in senior mgmt / board ≥30%",
                 "  3. Employment          - women workforce ≥30% (sector-specific) + quality indicator",
@@ -1387,7 +1389,7 @@ class FrameworkTool(BaseTool):
 
         if args.action == "list":
             principles = get_opim_framework().principles
-            lines = ["IFC Operating Principles for Impact Management (9 Principles)\n"]
+            lines = ["Operating Principles for Impact Management (9 Principles)\n"]
             for p in principles:
                 lines.append(f"  P{p.id}: {p.name}")
                 lines.append(f"    {p.description[:120]}")
@@ -1407,7 +1409,7 @@ class FrameworkTool(BaseTool):
                 has_exclusion_screening="exclusion" in text or "negative impact" in text,
             )
             lines = [
-                "IFC OPIM ALIGNMENT ASSESSMENT",
+                "OPIM ALIGNMENT ASSESSMENT",
                 "=" * 50,
                 f"Overall readiness: {result['alignment_pct']}%",
                 f"Principles addressed: {result['aligned_count']}/{result['total_principles']}",
@@ -2094,7 +2096,7 @@ class FrameworkTool(BaseTool):
             has_exit_plan=any(kw in full_lower for kw in ("exit plan", "post-exit", "exit impact")),
         )
         lines.append(
-            f"IFC OPIM: {opim.get('alignment_pct', 0)}% alignment "
+            f"OPIM: {opim.get('alignment_pct', 0)}% alignment "
             f"({opim.get('aligned_count', 0)}/{opim.get('total_principles', 9)} principles)"
         )
 

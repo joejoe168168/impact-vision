@@ -1,13 +1,20 @@
 # Impact DD checklist
 
-The built-in due diligence checklist includes **122 questions** across **34 categories**, sourced from:
+The built-in due diligence checklist includes **131 questions** across **35 categories**, sourced from:
 
 - **GIIN Impact Toolkit** - The Impact Due Diligence Guide
 - **Pacific Community Ventures** - Impact DD Emerging Best Practices
 - **Seraf Toolbox** - Impact Investing Due Diligence Checklist
 - **Impact Management Project (IMP)** - Five Dimensions of Impact
 - **AFME / Neotas / OECD** - ESG Due Diligence frameworks
-- **Sector-specific**: 15 sectors including fintech, healthcare, agriculture, energy, education, manufacturing, transport, construction, tourism, retail, mining, media, professional services, waste management, and ICT
+- **Sector-specific**: 16 sectors including fintech, healthcare, agriculture, aquaculture, energy, education, manufacturing, transport, construction, tourism, retail, mining, media, professional services, waste management, and ICT
+
+A question counts as **addressed** only when a passage is about it: one
+specific term ("grievance", "interest rate") or two of its terms in the same
+passage. A single everyday word, such as "permanent" staff for "how long do the
+outcomes last?", is listed as **mentioned, not answered**. It stays open and
+does not count as coverage. The appendix quotes the matching passage. Matching
+is by keyword, so read the passage before you treat a question as closed.
 
 Each addressed question is assessed using **NESTA Standards of Evidence**,
 the same ladder the report uses for claims: level 1 (an account of what is
@@ -15,7 +22,7 @@ done, including activity counts), level 2 (data showing change), level 3
 (causality shown with a comparison or control group, including RCTs), level 4
 (independent replication or evaluation) and level 5 (replicated at scale).
 
-Questions are organized into **34 categories** (18 core + 15 sector-specific + 1 SDG):
+Questions are organized into **35 categories** (18 core + 16 sector-specific + 1 SDG):
 
 <details>
 <summary><strong>Core Categories (18)</strong></summary>
@@ -44,20 +51,21 @@ Questions are organized into **34 categories** (18 core + 15 sector-specific + 1
 </details>
 
 <details>
-<summary><strong>Sector-Specific Categories (15 sectors)</strong></summary>
+<summary><strong>Sector-Specific Categories (16 sectors)</strong></summary>
 
 | Sector | Qs | Covers |
 |--------|---:|--------|
 | Fintech | 5 | Over-indebtedness, client protection, effective interest rate, digital literacy, responsible AI |
 | Healthcare | 5 | Health regulations, patient safety, clinical efficacy, affordability, data privacy |
 | Agriculture | 5 | Farmer income, sustainable farming, climate resilience, food safety, land tenure |
+| Aquaculture | 9 | Fishmeal sourcing, FCR, survival, stocking density, antibiotics, effluent, escapes, stunning, live feed (asked with the Agriculture set) |
 | Energy | 5 | CO2e avoided, energy access, e-waste, affordability, grid reliability |
 | Education | 5 | Learning outcomes, underserved learners, pedagogy, digital safety, employment |
-| Manufacturing | 2 | Circular economy, pollution prevention, worker safety |
-| Transport & Logistics | 2 | Emissions reduction, last-mile accessibility |
+| Manufacturing | 3 | Circular economy, pollution prevention, worker safety |
+| Transport & Logistics | 3 | Emissions reduction, last-mile accessibility |
 | Construction | 3 | Green building standards, affordable housing, waste diversion |
 | Tourism | 2 | Cultural preservation, community benefit-sharing |
-| Retail | 3 | Ethical sourcing, plastic waste reduction, fair labor |
+| Retail | 2 | Ethical sourcing, plastic waste reduction, fair labor |
 | Mining & Extractives | 3 | Tailings management, community consent (FPIC), rehabilitation |
 | Media | 2 | Misinformation safeguards, digital inclusion |
 | Professional Services | 2 | Pro-bono access, diversity metrics |

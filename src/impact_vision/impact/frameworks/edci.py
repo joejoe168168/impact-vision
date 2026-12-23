@@ -5,6 +5,10 @@ materials group the KPIs into GHG emissions, decarbonization, renewable energy,
 diversity, work-related accidents, net new hires, employee engagement, and
 cybersecurity. Selected fields are explicitly non-core.
 
+The 2026 set stays the default. ``cycle="2027"`` gives the set for the next
+reporting year, from EDCI's "Updates for the 2027 Reporting Year" (October 2026)
+and the 2027 Metrics Guidance, checked 2026-12-22.
+
 Reference: https://www.esgdc.org/metrics/
 """
 
@@ -74,6 +78,7 @@ class EDCICompletenessReport(BaseModel):
     metric_set_note: str = ""
 
 
+EDCICycle = Literal["2026", "2027"]
 EDCI_REPORTING_CYCLE = "2026"
 EDCI_METRIC_SET_NOTE = (
     "EDCI publishes annual guidance/templates and selected 2026 fields are non-core. "
@@ -239,8 +244,14 @@ def get_edci_metrics(
     *,
     required_only: bool = False,
     include_2027_preview: bool = False,
+    cycle: EDCICycle = "2026",
 ) -> list[EDCIMetric]:
-    metrics = [*EDCI_METRICS, *EDCI_2027_SUPPLEMENTAL_METRICS] if include_2027_preview else list(EDCI_METRICS)
+    """The 2026 set, or the 2027 set (``cycle="2027"``, also ``include_2027_preview=True``)."""
+    if include_2027_preview or cycle == "2027":
+        changed = {m.id: m for m in EDCI_2027_CHANGED_METRICS}
+        metrics = [changed.get(m.id, m) for m in EDCI_METRICS] + EDCI_2027_SUPPLEMENTAL_METRICS
+    else:
+        metrics = list(EDCI_METRICS)
     if category:
         metrics = [m for m in metrics if m.category == category]
     if required_only:
@@ -248,7 +259,56 @@ def get_edci_metrics(
     return metrics
 
 
+# 2026 fields whose requirement or wording changes for 2027; same ids.
+EDCI_2027_CHANGED_METRICS: list[EDCIMetric] = [
+    EDCIMetric(
+        id="EDCI-G1", name="Cybersecurity Testing", category="governance",
+        description=(
+            "Core from 2027 (non-core in 2026): testing conducted as part of a proactive vulnerability management "
+            "program. Software development lifecycle testing may be answered N.A. by companies that develop no software."
+        ),
+        unit="multi-select",
+        data_points=["Cybersecurity testing", "N.A. for lifecycle testing if no own software"],
+        gri_cross_refs=["418-1"],
+        required=True,
+        reporting_cycle="2027",
+    ),
+    EDCIMetric(
+        id="EDCI-E6", name="Decarbonization Ambition", category="environment",
+        description=(
+            "Pathway-aligned long-term net zero goal. Options B and C swapped for 2027: A no plan; B long-term goal, "
+            "not pathway-aligned; C plan to set a pathway-aligned goal within 2 years; D aligned (net zero by 2050 or sooner)."
+        ),
+        unit="A/B/C/D",
+        data_points=["Net zero goal option (2027 order)"],
+        reporting_cycle="2027",
+    ),
+]
+
 EDCI_2027_SUPPLEMENTAL_METRICS: list[EDCIMetric] = [
+    EDCIMetric(
+        id="EDCI-E9", name="Emissions Trajectory vs. Target", category="environment",
+        description=(
+            "Sub-question for companies with a short-term target: has the company cut Scope 1, 2 and material Scope 3 "
+            "emissions since its baseline year by at least the amount its target pathway requires?"
+        ),
+        unit="Yes/No/N.A.",
+        data_points=["Baseline and latest emissions", "Short-term target pathway"],
+        required=False,
+        reporting_cycle="2027",
+    ),
+    EDCIMetric(
+        id="EDCI-S12", name="Voluntary Turnover", category="social",
+        description="Optional split of annual turnover: employee-initiated departures such as resignations.",
+        unit="count", data_points=["Voluntary leavers (FTE)"], gri_cross_refs=["401-1"],
+        required=False, reporting_cycle="2027",
+    ),
+    EDCIMetric(
+        id="EDCI-S13", name="Involuntary Turnover", category="social",
+        description="Optional split of annual turnover: employer-initiated separations such as terminations and layoffs.",
+        unit="count", data_points=["Involuntary leavers (FTE)"], gri_cross_refs=["401-1"],
+        required=False, reporting_cycle="2027",
+    ),
     EDCIMetric(
         id="EDCI-G2",
         name="Artificial Intelligence Use: Codified Policies",
@@ -275,14 +335,52 @@ EDCI_2027_SUPPLEMENTAL_METRICS: list[EDCIMetric] = [
 ]
 
 
+def _number(value: str) -> float | None:
+    try:
+        number = float(value.replace(",", "").strip().rstrip("%"))
+    except ValueError:
+        return None
+    return number if math.isfinite(number) and number >= 0 else None
+
+
+def _trajectory_status(reported: dict[str, str]) -> str:
+    answer = reported.get("EDCI-E9", "").strip().casefold().replace(".", "").replace("/", "")
+    return {
+        "": "missing",
+        "y": "reported_on_track_unverified", "yes": "reported_on_track_unverified",
+        "n": "reported_behind_target", "no": "reported_behind_target",
+        "na": "reported_not_applicable_review_no_short_term_target",
+        "not applicable": "reported_not_applicable_review_no_short_term_target",
+    }.get(answer, "invalid_answer")
+
+
+def _turnover_split_status(reported: dict[str, str]) -> str:
+    """The optional split must add up to total turnover (EDCI-S8), in the same unit."""
+    split = [reported.get(key, "").strip() for key in ("EDCI-S12", "EDCI-S13")]
+    if not any(split):
+        return "not_reported_optional"
+    raw = [*split, reported.get("EDCI-S8", "").strip()]
+    numbers = [_number(v) for v in raw]
+    if not all(raw):
+        return "incomplete"
+    if any(n is None for n in numbers) or len({v.endswith("%") for v in raw}) > 1:
+        return "invalid_or_mixed_units"
+    voluntary, involuntary, total = (n or 0.0 for n in numbers)
+    return "adds_up" if math.isclose(voluntary + involuntary, total, abs_tol=0.05) else "does_not_add_up"
+
+
 def assess_edci_2027_readiness(
     *,
     description: str = "",
     document_text: str = "",
     reported_data: dict[str, str] | None = None,
 ) -> dict[str, object]:
-    """Screen two 2027-related inputs; never certify a submission or verify a policy."""
+    """Screen the 2027 core set and its new inputs; never certify a submission or verify a policy."""
     base = assess_edci_coverage(reported_data=reported_data, company_description=description, document_text=document_text)
+    base_2027 = assess_edci_coverage(
+        reported_data=reported_data, company_description=description, document_text=document_text, cycle="2027",
+    )
+    cyber = next(m for m in base_2027["metrics"] if m["id"] == "EDCI-G1")
     combined = f"{description}\n{document_text}".lower()
     reported = {str(k).strip().upper(): str(v) for k, v in (reported_data or {}).items()}
     ai_answer = reported.get("EDCI-G2", "").strip().casefold()
@@ -307,7 +405,14 @@ def assess_edci_2027_readiness(
         pcaf_denom = False
     return {
         "reporting_cycle": "2027-preview",
-        "core_2026_coverage_pct": base["coverage_pct"],
+        "core_2026_coverage_pct": base["required_coverage_pct"],
+        "core_2027_coverage_pct": base_2027["required_coverage_pct"],
+        "core_2027_addressed": base_2027["required_addressed"],
+        "core_2027_total": base_2027["required_total"],
+        "cybersecurity_testing_status": {
+            "available": "reported", "heuristic": "unverified_mention"}.get(cyber["evidence_status"], "missing_core"),
+        "emissions_trajectory_status": _trajectory_status(reported),
+        "turnover_split_status": _turnover_split_status(reported),
         "ai_policy_response_status": ai_status,
         "ai_governance_ready": ai_status == "reported_yes_unverified",
         "pcaf_attribution_ready": pcaf_denom,
@@ -315,7 +420,10 @@ def assess_edci_2027_readiness(
             "invalid_or_nonpositive" if raw_denom else "missing"
         ),
         "ilpa_2027_refresh_note": (
-            "Partial preview, not an official submission. EDCI's 2027 template includes optional AI Use "
+            "Partial preview, not an official submission. Cybersecurity testing (EDCI-G1) is core for 2027. "
+            f"Core 2027 coverage: {base_2027['required_addressed']}/{base_2027['required_total']}. "
+            "The template adds an emissions-trajectory question and an optional voluntary/involuntary turnover split. "
+            "EDCI's 2027 template includes optional AI Use "
             "and places investment attribution inputs on its main data tab. Check the issuer template for exact fields."
         ),
         "source_url": "https://www.esgdc.org/metrics/",
@@ -344,6 +452,7 @@ def _summarize_rows(
     *,
     scope: Literal["company", "portfolio"],
     company_count: int,
+    cycle: EDCICycle = "2026",
 ) -> EDCICompletenessReport:
     counts = {
         "available": sum(1 for row in rows if row.status == "available"),
@@ -407,7 +516,7 @@ def _summarize_rows(
         required_completeness_pct=round(required_complete / len(required_rows) * 100, 1) if required_rows else 0.0,
         by_category=by_category,
         completeness_pct=round(complete_count / total * 100, 1) if total else 0.0,
-        reporting_cycle=EDCI_REPORTING_CYCLE,
+        reporting_cycle=cycle,
         metric_set_note=EDCI_METRIC_SET_NOTE,
     )
 
@@ -419,6 +528,7 @@ def assess_edci_completeness(
     reported_data: dict[str, str] | None = None,
     proxy_values: dict[str, str] | None = None,
     not_applicable: list[str] | set[str] | None = None,
+    cycle: EDCICycle = "2026",
 ) -> EDCICompletenessReport:
     """Assess EDCI completeness with explicit available/proxy/missing/NA status.
 
@@ -436,7 +546,7 @@ def assess_edci_completeness(
     na = {str(v).strip().upper() for v in (not_applicable or [])}
 
     rows: list[EDCICompletenessRow] = []
-    for metric in EDCI_METRICS:
+    for metric in get_edci_metrics(cycle=cycle):
         source_record: MetricRecord | None = None
         source_metric_id = ""
         value = ""
@@ -484,11 +594,13 @@ def assess_edci_completeness(
             notes=notes,
         ))
 
-    return _summarize_rows(rows, scope="company", company_count=1)
+    return _summarize_rows(rows, scope="company", company_count=1, cycle=cycle)
 
 
 def portfolio_edci_completeness(
     companies: list[dict],
+    *,
+    cycle: EDCICycle = "2026",
 ) -> EDCICompletenessReport:
     """Roll up EDCI completeness for multiple company payloads.
 
@@ -503,15 +615,18 @@ def portfolio_edci_completeness(
             reported_data=company.get("reported_data") or company.get("reported_metrics") or {},
             proxy_values=company.get("proxy_values") or {},
             not_applicable=company.get("not_applicable") or [],
+            cycle=cycle,
         )
         all_rows.extend(report.rows)
-    return _summarize_rows(all_rows, scope="portfolio", company_count=len(companies))
+    return _summarize_rows(all_rows, scope="portfolio", company_count=len(companies), cycle=cycle)
 
 
 def assess_edci_coverage(
     reported_data: dict[str, str] | None = None,
     company_description: str = "",
     document_text: str = "",
+    *,
+    cycle: EDCICycle = "2026",
 ) -> dict:
     """Assess which EDCI metrics a company has data for.
 
@@ -542,19 +657,20 @@ def assess_edci_coverage(
         "EDCI-G1": [
             "cybersecurity testing",
             "vulnerability scan",
-            "penetration testing",
+            "penetration test",
             "software development lifecycle security testing",
             "security testing",
         ],
     }
 
+    metric_set = get_edci_metrics(cycle=cycle)
     result = {
-        "framework": "EDCI 2026 private-markets KPI set",
+        "framework": f"EDCI {cycle} private-markets KPI set",
         "metric_set_note": EDCI_METRIC_SET_NOTE,
-        "reporting_cycle": EDCI_REPORTING_CYCLE,
+        "reporting_cycle": cycle,
         "metrics": [],
-        "total": len(EDCI_METRICS),
-        "required_total": sum(1 for metric in EDCI_METRICS if metric.required),
+        "total": len(metric_set),
+        "required_total": sum(1 for metric in metric_set if metric.required),
         "addressed": 0,
         "required_addressed": 0,
         "by_category": {
@@ -564,7 +680,7 @@ def assess_edci_coverage(
         },
     }
 
-    for metric in EDCI_METRICS:
+    for metric in metric_set:
         addressed = False
         evidence_status: Literal["available", "proxy", "heuristic", "missing"] = "missing"
         evidence: list[str] = []

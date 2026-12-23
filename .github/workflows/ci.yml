@@ -152,4 +152,4 @@ jobs:
           pip install -e ".[dev,pdf]" axe-playwright-python
           python -m playwright install --with-deps chromium
       - name: Report accessibility and layout, chat navigation and sharing in Chromium
-        run: pytest tests/visual tests/test_web_chat_browser.py -q --tb=short
+        run: pytest tests/visual tests/test_web_chat_browser.py tests/test_investee_portal_browser.py -q --tb=short

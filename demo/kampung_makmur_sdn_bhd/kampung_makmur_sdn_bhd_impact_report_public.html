@@ -276,13 +276,18 @@ table.claims .mref { min-width: 0; }
 .range-labels { display: flex; justify-content: space-between; margin: 4px 0 0; font-size: 0.8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 table.factors th { white-space: nowrap; }
 table.factors td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Let narrow phones show the factor names, values and sources together. */
+@media screen and (max-width: 480px) {
+  table.factors th { white-space: normal; overflow-wrap: normal; }
+  table.factors td.muted { overflow-wrap: anywhere; }
+  table.factors th, table.factors td { padding-inline: 4px; }
+}
 .drivers { list-style: none; margin: 0; padding: 0; }
 .drivers li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr 3rem; gap: 8px; align-items: center; font-size: 0.86rem; padding: 3px 0; }
 .drivers .track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
 .drivers .track span { display: block; height: 100%; background: var(--warning); }
 .drivers b { text-align: right; font-variant-numeric: tabular-nums; }
 .outcome .quote { color: var(--ink-2); margin-top: 10px; }
-@media print { .range .band, .range .mid, .drivers .track span { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .mref small { display: block; color: var(--ink-2); font-size: 0.8rem; line-height: 1.3; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -386,20 +391,6 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   .stage:not(:last-child)::after { display: none; }
 }
 @media (max-width: 480px) { .pathway { grid-template-columns: 1fr; } }
-@media print {
-  .glance-top { grid-template-columns: 190px 1fr; }
-  body { font-size: 9.8pt; }
-  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .tile { padding: 10px 12px; }
-  .tile .value { font-size: 1.45rem; }
-  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  .stage:not(:last-child)::after { display: block; }
-  .stage li { font-size: 8.4pt; padding: 6px 8px; }
-  .bars .bl .note { font-size: 7.6pt; }
-  .pathway, .stage li, .wheel { break-inside: avoid; }
-  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path {
-    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
 
 .footer { color: var(--ink-2); font-size: 0.8rem; border-top: 1px solid var(--grid); padding-top: 12px; margin-top: 28px; }
 
@@ -417,28 +408,84 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 @media print {
   @page { size: A4; margin: 16mm 14mm 18mm; }
-  body { background: #fff; font-size: 10.5pt; }
+  body { background: #fff; font-size: 10pt; }
   .doc { max-width: none; padding: 0; }
   .card { border-color: #d0d0d0; padding: 12px 14px; margin-bottom: 12px; }
+  .glance-top { grid-template-columns: 190px 1fr; }
+  .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { padding: 10px 12px; }
+  .tile .value { font-size: 1.45rem; }
+  .pathway { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stage:not(:last-child)::after { display: block; }
+  .stage li { font-size: 8.4pt; padding: 6px 8px; }
+  .bars .bl .note { font-size: 7.6pt; }
+  thead { display: table-header-group; }
+  .pathway, .stage li, .wheel { break-inside: avoid; }
   .tile, .mind li, tr, .verdict { break-inside: avoid; }
   .card > h2, .card > .lede, h3 { break-after: avoid; }
   .no-print, .skip-link, details.twin { display: none !important; }
-  details > summary { display: none; }
+  details.twin > summary { display: none; }
   a { color: inherit; text-decoration: none; }
   .verdict { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before {
+  .bars .fill, .bars .bench, .chip .dot, .sdg-chip, .mind li::before,
+  .monogram, .meter .fill, .mix span, .pips i.on, .sig, .h-ico, .prio.top, .wheel path,
+  .range .band, .range .mid, .drivers .track span {
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (forced-colors: active) {
   .bars .fill { background: CanvasText; }
   .bars .bench { background: Highlight; }
 }
+
+/* Phones: tables ----------------------------------------------------------
+ * Screen only, so print and wider layouts are untouched. The header row uses
+ * the same grid as the body rows, so labels keep their place in any language. */
+@media screen and (max-width: 640px) {
+  .card { padding: 18px 14px; }
+  th, td { padding: 8px 6px; }
+
+  table.claims, table.claims thead, table.claims tbody, table.claims caption,
+  table.neg, table.neg thead, table.neg tbody,
+  #sec-5d .twin table, #sec-5d .twin thead, #sec-5d .twin tbody, #sec-5d .twin caption,
+  #sec-greenwashing table, #sec-greenwashing thead, #sec-greenwashing tbody { display: block; min-width: 0; }
+  table.claims colgroup { display: none; }
+  table.claims tr, table.neg tr, #sec-5d .twin tr, #sec-greenwashing tr { display: grid; gap: 4px 10px;
+    padding: 10px 6px; border-bottom: 1px solid var(--grid); }
+  table.claims thead tr, table.neg thead tr, #sec-5d .twin thead tr, #sec-greenwashing thead tr {
+    background: var(--surface-2); padding-block: 8px; }
+  table.claims :is(th, td), table.neg :is(th, td), #sec-5d .twin :is(th, td), #sec-greenwashing :is(th, td) {
+    padding: 0; border: 0; min-width: 0; text-align: left; background: none; overflow-wrap: anywhere; }
+
+  table.claims tr { grid-template-columns: 1fr 0.8fr 1.3fr; }        /* claim / type, level, signals / metric */
+  table.neg tr { grid-template-columns: 0.8fr 0.8fr 1.4fr; }         /* impact / severity, likelihood, band / control */
+  #sec-5d .twin tr { grid-template-columns: 0.8fr 1fr 1.2fr; }       /* dimension / score, benchmark, basis / notes */
+  #sec-greenwashing tr { grid-template-columns: 4.5rem 1fr; }        /* claim / risk, why / fix */
+  table.claims :is(th, td):is(:first-child, :last-child),
+  table.neg :is(th, td):is(:first-child, :last-child),
+  #sec-5d .twin :is(th, td):is(:first-child, :last-child),
+  #sec-greenwashing :is(th, td):is(:first-child, :last-child) { grid-column: 1 / -1; }
+  table.claims .sig, table.neg .pill { white-space: normal; }
+  .sig svg { flex: none; }
+
+  /* Tables that stay wide scroll sideways: edge shadows and a scrollbar show there is more. */
+  .table-wrap { padding-bottom: 6px; scrollbar-color: var(--muted) var(--surface-2);
+    background:
+      linear-gradient(to right, var(--surface) 40%, transparent) left / 32px 100% no-repeat local,
+      linear-gradient(to left, var(--surface) 40%, transparent) right / 32px 100% no-repeat local,
+      linear-gradient(to right, var(--axis), transparent) left / 12px 100% no-repeat scroll,
+      linear-gradient(to left, var(--axis), transparent) right / 12px 100% no-repeat scroll; }
+  .table-wrap:focus-visible { outline-offset: -2px; }
+  /* Keep the company in view while its figures scroll. */
+  .table-wrap table.heat :is(th.co, td.co), .table-wrap table.lp :is(th, td):first-child { position: sticky; left: 0; z-index: 1;
+    background: var(--surface); }
+  .table-wrap table.heat td.co { white-space: normal; min-width: 96px; max-width: 120px; }
+}
 </style>
-<meta name="generator" content="Impact Vision 0.20.0">
+<meta name="generator" content="Impact Vision 0.31.0">
 <meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
-<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.">
+<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.">
 <meta name="ai-human-review" content="no">
-<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.20.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
+<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.31.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to report</a>
@@ -451,9 +498,9 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <p class="eyebrow">Impact assessment</p>
     <h1>Kampung Makmur Sdn Bhd</h1>
     <p class="meta">
-      agriculture · Malaysia · <span class="nw">Generated 2026-11-10</span> · <span class="nw">IRIS+ 5.3c</span> · Source: kampung_makmur_pig_farm.pdf    </p>
-    <p class="notice">Prepared for public disclosure.</p>
-    <p class="ai-badges" aria-label="AI &amp; automation disclosure"><span class="chip ai"><span class="dot" aria-hidden="true"></span>Extracted by rules</span> <span class="chip ai"><span class="dot" aria-hidden="true"></span>3/22 scores estimated</span> </p>
+      <span class="nw">Generated 2026-12-22</span> · <span class="nw">IRIS+ 5.3c</span>    </p>
+    <p class="notice">Public overview. Scores are not proof of impact.</p>
+    <p class="ai-badges" aria-label="AI &amp; automation disclosure"><span class="chip ai"><span class="dot" aria-hidden="true"></span>Extracted by rules</span> <span class="chip ai"><span class="dot" aria-hidden="true"></span>13/22 scores estimated</span> </p>
   </div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
@@ -462,113 +509,12 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
 
 <nav class="card no-print" aria-label="Contents">
   <p class="small muted" style="margin:0 0 6px"><strong>Contents</strong></p>
-  <p class="small" style="margin:0"><a href="#sec-impact">Expected impact</a> · <a href="#sec-glance">Impact at a glance</a> · <a href="#sec-sdg">SDG alignment</a> · <a href="#sec-5d">Five Dimensions of Impact</a> · <a href="#sec-evidence">Evidence ledger</a> · <a href="#sec-appendix">Methodology and definitions</a></p>
+  <p class="small" style="margin:0"><a href="#sec-summary">Executive summary</a> · <a href="#sec-sdg">SDG alignment</a> · <a href="#sec-5d">Five Dimensions of Impact</a> · <a href="#sec-appendix">Methodology and definitions</a></p>
 </nav>
 
-<section class="kpis" aria-label="Headline numbers">
-  <div class="tile">
-    <p class="label">Expected impact</p>
-    <p class="value">61</p>
-    <p class="sub">depth-weighted person-years · P10 26 – P90 140</p>
-  </div>
-  <div class="tile">
-    <p class="label">Evidence quality</p>
-    <p class="value">63<small>/100</small></p>
-<div class="meter" aria-hidden="true"><div class="fill good" style="width:63.0%"></div><div class="tick" style="left:60%"></div></div>    <p class="sub">good · 18% core metrics</p>
-  </div>
-  <div class="tile">
-    <p class="label">Top SDG</p>
-    <p class="value"><span class="sdg-badge" style="background:#FCC30B;color:#0b0b0b">7</span>SDG 7</p>
-    <p class="sub">Affordable and Clean Energy · 43/100</p>
-  </div>
-  <div class="tile">
-    <p class="label">Evidence</p>
-    <p class="value">10 claims</p>
-<div class="mix" title="Claims by NESTA evidence level (1→5)" aria-label="Claims by NESTA evidence level (1→5): 2×8 3×2 "><span class="lvl-2" style="flex:8" title="NESTA 2: 8"></span><span class="lvl-3" style="flex:2" title="NESTA 3: 2"></span></div>    <p class="sub">5 IRIS+ metrics</p>
-  </div>
-</section>
-
-<section id="sec-impact" class="card" aria-labelledby="h-impact">
-  <h2 id="h-impact"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/></svg></span>Expected impact</h2>
-  <p class="lede">How much change, for whom, and how sure we are. Reach × depth × duration, less what would have happened anyway, credited to the company and weighted by the chance it happens. Ranges come from the evidence behind each figure.</p>
-  <div class="eq-row">
-    <div class="eq"><p class="label">Evidence quality</p><p class="value">63<small>/100</small></p><p class="sub">good · NESTA 2/3 · third-party verified</p></div>
-<div class="eq"><p class="label">Data completeness</p><p class="value">18<small>%</small></p><p class="sub">of the sector&#39;s core metrics reported</p></div>  </div>
-  <div class="outcome">
-    <h3>People · households</h3>
-    <p class="headline"><b>61</b> depth-weighted person-years</p>
-    <div class="range" role="img" aria-label="P10 26 · P50 61 · P90 140">
-      <span class="band" style="left:24.2%;width:51.599999999999994%"></span>
-      <span class="mid" style="left:50.3%"></span>
-    </div>
-    <p class="range-labels"><span>P10 26</span><span>P50 61</span><span>P90 140</span></p>
-    <p class="small muted">moderate uncertainty: P90 is ×5.5 the P10</p>
-    <div class="two-col">
-      <div>
-        <h4>What goes into it</h4>
-        <table class="small factors"><caption class="sr-only">What goes into it</caption>
-          <tbody><tr><th scope="row">Reach</th><td class="num">120</td><td class="muted">120 households reported (NESTA 3)</td></tr><tr><th scope="row">Depth of change</th><td class="num">31%</td><td class="muted">31% change reported (NESTA 3)</td></tr><tr><th scope="row">Duration (years)</th><td class="num">3</td><td class="muted">typical for agriculture</td></tr><tr><th scope="row">Without deadweight</th><td class="num">100%</td><td class="muted">netted out by the comparison group</td></tr><tr><th scope="row">Attribution</th><td class="num">70%</td><td class="muted">share credited to the enterprise</td></tr><tr><th scope="row">Probability of success</th><td class="num">80%</td><td class="muted">evidence level 3</td></tr></tbody>
-        </table>
-      </div>
-      <div>
-        <h4>What drives the uncertainty</h4>
-        <ul class="drivers"><li><span>Duration (years)</span><span class="track" aria-hidden="true"><span style="width:57%"></span></span><b>57%</b></li><li><span>Reach</span><span class="track" aria-hidden="true"><span style="width:20%"></span></span><b>20%</b></li><li><span>Attribution</span><span class="track" aria-hidden="true"><span style="width:12%"></span></span><b>12%</b></li></ul>
-        <p class="quote small">“A 2024 randomized pilot with Universiti Putra Malaysia compared 120 outgrower households to a matched control group and found 23% higher household food-security scores and 17% higher child school attendance.”<span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></p>
-      </div>
-    </div>
-  </div>
-  <div class="outcome">
-    <h3>Climate</h3>
-    <p class="headline"><b>860</b> tCO2e</p>
-    <div class="range" role="img" aria-label="P10 300 · P50 860 · P90 2,300">
-      <span class="band" style="left:22.2%;width:55.599999999999994%"></span>
-      <span class="mid" style="left:50.7%"></span>
-    </div>
-    <p class="range-labels"><span>P10 300</span><span>P50 860</span><span>P90 2,300</span></p>
-    <p class="small muted">wide uncertainty: P90 is ×7.5 the P10</p>
-    <div class="two-col">
-      <div>
-        <h4>What goes into it</h4>
-        <table class="small factors"><caption class="sr-only">What goes into it</caption>
-          <tbody><tr><th scope="row">Tonnes per year</th><td class="num">920</td><td class="muted">920 tCO2e reported (NESTA 2)</td></tr><tr><th scope="row">Duration (years)</th><td class="num">3</td><td class="muted">typical for agriculture</td></tr><tr><th scope="row">Without deadweight</th><td class="num">70%</td><td class="muted">no comparison group: ~30% would have happened anyway</td></tr><tr><th scope="row">Attribution</th><td class="num">70%</td><td class="muted">share credited to the enterprise</td></tr><tr><th scope="row">Probability of success</th><td class="num">65%</td><td class="muted">evidence level 2</td></tr></tbody>
-        </table>
-      </div>
-      <div>
-        <h4>What drives the uncertainty</h4>
-        <ul class="drivers"><li><span>Duration (years)</span><span class="track" aria-hidden="true"><span style="width:41%"></span></span><b>41%</b></li><li><span>Tonnes per year</span><span class="track" aria-hidden="true"><span style="width:41%"></span></span><b>41%</b></li><li><span>Without deadweight</span><span class="track" aria-hidden="true"><span style="width:9%"></span></span><b>9%</b></li></ul>
-        <p class="quote small">“Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting our grid electricity purchases by 74%.”<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></p>
-      </div>
-    </div>
-  </div>
-<h4>Targets stated (to compare with actual results later)</h4><ul class="small"><li>Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027.</li></ul></section>
-
-<section id="sec-glance" class="card" aria-labelledby="h-glance">
-  <h2 id="h-glance"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg></span>Impact at a glance</h2>
-  <p class="lede">Material SDGs and how the company&#39;s activities lead to outcomes, from the claims in the documents.</p>
-  <div class="glance">
-    <div class="glance-top">
-      <svg class="wheel" viewBox="0 0 260 260" role="img" aria-label="SDG alignment"><path d="M131.44,10.01 A120.0,120.0 0 0 1 172.00,17.59 L153.10,68.18 A66.0,66.0 0 0 0 130.79,64.00 Z" fill="var(--grid)"><title>SDG 1</title></path><text x="147.1" y="38.6" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">1</text><path d="M174.69,18.63 A120.0,120.0 0 0 1 209.77,40.36 L173.88,80.70 A66.0,66.0 0 0 0 154.58,68.75 Z" fill="#DDA63A"><title>SDG 2 · Zero Hunger · 39/100</title></path><text x="179.0" y="50.9" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">2</text><path d="M211.90,42.30 A120.0,120.0 0 0 1 236.77,75.23 L188.72,99.87 A66.0,66.0 0 0 0 175.05,81.76 Z" fill="var(--grid)"><title>SDG 3</title></path><text x="204.2" y="74.0" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">3</text><path d="M238.05,77.80 A120.0,120.0 0 0 1 249.35,117.49 L195.64,123.12 A66.0,66.0 0 0 0 189.43,101.29 Z" fill="var(--grid)"><title>SDG 4</title></path><text x="219.4" y="104.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">4</text><path d="M249.61,120.36 A120.0,120.0 0 0 1 245.80,161.45 L193.69,147.30 A66.0,66.0 0 0 0 195.79,124.70 Z" fill="#FF3A21"><title>SDG 5 · Gender Equality · 28/100</title></path><text x="222.6" y="138.6" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">5</text><path d="M245.02,164.22 A120.0,120.0 0 0 1 226.62,201.16 L183.14,169.14 A66.0,66.0 0 0 0 193.26,148.82 Z" fill="#26BDE2"><title>SDG 6 · Clean Water and Sanitation · 30/100</title></path><text x="213.3" y="171.5" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">6</text><path d="M224.89,203.46 A120.0,120.0 0 0 1 194.39,231.26 L165.42,185.69 A66.0,66.0 0 0 0 182.19,170.40 Z" fill="#FCC30B"><title>SDG 7 · Affordable and Clean Energy · 43/100</title></path><text x="192.7" y="198.7" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">7</text><path d="M191.94,232.78 A120.0,120.0 0 0 1 153.46,247.68 L142.91,194.73 A66.0,66.0 0 0 0 164.07,186.53 Z" fill="#A21942"><title>SDG 8 · Decent Work and Economic Growth · 27/100</title></path><text x="163.6" y="216.7" text-anchor="middle" dominant-baseline="central" style="fill:#ffffff" aria-hidden="true">8</text><path d="M150.63,248.21 A120.0,120.0 0 0 1 109.37,248.21 L118.65,195.02 A66.0,66.0 0 0 0 141.35,195.02 Z" fill="var(--grid)"><title>SDG 9</title></path><text x="130.0" y="223.0" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">9</text><path d="M106.54,247.68 A120.0,120.0 0 0 1 68.06,232.78 L95.93,186.53 A66.0,66.0 0 0 0 117.09,194.73 Z" fill="var(--grid)"><title>SDG 10</title></path><text x="96.4" y="216.7" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">10</text><path d="M65.61,231.26 A120.0,120.0 0 0 1 35.11,203.46 L77.81,170.40 A66.0,66.0 0 0 0 94.58,185.69 Z" fill="var(--grid)"><title>SDG 11</title></path><text x="67.3" y="198.7" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">11</text><path d="M33.38,201.16 A120.0,120.0 0 0 1 14.98,164.22 L66.74,148.82 A66.0,66.0 0 0 0 76.86,169.14 Z" fill="#BF8B2E"><title>SDG 12 · Responsible Consumption and Production · 28/100</title></path><text x="46.7" y="171.5" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">12</text><path d="M14.20,161.45 A120.0,120.0 0 0 1 10.39,120.36 L64.21,124.70 A66.0,66.0 0 0 0 66.31,147.30 Z" fill="#3F7E44"><title>SDG 13 · Climate Action · 37/100</title></path><text x="37.4" y="138.6" text-anchor="middle" dominant-baseline="central" style="fill:#ffffff" aria-hidden="true">13</text><path d="M10.65,117.49 A120.0,120.0 0 0 1 21.95,77.80 L70.57,101.29 A66.0,66.0 0 0 0 64.36,123.12 Z" fill="var(--grid)"><title>SDG 14</title></path><text x="40.6" y="104.5" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">14</text><path d="M23.23,75.23 A120.0,120.0 0 0 1 48.10,42.30 L84.95,81.76 A66.0,66.0 0 0 0 71.28,99.87 Z" fill="#56C02B"><title>SDG 15 · Life on Land · 28/100</title></path><text x="55.8" y="74.0" text-anchor="middle" dominant-baseline="central" style="fill:#0b0b0b" aria-hidden="true">15</text><path d="M50.23,40.36 A120.0,120.0 0 0 1 85.31,18.63 L105.42,68.75 A66.0,66.0 0 0 0 86.12,80.70 Z" fill="var(--grid)"><title>SDG 16</title></path><text x="81.0" y="50.9" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">16</text><path d="M88.00,17.59 A120.0,120.0 0 0 1 128.56,10.01 L129.21,64.00 A66.0,66.0 0 0 0 106.90,68.18 Z" fill="var(--grid)"><title>SDG 17</title></path><text x="112.9" y="38.6" text-anchor="middle" dominant-baseline="central" style="fill:var(--muted)" aria-hidden="true">17</text><text class="center-num" x="130.0" y="124.0" text-anchor="middle" dominant-baseline="central">8</text><text class="center-lbl" x="130.0" y="148.0" text-anchor="middle">material goals</text></svg>
-<ul class="wheel-legend"><li class="lbar"><span><span class="sdg-chip" style="background:#FCC30B" aria-hidden="true"></span>SDG 7 · Affordable and Clean Energy</span><span class="track" aria-hidden="true"><span style="width:43.3%"></span></span><b>43</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#DDA63A" aria-hidden="true"></span>SDG 2 · Zero Hunger</span><span class="track" aria-hidden="true"><span style="width:39.2%"></span></span><b>39</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#3F7E44" aria-hidden="true"></span>SDG 13 · Climate Action</span><span class="track" aria-hidden="true"><span style="width:36.7%"></span></span><b>37</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#26BDE2" aria-hidden="true"></span>SDG 6 · Clean Water and Sanitation</span><span class="track" aria-hidden="true"><span style="width:30.0%"></span></span><b>30</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#FF3A21" aria-hidden="true"></span>SDG 5 · Gender Equality</span><span class="track" aria-hidden="true"><span style="width:27.699999999999996%"></span></span><b>28</b></li><li class="lbar"><span><span class="sdg-chip" style="background:#BF8B2E" aria-hidden="true"></span>SDG 12 · Responsible Consumption and Production</span><span class="track" aria-hidden="true"><span style="width:27.500000000000004%"></span></span><b>28</b></li></ul>    </div>
-    <div class="pathway">
-      <div class="stage">
-        <h3>What they do</h3>
-        <ul><li>Kampung Makmur is a 3,000-sow commercial pig farm in Johor, Malaysia, operating an integrated breed-to-finish facility with a licensed biogas-to-power plant.</li></ul>
-      </div>
-      <div class="stage">
-        <h3>Outputs</h3>
-        <ul><li>We are SEDEX-audited and have a 4-tier grievance mechanism.<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li><li>We report against IRIS+, SDG 2/6/7/8/12/13, GRI standards, and have commissioned a first independent ESG audit for…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li></ul>
-      </div>
-      <div class="stage">
-        <h3>Outcomes</h3>
-        <ul><li>Water withdrawal per kg of live weight dropped 31% versus our 2020 baseline, independently verified by SIRIM.<span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></li><li>A 2024 randomized pilot with Universiti Putra Malaysia compared 120 outgrower households to a matched control group and…<span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></li><li>Since 2022 we have reduced antibiotic use by 62% through vaccination and group-housing, and replaced 100% of…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li></ul>
-      </div>
-      <div class="stage">
-        <h3>Targets</h3>
-        <ul><li>Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of…<span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></li></ul>
-      </div>
-    </div>
-  </div>
-</section>
+<section id="sec-summary" class="card" aria-labelledby="h-summary">
+  <h2 id="h-summary"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span>Executive summary</h2>
+<p style="margin:4px 0 8px">This edition shows aggregate scores only. It omits deal terms, raw figures, quotations, source filenames and reviewer names.</p><p class="small" style="margin:0"><strong>5 Dimensions score: 1.9/5 · Top SDG: SDG 7 · 43/100</strong></p></section>
 
 <section id="sec-sdg" class="card" aria-labelledby="h-sdg">
   <h2 id="h-sdg"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg></span>SDG alignment</h2>
@@ -600,11 +546,11 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
     <div class="bv">27</div>
   </div>
   <div class="axis-row" aria-hidden="true"><span></span><span class="ticks"><span style="left:0%">0</span><span style="left:20%">20</span><span style="left:40%">40</span><span style="left:60%">60</span><span style="left:80%">80</span><span style="left:100%">100</span></span><span></span></div>
-<p class="small muted" style="margin:12px 0 0">Other goals (context only): 3, 9, 10, 11, 14, 16, 17</p>  <details class="twin"><summary>Show as table</summary>
+<p class="small muted" style="margin:12px 0 0">Other goals (context only): 9, 10, 11, 14, 16, 17</p>  <details class="twin"><summary>Show as table</summary>
     <div class="table-wrap"><table>
       <caption>SDG alignment</caption>
       <thead><tr><th scope="col">Goal</th><th scope="col" class="num">Score</th><th scope="col">Confidence</th><th scope="col">Matched metrics</th></tr></thead>
-      <tbody><tr><th scope="row">SDG 7 · Affordable and Clean Energy</th><td class="num">43</td><td>medium confidence</td><td>OI2496, OI2764</td></tr><tr><th scope="row">SDG 2 · Zero Hunger</th><td class="num">39</td><td>medium confidence</td><td>PI9991</td></tr><tr><th scope="row">SDG 13 · Climate Action</th><td class="num">37</td><td>medium confidence</td><td>OI2764</td></tr><tr><th scope="row">SDG 6 · Clean Water and Sanitation</th><td class="num">30</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 5 · Gender Equality</th><td class="num">28</td><td>medium confidence</td><td>OI6213</td></tr><tr><th scope="row">SDG 12 · Responsible Consumption and Production</th><td class="num">28</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 15 · Life on Land</th><td class="num">28</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 8 · Decent Work and Economic Growth</th><td class="num">27</td><td>medium confidence</td><td>OI6213, OI8869</td></tr></tbody>
+      <tbody><tr><th scope="row">SDG 7 · Affordable and Clean Energy</th><td class="num">43</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 2 · Zero Hunger</th><td class="num">39</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 13 · Climate Action</th><td class="num">37</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 6 · Clean Water and Sanitation</th><td class="num">30</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 5 · Gender Equality</th><td class="num">28</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 12 · Responsible Consumption and Production</th><td class="num">28</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 15 · Life on Land</th><td class="num">28</td><td>medium confidence</td><td>—</td></tr><tr><th scope="row">SDG 8 · Decent Work and Economic Growth</th><td class="num">27</td><td>medium confidence</td><td>—</td></tr></tbody>
     </table></div>
   </details>
 </section>
@@ -613,83 +559,59 @@ details > summary { cursor: pointer; color: var(--link); font-size: 0.88rem; }
   <h2 id="h-5d"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Five Dimensions of Impact</h2>
   <p class="lede">Scored 1–5. The tick shows the sector benchmark where one exists. <span class="chip partial"><span class="dot"></span>partial evidence</span></p>
   <div class="bars" role="img" aria-label="Five Dimensions of Impact: What 2.3, Who 2.5, How much 1.7, Contribution 1.9, Risk 1.3">
-    <div class="bl">What<span class="note">2 metrics reported · 1 of 25 reference metrics</span></div>
-    <div class="track" title="What: 2.3/5 · Benchmark 3.0">
+    <div class="bl">What</div>
+    <div class="track" title="What: 2.3/5">
       <div class="fill" style="width:46.0%"></div>
-<div class="bench" style="left:calc(60.0% - 1px)"></div>    </div>
+    </div>
     <div class="bv">2.3</div>
-    <div class="bl">Who<span class="note">3 metrics reported · 1 of 10 reference metrics</span></div>
-    <div class="track" title="Who: 2.5/5 · Benchmark 3.2">
+    <div class="bl">Who</div>
+    <div class="track" title="Who: 2.5/5">
       <div class="fill" style="width:50.0%"></div>
-<div class="bench" style="left:calc(64.0% - 1px)"></div>    </div>
+    </div>
     <div class="bv">2.5</div>
-    <div class="bl">How much<span class="note">PI8053 (Number of Household and Business Connections)</span></div>
-    <div class="track" title="How much: 1.7/5 · Benchmark 2.5">
+    <div class="bl">How much</div>
+    <div class="track" title="How much: 1.7/5">
       <div class="fill" style="width:34.0%"></div>
-<div class="bench" style="left:calc(50.0% - 1px)"></div>    </div>
+    </div>
     <div class="bv">1.7</div>
     <div class="bl">Contribution</div>
-    <div class="track" title="Contribution: 1.9/5 · Benchmark 2.3">
+    <div class="track" title="Contribution: 1.9/5">
       <div class="fill" style="width:38.0%"></div>
-<div class="bench" style="left:calc(46.0% - 1px)"></div>    </div>
+    </div>
     <div class="bv">1.9</div>
-    <div class="bl">Risk<span class="note">Estimated from sector/description · 4 reference metrics to track</span></div>
-    <div class="track" title="Risk: 1.3/5 · Benchmark 2.6">
+    <div class="bl">Risk</div>
+    <div class="track" title="Risk: 1.3/5">
       <div class="fill" style="width:26.0%"></div>
-<div class="bench" style="left:calc(52.0% - 1px)"></div>    </div>
+    </div>
     <div class="bv">1.3</div>
   </div>
   <div class="axis-row" aria-hidden="true"><span></span><span class="ticks"><span style="left:0%">0</span><span style="left:20%">1</span><span style="left:40%">2</span><span style="left:60%">3</span><span style="left:80%">4</span><span style="left:100%">5</span></span><span></span></div>
-  <p class="legend"><span><span class="key"></span>Company score</span><span><span class="key bench"></span>Sector prior (illustrative: GIIN publishes no 5D scores; context from the sector reports cited) — Food / agriculture impact funds; n≈58 (GIIN 2022 SOTM)</span></p>
   <details class="twin"><summary>Show as table</summary>
     <div class="table-wrap"><table>
       <caption>Five Dimensions of Impact</caption>
       <thead><tr><th scope="col">Dimension</th><th scope="col" class="num">Score</th><th scope="col" class="num">Benchmark</th><th scope="col">Evidence</th><th scope="col">Notes</th></tr></thead>
-      <tbody><tr><th scope="row">What</th><td class="num">2.3</td><td class="num">3.0</td><td>partial evidence</td><td>2 metrics reported · 1 of 25 reference metrics</td></tr><tr><th scope="row">Who</th><td class="num">2.5</td><td class="num">3.2</td><td>evidence-based</td><td>3 metrics reported · 1 of 10 reference metrics</td></tr><tr><th scope="row">How much</th><td class="num">1.7</td><td class="num">2.5</td><td>partial evidence</td><td>PI8053 (Number of Household and Business Connections)</td></tr><tr><th scope="row">Contribution</th><td class="num">1.9</td><td class="num">2.3</td><td>estimated</td><td></td></tr><tr><th scope="row">Risk</th><td class="num">1.3</td><td class="num">2.6</td><td>estimated</td><td>Estimated from sector/description · 4 reference metrics to track</td></tr></tbody>
+      <tbody><tr><th scope="row">What</th><td class="num">2.3</td><td class="num">—</td><td>partial evidence</td><td></td></tr><tr><th scope="row">Who</th><td class="num">2.5</td><td class="num">—</td><td>evidence-based</td><td></td></tr><tr><th scope="row">How much</th><td class="num">1.7</td><td class="num">—</td><td>partial evidence</td><td></td></tr><tr><th scope="row">Contribution</th><td class="num">1.9</td><td class="num">—</td><td>estimated</td><td></td></tr><tr><th scope="row">Risk</th><td class="num">1.3</td><td class="num">—</td><td>estimated</td><td></td></tr></tbody>
     </table></div>
   </details>
-  <h3 style="margin-top:20px">Contribution: enterprise and investor</h3>
-  <div class="kpis">
-    <div class="tile"><p class="label">Enterprise contribution</p><p class="value">75<small>/100</small></p>
-      <p class="sub">Evidence level 3 · compared with a comparison group</p>
-<p class="sub"><small class="muted">“A 2024 randomized pilot with Universiti Putra Malaysia compared 120 outgrower households to a matched control group and found 23% higher household food-secur…”</small></p></div>
-    <div class="tile"><p class="label">Investor contribution</p><p class="value">0<small>/100</small></p>
-<p class="sub">Not described in these documents. Add the fund&#39;s role from the investment memo.</p></div>
-  </div>
-</section>
-
-<section id="sec-evidence" class="card" aria-labelledby="h-evidence">
-  <h2 id="h-evidence"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg></span>Evidence ledger</h2>
-  <p class="lede">Every claim found in the documents and every metric used in scoring.</p>
-  <div class="table-wrap"><table class="claims"><colgroup><col class="c-claim"><col class="c-type"><col class="c-level"><col class="c-sig"><col class="c-metric"></colgroup>
-    <caption>Claims (10)</caption>
-    <thead><tr><th scope="col">Claim</th><th scope="col">Type</th><th scope="col" class="num">NESTA level</th><th scope="col">Evidence</th><th scope="col">Metric</th></tr></thead>
-    <tbody><tr><td>Since 2022 we have reduced antibiotic use by 62% through vaccination and group-housing, and replaced 100% of conventional slatted housing with deep-litter, enrichment-enabled pens benchmarked against the EU Welfare Quality protocol. <small class="cite">p. 3</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>Our biogas plant captures methane from manure lagoons and generates 1.8 GWh of electricity per year, replacing ~920 tonnes CO2e of grid emissions and cutting our grid electricity purchases by 74%. <small class="cite">p. 4</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI2496</b> <small>Energy Generated for Use: Renewable</small></span><span class="mref"><b>OI2764</b> <small>Greenhouse Gas Emissions Avoided</small></span></td></tr><tr><td>Water withdrawal per kg of live weight dropped 31% versus our 2020 baseline, independently verified by SIRIM. <small class="cite">p. 4</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Third-party verified</span><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Baseline comparison</span></td><td>—</td></tr><tr><td>We employ 142 staff, of whom 38% are women and 64% are from Kluang district; median wage is 42% above the Johor agricultural minimum and every worker is enrolled in SOCSO and EPF. <small class="cite">p. 5</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td><span class="mref"><b>OI8869</b> <small>Permanent Employees: Total</small></span><span class="mref"><b>OI6213</b> <small>Full-time Employees: Female</small></span></td></tr><tr><td>We run an outgrower programme with 18 smallholder piggeries, supplying feed and veterinary support at wholesale cost; participating smallholders report average income uplifts of RM 1,850 per month (baseline: RM 900). <small class="cite">p. 5</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Baseline comparison</span></td><td><span class="mref"><b>PI9991</b> <small>Supplier Individuals: Smallholder</small></span></td></tr><tr><td>A 2024 randomized pilot with Universiti Putra Malaysia compared 120 outgrower households to a matched control group and found 23% higher household food-security scores and 17% higher child school attendance. <small class="cite">p. 5</small></td><td>outcome</td><td class="num"><span class="pips" role="img" aria-label="NESTA 3/5"><i class="on lvl-3"></i><i class="on lvl-3"></i><i class="on lvl-3"></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Controlled evaluation</span></td><td>—</td></tr><tr><td>Over the next five years we target: 45% reduction in Scope 1+2 emissions intensity (kg CO2e / kg live weight); 80% of breeding sows in group-housing &gt;= 10 weeks after weaning; 35 outgrower households onboarded; and a SBTi near-term target submission by 2027. <small class="cite">p. 5</small></td><td>intent</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td>—</td><td>—</td></tr><tr><td>We are SEDEX-audited and have a 4-tier grievance mechanism. <small class="cite">p. 5</small></td><td>output</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Audited</span></td><td>—</td></tr><tr><td>Risks we actively manage include: (i) ASF biosecurity - all farms are fenced, SPF breeding stock, shower-in/out protocol, quarterly third-party audit by the Department of Veterinary Services; (ii) nutrient run-off during monsoon - on-site retention ponds sized to 1-in-100-year storm, automated ammonia sensors; (iii) community odour - a covered-lagoon retrofit was completed in Q3 2025 and the formal complaints rate has dropped from 14 to 2 per year. <small class="cite">p. 6</small></td><td>output</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Audited</span></td><td>—</td></tr><tr><td>We report against IRIS+, SDG 2/6/7/8/12/13, GRI standards, and have commissioned a first independent ESG audit for FY2026. <small class="cite">p. 7</small></td><td>output</td><td class="num"><span class="pips" role="img" aria-label="NESTA 2/5"><i class="on lvl-2"></i><i class="on lvl-2"></i><i class=""></i><i class=""></i><i class=""></i></span></td><td><span class="sig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Audited</span></td><td>—</td></tr></tbody>
-  </table></div>
-  <div class="table-wrap" style="margin-top:16px"><table>
-    <caption>Metrics (5)</caption>
-    <thead><tr><th scope="col">Metric</th><th scope="col">Value</th><th scope="col">Origin</th></tr></thead>
-    <tbody><tr><th scope="row">OI2496 · Energy Generated for Use: Renewable</th><td>1,800 MWh</td><td>extracted from text</td></tr><tr><th scope="row">OI2764 · Greenhouse Gas Emissions Avoided</th><td>920 tCO2e</td><td>extracted from text</td></tr><tr><th scope="row">OI6213 · Full-time Employees: Female</th><td>54 (derived: 38% of 142)</td><td>derived</td></tr><tr><th scope="row">OI8869 · Permanent Employees: Total</th><td>142</td><td>extracted from text</td></tr><tr><th scope="row">PI9991 · Supplier Individuals: Smallholder</th><td>18</td><td>extracted from text</td></tr></tbody>
-  </table></div>
 </section>
 
 <section id="sec-appendix" class="card" aria-labelledby="h-appendix">
   <h2 id="h-appendix"><span class="h-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></span>Methodology and definitions</h2>
   <h3 class="small">How this report was produced</h3>
-  <ul class="small"><li>Claims are extracted from the documents and graded on the NESTA standards of evidence; quantities are mapped to IRIS+ metric IDs only when unit and context are unambiguous.</li><li>Five Dimensions scores (1–5) come from reported metrics where available and from document text otherwise; the evidence label says which.</li><li>SDG scores (0–100) combine goal-specific metric coverage, inference from the business and impact themes; cross-cutting metrics count at reduced weight.</li><li>Scores use methodology v1.2.0 (config e0d5e058eba0); reports are comparable only when both match.</li><li>Expected impact (methodology 2.2.0, illustrative): reach × depth × duration × (1 − deadweight) × attribution × probability of success; each factor&#39;s spread follows its NESTA evidence level; 4000 seeded Monte Carlo draws give P10/P50/P90. Evidence quality and data completeness are reported separately, never multiplied in.</li></ul>
+  <ul class="small"><li>Claims are extracted from the documents and graded on the NESTA standards of evidence; quantities are mapped to IRIS+ metric IDs only when unit and context are unambiguous.</li><li>Five Dimensions scores (1–5) come from reported metrics where available and from document text otherwise; the evidence label says which.</li><li>SDG scores (0–100) combine goal-specific metric coverage, inference from the business and impact themes; cross-cutting metrics count at reduced weight.</li><li>Scores use methodology v1.3.0 (config e2b9fbaee20b); reports are comparable only when both match.</li></ul>
   <h3 class="small" id="ai-disclosure">AI &amp; automation disclosure</h3>
-  <p class="small">Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.</p>
+  <p class="small">Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.</p>
   <div class="table-wrap"><table class="small">
     <caption class="sr-only">AI &amp; automation disclosure</caption>
     <tbody><tr><th scope="row">Claim extraction</th><td>rules</td></tr><tr><th scope="row">Score calculation</th><td>deterministic model</td></tr><tr><th scope="row">Metric / SDG tagging</th><td>rules</td></tr><tr><th scope="row">Narrative drafting</th><td>not used</td></tr></tbody>
   </table></div>
   <p class="small muted">Disclosed under the EU AI Act Art 50 transparency rules.</p>
-  <h2 id="sec-glossary">Terms used in this report</h2><details class="glossary"><summary>Show definitions (12 terms)</summary><dl><dt>Impact claim</dt><dd>A statement in a pitch deck or report about the change a company creates (&quot;we connected 42,000 households&quot;). Impact Vision extracts each claim, maps it to a metric where possible and grades how well it is evidenced.</dd><dt>IRIS+</dt><dd>The Global Impact Investing Network&#x27;s catalogue of standard impact metrics (about 790 in version 5.3c), each with a short ID such as OI2764 for &quot;Greenhouse Gas Emissions Avoided&quot;. Using the same IDs makes results comparable across companies and funds.</dd><dt>Core metric set</dt><dd>The short list of IRIS+ metrics a company in a given sector should report. Coverage is the share of that list the company reports; Impact Vision picks the list by sector.</dd><dt>Five Dimensions of Impact (5D)</dt><dd>The Impact Management Project&#x27;s framework for describing impact: What outcome occurs, Who experiences it, How Much change (scale, depth, duration), the investor&#x27;s and company&#x27;s Contribution compared with what would have happened anyway, and the Risk that impact doesn&#x27;t happen. Impact Vision scores each dimension from 1 to 5.</dd><dt>Evidence-based / partial / estimated</dt><dd>How a score was derived. Evidence-based scores rest on several reported metrics; partial scores on a few; estimated scores only on the text of the documents. Treat estimated scores as a starting hypothesis, not a finding.</dd><dt>SDG alignment</dt><dd>How strongly the company&#x27;s activities and metrics relate to each of the 17 UN Sustainable Development Goals (0-100). A goal is &quot;material&quot; when the company claims it, its business clearly relates to it, or it reports a goal-specific metric; other goals are context only.</dd><dt>NESTA standards of evidence</dt><dd>A five-level scale for how strong evidence of impact is: 1 = a narrative, 2 = data showing change, 3 = a comparison or control group suggesting the company caused it, 4-5 = independent or replicated rigorous evaluations.</dd><dt>Third-party verification</dt><dd>An independent organisation (auditor, certifier, regulator) has checked a figure or practice. It raises confidence in a claim and lowers greenwashing risk.</dd><dt>Greenwashing (impact-washing) risk</dt><dd>A 0-100 score of how far a company&#x27;s claims run ahead of its evidence: vague language, claims without metrics, missing negative impacts, selective reporting and no verification. Below 60 it mostly reflects missing data; at 60 or above it is a finding in itself.</dd><dt>IC gate</dt><dd>The fund&#x27;s minimum thresholds before a deal goes to the investment committee (5D score, top SDG score, DD coverage, greenwashing risk, exclusions). &quot;Insufficient evidence&quot; means the failures are missing data; &quot;Fail&quot; means a negative finding.</dd><dt>Scope 1, 2 and 3 emissions</dt><dd>Greenhouse-gas emissions from a company&#x27;s own operations (Scope 1), from the energy it buys (Scope 2) and from its value chain (Scope 3), as defined by the GHG Protocol.</dd><dt>tCO2e</dt><dd>Tonnes of carbon-dioxide equivalent: a common unit that converts all greenhouse gases to the warming effect of CO2.</dd></dl></details>
+  <h2 id="sec-glossary">Terms used in this report</h2><details class="glossary"><summary>Show definitions (9 terms)</summary><dl><dt>Impact claim</dt><dd>A statement in a pitch deck or report about the change a company creates (&quot;we connected 42,000 households&quot;). Impact Vision extracts each claim, maps it to a metric where possible and grades how well it is evidenced.</dd><dt>IRIS+</dt><dd>The Global Impact Investing Network&#x27;s catalogue of standard impact metrics (about 790 in version 5.3c), each with a short ID such as OI2764 for &quot;Greenhouse Gas Emissions Avoided&quot;. Using the same IDs makes results comparable across companies and funds.</dd><dt>Core metric set</dt><dd>The short list of IRIS+ metrics a company in a given sector should report. Coverage is the share of that list the company reports; Impact Vision picks the list by sector.</dd><dt>Five Dimensions of Impact (5D)</dt><dd>The Impact Management Project&#x27;s framework for describing impact: What outcome occurs, Who experiences it, How Much change (scale, depth, duration), the investor&#x27;s and company&#x27;s Contribution compared with what would have happened anyway, and the Risk that impact doesn&#x27;t happen. Impact Vision scores each dimension from 1 to 5.</dd><dt>Evidence-based / partial / estimated</dt><dd>How a score was derived. Evidence-based scores rest on several reported metrics; partial scores on a few; estimated scores only on the text of the documents. Treat estimated scores as a starting hypothesis, not a finding.</dd><dt>SDG alignment</dt><dd>How strongly the company&#x27;s activities and metrics relate to each of the 17 UN Sustainable Development Goals (0-100). A goal is &quot;material&quot; when the company claims it, its business clearly relates to it, or it reports a goal-specific metric; other goals are context only.</dd><dt>NESTA standards of evidence</dt><dd>A five-level scale for how strong evidence of impact is: 1 = a narrative, 2 = data showing change, 3 = a comparison or control group suggesting the company caused it, 4-5 = independent or replicated rigorous evaluations.</dd><dt>Greenwashing (impact-washing) risk</dt><dd>A 0-100 score of how far a company&#x27;s claims run ahead of its evidence: vague language, claims without metrics, missing negative impacts, selective reporting and no verification. Below 60 it mostly reflects missing data; at 60 or above it is a finding in itself.</dd><dt>IC gate</dt><dd>The fund&#x27;s minimum thresholds before a deal goes to the investment committee (5D score, top SDG score, DD coverage, greenwashing risk, exclusions). &quot;Insufficient evidence&quot; means the failures are missing data; &quot;Fail&quot; means a negative finding.</dd></dl></details>
 </section>
 
 <footer class="footer">
 <p style="margin:0 0 4px"><a href="#ai-disclosure">AI &amp; automation disclosure</a></p>
-  <p style="margin:0 0 4px">Methodology v2.2.0 (expected impact, IC gate) · v1.2.0 (5D, SDG, greenwashing) · config e0d5e058eba0</p>
+  <p style="margin:0 0 4px">Methodology v2.4.0 (expected impact, IC gate) · v1.3.0 (5D, SDG, greenwashing) · config e2b9fbaee20b</p>
 <p style="margin:0">Generated by Impact Vision — open-source impact measurement.</p></footer>
 </main>
 <script>

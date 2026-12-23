@@ -5,7 +5,8 @@ source_note: Per-jurisdiction regulatory packs (Phase 20). Guidance defaults; le
 packs:
 - jurisdiction: US-CA-CLIMATE
   issuer: California Air Resources Board
-  in_scope_summary: 'US entities doing business in California: SB 253 above $1B revenue; SB 261 above $500M.'
+  in_scope_summary: 'US entities doing business in California: SB 253 above $1B revenue; SB 261 above $500M (SB
+    261 is not being enforced).'
   filings:
   - name: SB 253 Scope 1 and 2 emissions
     cadence: annual
@@ -14,20 +15,20 @@ packs:
   - name: SB 261 climate financial risk report
     cadence: biennial
     format: TCFD / IFRS S2 mapping
+    mandatory_for: none at present - not enforced after the Ninth Circuit ruling of 2026-11-09
   required_metrics:
-  - TCFD-GOV
-  - TCFD-STR
-  - TCFD-RM
-  - TCFD-MET
   - scope1_ghg
   - scope2_ghg
-  - scope3_ghg
-  notes: First SB 253 Scope 1+2 report due 2026-11-10 (CARB deferral; limited assurance waived for this first cycle).
-    SB 261 (biennial) enforcement is enjoined pending the Ninth Circuit appeal; obtain current legal advice.
-  as_of: '2026-02-26'
-  legal_basis: California SB 253 and SB 261; CARB initial regulations 2026-02-26
-  last_verified: '2026-10-06'
-  source_url: https://ww2.arb.ca.gov/our-work/programs/california-corporate-greenhouse-gas-reporting
+  notes: 'The first SB 253 Scope 1+2 reports were due 2026-11-10 (CARB initial regulation, limited assurance
+    waived for that cycle). SB 253 Scope 3 and SB 261 are not being enforced after the Ninth Circuit''s
+    2026-11-09 ruling (No. 25-5327), and neither has a date; Scope 3 and the TCFD-style risk report are
+    therefore voluntary here. For the 2027 cycle CARB lets entities submit Scope 1 and 2 data already held or
+    being collected, or a statement on letterhead, if they act in good faith and retain data. Obtain current
+    legal advice.'
+  as_of: '2026-12-22'
+  legal_basis: California SB 253 and SB 261 (as amended by SB 219); CARB initial regulation, 17 CCR 96070-96077, in effect 2026-10-12
+  last_verified: '2026-12-22'
+  source_url: https://ww2.arb.ca.gov/sites/default/files/2026-12/SB253_EnforcementNotice_Dec2026.pdf
 - jurisdiction: EU-SFDR
   issuer: ESAs (EBA/EIOPA/ESMA)
   in_scope_summary: All financial market participants and financial advisers distributing products in the EU.
@@ -54,14 +55,15 @@ packs:
   source_url: https://finance.ec.europa.eu/sustainable-finance/disclosures/sustainability-related-disclosure-financial-services-sector_en
 - jurisdiction: EU-CSRD
   issuer: European Commission / EFRAG
-  in_scope_summary: 'POST-OMNIBUS I: mandatory only for undertakings meeting BOTH >1,000 employees AND >€450M net
-    turnover. Non-EU groups: >€450M EU turnover with an in-scope EU subsidiary or a >€200M EU branch. Listed SMEs
-    and most former Wave 2/3 entities are now OUT of scope; former Wave 1 reporters below the thresholds may pause
+  in_scope_summary: 'POST-OMNIBUS I: mandatory only for undertakings meeting BOTH >1,000 employees AND >€450M
+    net turnover. Non-EU groups: >€450M EU turnover in each of the last two financial years, and an EU
+    subsidiary with >€200M turnover or, if there is none, an EU branch with >€200M. Listed SMEs and most former
+    Wave 2/3 entities are now OUT of scope; former Wave 1 reporters below the thresholds may pause
     FY2025-FY2026.'
   filings:
   - name: ESRS sustainability statement in mgmt report
     cadence: annual
-    format: XBRL digital tagging
+    format: management report section (XBRL digital tagging not yet mandatory)
   required_metrics:
   - ESRS E1 climate
   - ESRS E2 pollution
@@ -70,12 +72,13 @@ packs:
   - ESRS G1 business-conduct
   notes: Member States transpose Omnibus I by 2027-03-19; new scope applies from FY2027. Sector-specific ESRS removed.
     The revised ESRS (Delegated Reg (EU) 2026/1563, OJ 2026-09-21) are mandatory for FY beginning on/after 2027-01-01.
-    From FY2027, value-chain partners with up to 1,000 employees may refuse data requests beyond the VSME (Delegated
-    Reg (EU) 2026/1560) — use the VSME request pack for them.
-  as_of: '2026-10-06'
+    From FY2027, value-chain partners with up to 1,000 employees may refuse data requests beyond the VSME (now called
+    the Voluntary Standard; Delegated Reg (EU) 2026/1560) — use the VSME request pack for them.
+  as_of: '2026-12-22'
   legal_basis: Directive (EU) 2026/470 (Omnibus I), in force 2026-03-18; revised ESRS Delegated Reg (EU) 2026/1563
     (in force 2026-11-10); VSME Delegated Reg (EU) 2026/1560
-  last_verified: '2026-10-06'
+  last_verified: '2026-12-22'
+  source_url: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=OJ:L_202600470
 - jurisdiction: EU-CSDDD
   issuer: European Commission
   in_scope_summary: 'POST-OMNIBUS I: applies to companies with >5,000 employees AND >€1.5B net worldwide turnover
@@ -99,31 +102,44 @@ packs:
   source_url: https://www.hsfkramer.com/notes/esg/2026-posts/omnibus-i-update-csrd-and-csddd-amendment-directive-published-in-the-official-journal
 - jurisdiction: UK-FCA-SDR
   issuer: UK FCA
-  in_scope_summary: 'UK-authorised asset managers with AUM > £5bn (SDR). Listed issuers: UK SRS comply-or-explain
-    for periods from 2027-01-01 (FCA PS26/19).'
+  in_scope_summary: 'Anti-greenwashing rule: every FCA-authorised firm. Naming, marketing and product disclosure
+    rules: asset managers'' retail products. Labels are voluntary. Targeted rules for distributors. Listed
+    issuers: UK SRS comply-or-explain for periods from 2027-01-01 (FCA PS26/19).'
   filings:
   - name: Sustainability Product Label disclosure
     cadence: annual
+    mandatory_for: products that use a label (voluntary) or sustainability-related terms in retail naming or marketing
   - name: Entity-level sustainability report
     cadence: annual
+    mandatory_for: larger asset managers (size test applies to this report only)
   - name: UK SRS comply-or-explain statement (listed issuers)
     cadence: annual
     mandatory_for: UK listed issuers, periods beginning on/after 2027-01-01
   required_metrics:
   - outcome_metric_per_product
   - naming_and_marketing_evidence
+  notes: 'There is no asset-size limit on the regime as a whole. Size matters only for entity-level reports: an
+    FCA search excerpt (CP24/8, not opened) gives assets under management above £50bn from 2025-12-02 and above
+    £5bn from 2026-12-02; treat those two figures as unverified.'
+  as_of: '2026-12-22'
+  legal_basis: FCA PS23/16 (ESG Sourcebook); FCA PS26/19
+  last_verified: '2026-12-22'
+  source_url: https://www.fca.org.uk/firms/climate-change-and-sustainable-finance/sustainability-disclosure-requirements-sdr-regime
 - jurisdiction: US-SEC-ESG
   issuer: US Securities and Exchange Commission
-  in_scope_summary: All SEC-registered investment companies; climate-disclosure rule currently in litigation, other
-    ESG naming rules in force.
+  in_scope_summary: 'SEC-registered investment companies. There is no federal climate-disclosure filing: the
+    2024 climate rule was stayed and never took effect; rescission proposed 2026-05-29.'
   filings:
   - name: Form N-CSR ESG sections
     cadence: semi-annual
-  - name: Climate-related disclosures in 10-K
-    cadence: annual
-  required_metrics:
-  - ghg_scope1_2
-  - climate_related_financial_impacts
+  required_metrics: []
+  notes: 'The climate rules adopted in March 2024 were stayed 2024-04-04; the SEC stopped defending them
+    2025-03-27, the Eighth Circuit has held the case in abeyance since 2025-09-12, and the SEC proposed
+    rescission 2026-05-29. The N-CSR row was not rechecked on 2026-12-22.'
+  as_of: '2026-12-22'
+  legal_basis: SEC release 2026-49; file S7-2026-19 (proposed rescission)
+  last_verified: '2026-12-22'
+  source_url: https://www.sec.gov/newsroom/press-releases/2026-49-sec-proposes-rescission-climate-related-disclosure-rules
 - jurisdiction: HK-HKEX-ESG
   issuer: Hong Kong Exchanges and Clearing (HKEX)
   in_scope_summary: All HKEX-listed issuers. IFRS S2-based climate requirements from FY2025 (Main Board comply-or-explain);
@@ -149,8 +165,9 @@ packs:
   source_url: https://www.hkex.com.hk/-/media/HKEX-Market/Listing/Rules-and-Guidance/Environmental-Social-and-Governance/Exchanges-guidance-materials-on-ESG/ISSBstd_esgcode.pdf
 - jurisdiction: AU-AASB-S2
   issuer: Australian Accounting Standards Board
-  in_scope_summary: Large Australian entities; phased-in from FY2025 via the AASB S2 climate-related standard (based
-    on IFRS S2).
+  in_scope_summary: 'Large Australian entities, phased in from FY2025 under AASB S2 (based on IFRS S2): Group 1
+    from 2025-01-01, Group 2 from 2026-07-01, Group 3 from 2027-07-01. From financial years starting 2027-07-01
+    a proprietary company is large if it meets two of three: A$100m revenue, A$50m assets, 100 employees.'
   filings:
   - name: AASB S2 climate-related disclosures
     cadence: annual
@@ -160,6 +177,13 @@ packs:
   - scope2_ghg
   - scope3_ghg
   - physical_risk
+  notes: 'The new large proprietary thresholds are set by the Corporations Amendment (Proprietary Company
+    Thresholds) Regulations 2026 (F2026L01670, registered 2026-12-07) and are subject to disallowance by
+    Parliament. They take some entities out of Group 3.'
+  as_of: '2026-12-22'
+  legal_basis: Corporations Act 2001 s292A; AASB S2; F2026L01670
+  last_verified: '2026-12-22'
+  source_url: https://www.legislation.gov.au/F2026L01670/asmade/2026-12-07/es/original/pdf
 - jurisdiction: GLOBAL-ISSB
   issuer: IFRS Foundation / ISSB
   in_scope_summary: Baseline global sustainability reporting.

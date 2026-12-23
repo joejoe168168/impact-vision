@@ -892,7 +892,7 @@ def render_ic_memo_html(
     if thesis and not thesis.is_default:
         thesis_html.append(
             f'<p class="section-lede">Fund thesis: <b>{escape(thesis.name)}</b> '
-            f"({escape(thesis.strategy or '')}, vintage {thesis.vintage_year}).</p>",
+            f"({escape((thesis.strategy or '').replace('_', '-'))}, vintage {thesis.vintage_year}).</p>",
         )
         if thesis.is_example:
             from impact_vision.impact.fund_thesis import EXAMPLE_THESIS_NOTE
@@ -942,7 +942,7 @@ def render_ic_memo_html(
                 f'<td style="min-width:160px"><div class="bar-track">'
                 f'<div class="bar-fill coverage" style="width:{pct}%"></div></div></td>'
                 f"<td>{escape(ds.provenance)}</td>"
-                f'<td style="font-size:0.88em;color:var(--text-secondary)">{escape(ds.notes or "")}</td>'
+                f'<td style="font-size:0.88em;color:var(--text-secondary)">{escape((ds.notes or "").replace("=", " "))}</td>'
                 f"</tr>",
             )
         five_d_html.append(
@@ -971,7 +971,7 @@ def render_ic_memo_html(
             f"<td>{a.score:.0f}/100</td>"
             f"<td>{len(a.matched_targets)}</td>"
             f'<td style="font-size:0.85em;color:var(--text-secondary)">'
-            f"{escape(a.provenance)} ({escape(a.scoring_basis)})</td></tr>"
+            f"{escape(a.provenance)} ({escape(a.scoring_basis.replace('_', ' '))})</td></tr>"
             for a in sdgs[:5]
         )
         sdg_html.append(
@@ -989,7 +989,7 @@ def render_ic_memo_html(
     ]
     if dd_coverage_pct is not None:
         pct = max(0, min(100, int(dd_coverage_pct)))
-        band = "green" if dd_coverage_pct >= 70 else "orange" if dd_coverage_pct >= 40 else "red"
+        band = "green" if dd_coverage_pct >= 70 else "orange"  # a gap in the documents, not a finding
         extras_html.append(
             f"<h3>Due-diligence checklist coverage</h3>"
             f'<div class="bar-track" style="height:14px">'
@@ -1097,7 +1097,9 @@ def render_ic_memo_html(
         "<th>Actual</th><th>Threshold</th><th>Note</th></tr></thead>"
         f"<tbody>{gate_rows}</tbody></table>",
     ]
-    if scorecard.blocking_failures:
+    # With an evidence plan above, the shortfalls in this table are not repeated as "evidence".
+    plan_shown = bool(gate2) and getattr(scorecard, "evidence_status", "sufficient") == "insufficient"
+    if scorecard.blocking_failures and not plan_shown:
         items = "".join(f"<li>{escape(m)}</li>" for m in scorecard.blocking_failures)
         if getattr(scorecard, "evidence_status", "sufficient") == "insufficient":
             gate_html.append(

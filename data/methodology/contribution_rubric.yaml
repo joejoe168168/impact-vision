@@ -9,6 +9,9 @@
 #   2  committed in a document (term sheet, agreement, budget, board seat)
 #   3  delivered, with logged evidence (contribution tool / company record)
 # Text alone can reach level 2; level 3 needs logged evidence.
+# Patterns may use {CUR} (a currency: USD, US$, EUR, GBP, HK$, RMB, CNY, ¥, INR,
+# KES, ...) and {AMT} (a currency amount, including "300万元" / "3 million yuan");
+# contribution_split expands both before compiling.
 as_of: "2026-10-09"
 source: "Impact Frontiers / Impact Management Project, investor contribution strategies; GIIN IRIS+ 'Contribution' dimension"
 source_url: https://impactfrontiers.org/norms/investment-classification/
@@ -34,22 +37,24 @@ investor:
   - id: engage
     label: "Engage actively"
     level1: ['\btechnical assistance\b', '\bTA (?:facility|programme|program)\b', '\bcapacity[- ]building\b',
+             '技术援助|技術援助|能力建设|能力建設',
              '\b(?:introductions?|help) (?:to|with) (?:customers|distributors|partners|offtakers)\b']
     level2: ['\bboard (?:seat|observer|director)\b',
-             '\b(?:TA|technical assistance) (?:budget|facility|grant) of (?:USD|US\$|\$|EUR|€|£|HK\$)\s?[\d.,]+',
-             '(?:USD|US\$|\$|EUR|€|£)\s?[\d.,]+\s?(?:k|m|million)?\s(?:of|in|for) technical assistance']
+             '\b(?:TA|technical assistance) (?:budget|facility|grant) of {AMT}',
+             '{AMT}\s(?:of|in|for) technical assistance',
+             '(?:技术援助|技術援助|能力建设|能力建設)[^。]{0,12}{AMT}']
   - id: grow
     label: "Grow new or undersupplied capital markets"
     level1: ['\b(?:frontier|nascent|undersupplied|underserved) (?:capital |credit )?markets?\b',
              '\bfew (?:other )?(?:investors|lenders|funders)\b']
     level2: ['\bfirst (?:institutional|equity|external|commercial|foreign) (?:investor|capital|funding|round|lender|loan)\b',
              '\bno other (?:investors?|lenders?|funders?)\b',
-             '\b(?:crowds? in|crowding in|unlock(?:s|ed)?|mobili[sz](?:e|es|ed|ing))\s(?:a further\s)?(?:USD|US\$|\$|EUR|€|£)\s?[\d.,]+',
-             '\bco-?invest(?:ment|ors)? of (?:USD|US\$|\$|EUR|€|£)\s?[\d.,]+']
+             '\b(?:crowds? in|crowding in|unlock(?:s|ed)?|mobili[sz](?:e|es|ed|ing))\s(?:a further\s)?{AMT}',
+             '\bco-?invest(?:ment|ors)? of {AMT}']
   - id: flexible
     label: "Provide flexible capital"
     level1: ['\b(?:patient|long[- ]tenor|flexible) (?:capital|terms|debt|equity)\b', '\bgrace period\b']
     level2: ['\bfirst[- ]loss\b', '\bconcessional\b', '\bbelow[- ]market (?:rate|interest|terms|pricing)\b',
              '\bsubordinated\b', '\b\d+[- ]year (?:tenor|maturity|grace period)\b',
              '\brevenue[- ]based (?:financing|repayment|loan)\b', '\blocal[- ]currency (?:loan|lending|debt|financing)\b',
-             '\bguarantee (?:facility|of (?:USD|\$|EUR|€))']
+             '\bguarantee (?:facility|of {CUR})']

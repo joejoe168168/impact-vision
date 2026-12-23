@@ -11,6 +11,122 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-22 - Fewer wrong numbers, current standards, reports you can act on
+
+**Scores change.** Methodology is 1.3.0 (5D, SDG, greenwashing) and 2.4.0 (expected impact, IC gate).
+Do not compare a 0.31 report with an earlier one unless you re-run the earlier document.
+
+### Breaking
+- **Staff are not beneficiaries.** "We employ 180 staff, including 85 women" could become the headline
+  reach. In the bundled microfinance sample the headline was 85 staff, not 45,000 clients.
+- **Harm is not benefit.** A rise in something bad (or a fall in something good) is an adverse change. It
+  blocks "ready for IC", is listed in `adverse_changes` and gets its own evidence-plan item.
+- **Emitted is not avoided, needed is not served, denied is not done.** Own-footprint tonnes, market or need
+  figures and "we have not yet served ..." no longer count as results.
+- **The ask is what is being raised**, not a valuation, a closed round or a past raise. Amounts with
+  commas and Chinese amounts (萬港元) are read.
+- **DD coverage falls.** A question counts as addressed only when a passage is about it. One everyday
+  word ("permanent" staff, "affordable" credit) is now "mentioned, not answered" and stays open. On the
+  samples coverage went from 43% to 24% (microfinance).
+- **Tables: a target column is not a result.** In "2024 | 2028 target" tables the target (60,000) was read
+  as reach, not the 4,000 reported. The latest completed year now leads in any column order.
+- **Calculators corrected.** Earlier results from these are wrong; re-run them:
+  - NPS averaged the 0-10 answers. It is now the share scoring 9-10 minus the share scoring 0-6.
+  - SROI added its deductions together. They now multiply (50/30/30% leaves 0.245, not 0).
+  - Market-based Scope 2 added a location row, a supplier row and a certificate for the same energy. Each MWh
+    now gets one factor, in the GHG Protocol order.
+  - The "AR6" warming potentials were AR5 values. R-410A was also an AR5 blend.
+  - Four carbon-credit methodologies and Article 6.4 units were shown as CCP-approved or eligible although ICVCM
+    does not list them. Approval is now checked per methodology version.
+- **Methodology 1.3.0 / 2.3.0** (dated comments in `data/methodology/v1.yaml` and `v2.yaml`; the
+  config hash moves). Scores and verdicts move for the reasons below, found on a pre-operational
+  aquaculture deal (moving mandarin-fish farms from live bait fish to pellet feed).
+- **Targets are never results.** The forward-looking regex matched only bare `target` / `aim` /
+  `plan`, so "By year 3 the programme targets 1,300 to 2,700 farm households served" became a
+  *reported* IRIS+ value (PI7954 = 2,700), the headline reach (NESTA 3) and, through the SDG 7 core
+  set, the top SDG. Inflections, "by year 3", "by Y3", "within three years" now mark a target.
+- **Headcount metrics** (PI4060, PI7954, PI7098, PI7318) count toward an SDG only when the known
+  sector is relevant to it or the company claims it (`sdg.reach_metrics_need_sector_goal`).
+- **Whose figure is it?** Figures under a "comparable programmes / benchmark / not results of this
+  programme" heading are context, not the company's reach (`comparable_evidence`; a run warning
+  lists them). Past facts and third parties' statements are not the company's targets
+  (`stated_targets`, `targets_set_aside`); only quantified targets become draft covenants.
+  Markdown headings longer than 60 characters are now found.
+- **Unknown sectors warn instead of inflating.** An unknown sector string fell back to the maximum
+  of every sector baseline named in the text (pig-farm test: 5D 1.9 → 2.1); it is now scored as the
+  sector inferred from the text, with a warning.
+- **`description` no longer narrows the scored text**: scores read the document; the description is
+  the display summary (with a warning).
+
+### Added
+- **IC one-pager rebuilt**: decision, what the number means, the factor chain, conditions with deadlines and
+  open questions on one A4 page, in three languages.
+- The DD appendix quotes the passage that matched each question, and lists questions only mentioned.
+- The evidence ledger separates outcomes, outputs, company figures and the company's own footprint.
+- **Standards refreshed against issuer sources** (22 December 2026): SBTi V1.3.2, B Lab V2.3 with six company
+  sizes, EDCI 2027, SFDR 2.0 provisional agreement, ASEAN Taxonomy V4 notice, UK and Hong Kong emission factors,
+  2X criteria, and California, EU, UK, Australia, Singapore, Korea, Canada, India, Philippines and Bangladesh rules. Items not in force are
+  listed as published or draft and are never applied. Facts we could not confirm at the source say so.
+- PowerPoint and Word tables are read in document order, with slide citations.
+- KPI spreadsheets: target rows, year columns and scaled units (ktCO2e, GWh, thousands) are handled, and the original
+  value is recorded. Ambiguous numbers such as "45.000" are withheld with a warning.
+- **Deck against spreadsheet**: different figures for the same metric and year are reported as a conflict.
+- Web app: Portfolio button, a notice before you submit when no model is configured, unsent drafts kept, and report
+  tables that fit a phone.
+- **LP report** explains why results differ from the plan, and shows material negative impacts, restated figures,
+  lessons and a self-check of what is missing. Internal and external editions, three languages. Company text stays
+  out of the external edition until a named person clears that wording. Optional investor share beside the total.
+- **Company indicator page** (`company indicators`): baseline, target and every period, with a series break when the
+  unit or population changes.
+- **Correction log**: a changed figure keeps its old value, reason and author.
+- **Plausibility checks** on annual results: unusual figures need a confirmation and a reason.
+- **Survey report** (`survey report`): NPS, first access, quality of life and challenges with sample sizes and margins
+  of error; small groups are hidden. No benchmark is built in.
+- **Aquaculture sector** (`aquaculture`; aliases fish farming, fisheries, mariculture, seafood,
+  水产 / 养殖 / 渔业): 5D baseline, SDG relevance (2, 14, 12, 3, 15, 8, 6, 1), core metric set,
+  9 DD questions (SQ01–SQ09: fishmeal sourcing, FCR, survival, stocking density, antibiotics,
+  effluent, escapes, stunning, live feed; asked with the agriculture set; zh-HK / zh-CN),
+  negative impacts (effluent, AMR, farmed-fish welfare, live feed, wild fish in fishmeal, escapes),
+  duration prior, GIIN Agriculture benchmark mapping, sector inference. 131 DD questions / 35
+  categories.
+- SDG keywords: fish, aquaculture, fisheries, fishmeal, fish oil, forage / bait fish, seafood,
+  shrimp, antibiotic, antimicrobial, effluent (+ zh). Animal welfare has no SDG and is not mapped.
+- **Opt-in animal track** (`assess_document(animal_track=True)`, `assess --animals`,
+  `IMPACT_VISION_ANIMAL_TRACK=1`): unweighted animal counts (results with an attributable range,
+  commitments, context), shown beside people / climate and never added to them or to the gate.
+- Run warnings (`report_data['warnings']`, `summary()['warnings']`, CLI summary, report masthead).
+- `summary()['fund_thesis']` gains `path` and `found_via`; a thesis read from `./data/` in the
+  working directory warns.
+
+### Fixed
+- Choosing a UK gas or diesel factor by its id could return the other variant (net for gross calorific value,
+  mineral for blended diesel). Each figure now has its own id.
+- The animal track counted animals that a document says it has *not* reached yet.
+- The external LP report lists a restated figure that has no recorded reason, as the internal one does.
+- **The investee form could not be saved.** Its script ran before the form existed, so "Save & export my answers",
+  the progress count and the required-field checks did nothing. Regenerate any form you sent out. A browser test
+  now fills in and saves the form.
+- The IC one-pager stacks into one column on a phone and shows every word there. It overflowed the screen before.
+- TCFD is marked superseded in the standards registry; the task force disbanded in 2023.
+- A five-dimension row could print a *missing* metric as if it were the basis for the score.
+- Advice no longer asks for metrics the document already names, and the action plan starts with the
+  evidence that would change the answer.
+- IC memo tables no longer split words, and show plain words instead of internal codes.
+- **Security (web server):** chat session ids are validated and every stored file is checked to belong to the
+  signed-in tenant; downloads and `/resume` snapshots are scoped the same way. If several organisations share one
+  server, upgrade.
+- Text from documents is stored as text in every CSV and Excel export, so it cannot run as a formula.
+- Exit assessment is labelled OPIM Principle 7, and "IFC OPIM" is now "OPIM".
+- "Not an Article 9 fund" is no longer read as an Article 9 claim.
+- Investor contribution reads RMB / CNY / ¥ / 元 and other currencies (`{CUR}` / `{AMT}` in the rubric).
+- `assess --pdf` exits 3 with a stdout warning when no PDF could be written (it exited 0); a
+  missing Playwright build falls back to any Chromium in the Playwright cache.
+- Chinese: 养殖户 / 渔民 / 农户 and bare 户 counts as reach; 吨二氧化碳当量 as tonnes avoided.
+
+### Checked
+- Held-out evaluation (30 invented decks): identical to 0.30 on all eight measures. The fixes above come from cases
+  those decks do not contain, so this shows no regression, not an improvement.
+
 Open from the 0.19.1 review (`IMPROVEMENTS.md`, `TECH_SPEC.md` Part 4): SBTi Corporate Net-Zero
 Standard V2.0 numerical criteria (not encoded until read at the source), EU Taxonomy NACE hints to
 YAML, and the remaining C / U / R / F items.

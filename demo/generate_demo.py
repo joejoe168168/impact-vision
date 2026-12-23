@@ -9,8 +9,9 @@ white-label and Chinese-language variants plus the investee data portal.
     python demo/generate_demo.py            # PDFs if the [pdf] extra is installed
     IMPACT_VISION_CHROMIUM=/path/to/chrome python demo/generate_demo.py
 
-Everything in ``demo/`` except this script, README.md and
-pig_farm_profile.json is deleted and rebuilt.
+Everything in ``demo/`` except this script, README.md, pig_farm_profile.json and
+screenshots/ is deleted and rebuilt. Refresh the screenshots afterwards with
+``python scripts/capture_screenshots.py``.
 """
 from __future__ import annotations
 
@@ -44,7 +45,7 @@ from impact_vision.impact.pipeline import (  # noqa: E402
 from impact_vision.impact.report_templates.decision_report import render_decision_report  # noqa: E402
 from impact_vision.impact.report_templates.pdf import PdfUnavailable, html_to_pdf  # noqa: E402
 
-KEEP = {"generate_demo.py", "README.md", "pig_farm_profile.json"}
+KEEP = {"generate_demo.py", "README.md", "pig_farm_profile.json", "screenshots"}
 FUND = "Meridian Impact Partners (fictional)"
 BRANDING = {
     "fund_name": FUND,

@@ -30,7 +30,9 @@ The lower-level `ImpactVision()` SDK retains automatic selection; use
 
 ## 1. Screen a pitch deck
 
-1. In the chat, click **Analyze a pitch deck** and drop a PDF, TXT or MD file.
+1. In the chat, click **Analyze a pitch deck** and choose a PDF, Word,
+   PowerPoint, Markdown or text file, with an Excel or CSV file of KPIs if you
+   have one. No AI model is needed.
 2. The report opens in the side panel: the verdict card, KPIs, *what would
    change our mind*, 5D, SDGs, the evidence ledger, risks and an action plan.
 3. Read the gate: **INSUFFICIENT EVIDENCE** means the deck lacks data (send
@@ -78,12 +80,122 @@ comparable only when the methodology stamps match.
 
 ## 4. See the whole portfolio
 
-Open **/portfolio/view**: pipeline by IC-gate status, the 5D / SDG heat-map,
+Click **Portfolio** in the left rail (or the **Open the portfolio** card), then
+**Open portfolio home**: pipeline by IC-gate status, the 5D / SDG heat-map,
 the evidence-review queue, stale assessments, and regulatory deadlines for
 EU, US, UK and Hong Kong. Statutory dates inside 60 days appear under **Needs
-attention** (for example California SB 253, first report due 2026-11-10).
+attention** (for example California SB 253, annual Scope 1 and 2 reporting, first due 2026-11-10).
+
+### Company record
+
+Every deck you analyze is filed under its company. In the **Portfolio** panel,
+click a company to see its assessments, expected against actual impact, and
+review decisions. You can:
+
+- move it between stages (screening, due diligence, IC review, invested,
+  monitoring, exited) and say why;
+- add a comment, a correction or the IC decision, with your name.
+
+`impact-vision assess deck.pdf --save --stage ic_review` files an assessment
+from the command line.
+
+### Annual results from a portfolio company
+
+Once a company is **Invested**, open its record, enter the year and a contact
+email under **Annual results**, and click **Request results**. You get a private
+link to a short form. Copy it straight away: it is shown once. A new request for
+the same year replaces the old link. The answers are scored like the IC
+assessment and appear as **Actual** beside what was expected.
+
+```bash
+impact-vision monitoring request "SunPath Energy Ltd" --period 2025 \
+  --email results@example.org --base-url https://impact.yourfund.org
+impact-vision monitoring list                 # open and submitted requests
+impact-vision monitoring remind --dry-run     # who would be reminded today
+```
+
+### LP report for the portfolio
+
+In the **Portfolio** panel, **Open LP report** shows expected and reported impact
+for every invested company, why results differ from the plan, material negative
+impacts, restated figures and a list of what the report leaves out. The button
+appears once one company is invested.
+
+Choose the **edition** before you download or print:
+
+- **Internal** is the default. It holds names, reasons and company text nobody has cleared.
+- **External** is for limited partners. It leaves out names, and any company
+  text until someone clears that exact wording. It still names each
+  company, so read it before it leaves the fund.
+
+```bash
+impact-vision portfolio lp-report --edition external --lang zh-HK --out lp-report.html
+impact-vision company texts "SunPath Energy Ltd"          # what is waiting for review
+impact-vision company review-text "SunPath Energy Ltd" "variance 2026" --reviewer "Your name"
+impact-vision portfolio self-check                         # gaps in the report; not verification
+```
+
+`--investor-share` adds your pro-rata share under each company total, once
+ownership is on file (`company set-terms`). It is not attribution.
+
+### Indicators, corrections and lessons
+
+`company indicators` writes one page per company: baseline, target, every
+reported period, gap, source, owner and evidence. If the unit or population
+changes, the series breaks and nothing is compared across it. When a figure for
+the same period changes, the old value is kept with the reason and author.
+
+```bash
+impact-vision company indicators "SunPath Energy Ltd" --out indicators.html
+impact-vision company corrections "SunPath Energy Ltd"
+impact-vision company add-lesson --help
+```
+
+The annual-results form asks for a reason when a figure looks unusual: a large
+change from last year, a likely ×1,000 slip or an impossible percentage. It never
+changes the figure.
+
+### Customer survey report
+
+Turn a CSV with one row per respondent into a page with Net Promoter Score, first
+access, quality of life, challenges and how many are unresolved, each with its
+sample size. Small groups are hidden. A benchmark appears only if you supply and cite one.
+
+```bash
+impact-vision survey report answers.csv --company "SunPath Energy Ltd" \
+  --segment Gender --invited 480 --sampling random --out survey.html
+```
+
+### Exit assessment
+
+Open an invested, monitored or exited company and click **Exit assessment (OPIM
+Principle 7)**. Principle 7 asks you to consider the effect of the exit on
+sustained impact. The result is a residual-impact score out of 100 and
+the risks to the impact lasting, taken from the latest assessment and any
+shortfall against plan. Each run adds a note to the company record.
+
+### Compare two assessments
+
+```bash
+impact-vision diff 12 19                      # two saved assessment IDs
+impact-vision diff deck_2025.pdf deck_2026.pdf --json
+```
+
+It lists what changed: the IC gate, expected impact, evidence quality and
+claims. The command line and the web app read the same records when they run as
+the same user.
 
 ## 5. Check regulatory exposure
+
+For a first look across frameworks, paste a description or a longer extract:
+
+```bash
+impact-vision framework scan "Pay-as-you-go solar for rural households in Kenya" --sector energy
+```
+
+Coverage reflects the text you supply. A short description scores near zero
+because it says little, not because the company does little. For one framework,
+use `impact-vision framework assess`; `impact-vision framework list` names them.
 
 Ask the agent, or use the console form for `regulatory_calendar`:
 

@@ -460,7 +460,7 @@ TOOL_ROUTES: list[ToolRoute] = [
     ToolRoute(
         tool="verification_workspace",
         category="verification",
-        summary="Verification prep (BlueMark/IFC OPIM/AA1000 readiness, evidence map) + third-party verifier workspace with findings and comments.",
+        summary="Verification prep (BlueMark/OPIM/AA1000 readiness, evidence map) + third-party verifier workspace with findings and comments.",
         keywords=[
             "verification",
             "verify",
@@ -569,7 +569,7 @@ TOOL_ROUTES: list[ToolRoute] = [
     ToolRoute(
         tool="exit_impact",
         category="portfolio",
-        summary="OPIM Principle 8 exit-impact assessment: durability of impact post-exit.",
+        summary="OPIM Principle 7 exit-impact assessment: durability of impact post-exit.",
         keywords=["exit", "divest", "post-exit", "opim 8", "responsible exit"],
     ),
     # --- Engagement / consultant ----------------------------------------------
@@ -721,7 +721,7 @@ PLAYBOOKS: list[Playbook] = [
     Playbook(
         playbook_id="verification_assurance",
         name="Verification & assurance",
-        when_to_use="Preparing for third-party verification (BlueMark, IFC OPIM, AA1000) or running a verifier engagement.",
+        when_to_use="Preparing for third-party verification (BlueMark, OPIM, AA1000) or running a verifier engagement.",
         keywords=["verification", "assurance", "bluemark", "audit", "verifier", "aa1000", "opim"],
         steps=[
             PlaybookStep(

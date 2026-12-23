@@ -7,7 +7,9 @@
   "thesis_gate": "INSUFFICIENT EVIDENCE",
   "fund_thesis": {
     "name": "Example Climate Fund I",
-    "example": true
+    "example": true,
+    "path": "fund_thesis.example.yaml",
+    "found_via": "example"
   },
   "suggested_conditions": [
     {
@@ -31,13 +33,14 @@
   },
   "expected_impact": {
     "kind": "people",
-    "unit": "depth-weighted person-years",
+    "unit": "depth-weighted household-years",
     "stakeholder": "households",
-    "p10": 25.729510937276,
-    "p50": 61.12003746777919,
-    "p90": 142.4780349901277,
+    "p10": 18.67792446209311,
+    "p50": 46.895556041164284,
+    "p90": 117.10167343416222,
     "uncertainty": "moderate"
   },
+  "animal_impact": null,
   "evidence_quality": 63,
   "five_d_score": 1.9,
   "five_d_grade": "C",
@@ -64,7 +67,7 @@
   ],
   "greenwashing_risk": 38.0,
   "greenwashing_class": "Substantive with Gaps",
-  "dd_coverage_pct": 41.7,
+  "dd_coverage_pct": 22.2,
   "claims": 10,
   "reported_metrics": {
     "OI2496": "1,800 MWh",
@@ -78,27 +81,34 @@
     "kampung_makmur_sdn_bhd_ic_memo.html",
     "kampung_makmur_sdn_bhd_ic_onepager.html",
     "kampung_makmur_sdn_bhd_dd_report.html",
+    "kampung_makmur_sdn_bhd_technical_report.html",
     "kampung_makmur_sdn_bhd_impact_report.pdf",
     "kampung_makmur_sdn_bhd_ic_memo.pdf",
     "kampung_makmur_sdn_bhd_ic_onepager.pdf",
+    "kampung_makmur_sdn_bhd_dd_report.pdf",
+    "kampung_makmur_sdn_bhd_technical_report.pdf",
     "kampung_makmur_sdn_bhd_ic_memo.docx",
     "kampung_makmur_sdn_bhd_dd_questionnaire.docx",
     "kampung_makmur_sdn_bhd_data.xlsx",
-    "kampung_makmur_sdn_bhd_data.csv"
+    "kampung_makmur_sdn_bhd_data.csv",
+    "kampung_makmur_sdn_bhd_evidence_requests.csv",
+    "kampung_makmur_sdn_bhd_summary.json",
+    "kampung_makmur_sdn_bhd_manifest.json"
   ],
-  "ai_disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.",
+  "ai_disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.",
   "ai_marking": {
     "digital_source_type": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia",
-    "generator": "Impact Vision 0.20.0",
+    "generator": "Impact Vision 0.31.0",
     "ai_generated": false,
     "machine_generated": true,
     "human_reviewed": false,
-    "disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 3 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.",
+    "disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 22 scores are estimated from document text rather than reported metrics. Review before relying on it.",
     "regulation": "EU AI Act Art 50 transparency (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744)"
   },
   "methodology": {
-    "methodology_version": "1.2.0",
-    "config_hash": "e0d5e058eba0",
-    "expected_impact_version": "2.2.0"
-  }
+    "methodology_version": "1.3.0",
+    "config_hash": "e2b9fbaee20b",
+    "expected_impact_version": "2.4.0"
+  },
+  "warnings": []
 }

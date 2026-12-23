@@ -721,6 +721,7 @@ def build_lp_dataroom(fund, companies, records) -> dict:
     from openpyxl import Workbook
     from impact_vision.impact.cids_export import export_cids
     from impact_vision.impact.concordance import load_concordance
+    from impact_vision.impact.exports import text_only
     from impact_vision.impact.metric_records import portfolio_comparability_index
     from impact_vision.impact.signed_feed import get_signer
     from impact_vision.impact.xbrl_export import render_xbrl_json, tag_records
@@ -743,7 +744,8 @@ def build_lp_dataroom(fund, companies, records) -> dict:
         csv_out, fieldnames=list(flat[0].model_dump(mode="json").keys()) if flat else ["metric_id"]
     )
     writer.writeheader()
-    [writer.writerow(record.model_dump(mode="json")) for record in flat]
+    for record in flat:
+        writer.writerow(text_only(record.model_dump(mode="json")))
     artifacts["metrics.csv"] = csv_out.getvalue().encode()
     coverage = {
         framework: {

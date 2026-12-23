@@ -231,7 +231,7 @@ REPORT_TEMPLATES: dict[str, ReportTemplate] = {
         audience="ic",
         section_titles=[
             "Exit Overview",
-            "Impact at Exit (OPIM P8)",
+            "Impact at Exit (OPIM P7)",
             "Durability Risks",
             "Post-Exit Follow-Up",
             "Lessons Learned",

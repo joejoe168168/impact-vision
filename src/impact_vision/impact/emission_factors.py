@@ -30,12 +30,53 @@ from impact_vision.impact.climate_accounting import (
     calculate_ghg_inventory,
 )
 
-AR6_GWP = {"CO2": 1.0, "CH4": 28.0, "N2O": 273.0, "SF6": 23500.0}
+# 100-year GWPs, IPCC AR6 as published in 2021, from the GHG Protocol table of
+# August 2024 (opened 2026-12-22). Use the fossil methane value for fugitive and
+# process emissions of fossil origin and the non-fossil value for everything
+# else, including combustion. Plain "CH4" means fossil: the one calculator that
+# uses it, the Scope 1 mass balance, covers industrial processes.
+AR6_GWP = {
+    "CO2": 1.0,
+    "CH4": 29.8,
+    "CH4_FOSSIL": 29.8,
+    "CH4_NON_FOSSIL": 27.0,
+    "N2O": 273.0,
+    "SF6": 24300.0,
+    "NF3": 17400.0,
+    "HFC-23": 14600.0,
+    "HFC-32": 771.0,
+    "HFC-125": 3740.0,
+    "HFC-134A": 1530.0,
+    "HFC-143A": 5810.0,
+    "HFC-152A": 164.0,
+    "CF4": 7380.0,
+    "C2F6": 12400.0,
+}
+# A separate revision, recorded and NOT used above. The IPCC WGI errata of
+# 7 October 2025 correct Table 7.15 after a calculation error. The GHG Protocol
+# table still lists the 2021 values. Never mix the two sets in one inventory.
+AR6_GWP_OCT_2025_ERRATA = {
+    "CH4_FOSSIL": 28.1,
+    "CH4_NON_FOSSIL": 25.3,
+    "N2O": 267.0,
+    "HFC-32": 743.0,
+    "HFC-134A": 1470.0,
+    "source_url": "https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Errata.pdf",
+}
 AR6_GWP_PROVENANCE = {
     "id": "ipcc-ar6-gwp100",
     "revision": "AR6-2021",
     "source": "IPCC Sixth Assessment Report",
+    "source_url": (
+        "https://ghgprotocol.org/sites/default/files/2024-08/"
+        "Global-Warming-Potential-Values%20(August%202024).pdf"
+    ),
+    "note": "Values as published in 2021. The October 2025 IPCC errata (CH4 28.1/25.3, N2O 267) are not applied.",
 }
+# R-410A is 50% HFC-32 and 50% HFC-125 by mass:
+# 0.5 * 771 + 0.5 * 3,740 = 385.5 + 1,870 = 2,255.5 (AR6).
+# The same sum with AR5 values, 0.5 * 677 + 0.5 * 3,170, gives the 1,923.5 used before.
+R410A_AR6_GWP = 0.5 * AR6_GWP["HFC-32"] + 0.5 * AR6_GWP["HFC-125"]
 GBT_2589_NCV_KJ_PER_KG = {
     "raw_coal": 20934,
     "cleaned_coal": 26377,
@@ -80,7 +121,7 @@ TD_LOSS_PROVENANCE = {
 }
 DEFAULT_TD_LOSS_RATE = float(TD_LOSS_PROVENANCE["value"])
 
-Publisher = Literal["EPA", "DEFRA", "IEA", "IPCC", "OFFLINE_DEMO"]
+Publisher = Literal["EPA", "DEFRA", "IEA", "IPCC", "CLP_POWER", "HK_ELECTRIC", "OFFLINE_DEMO"]
 
 
 class EmissionFactorRevision(BaseModel):
@@ -158,11 +199,17 @@ def _r(
     catalog_version: str,
     base_factor_id: str,
     *,
+    variant: str = "",
     factor_kwargs: dict[str, str | float | int] | None = None,
     band_pct: float = 10.0,
     source_url: str = "",
+    notes: str = "",
 ) -> EmissionFactorRevision:
-    """Build a revision off an existing :class:`EmissionFactor` template."""
+    """Build a revision off an existing :class:`EmissionFactor` template.
+
+    ``variant`` keeps the factor id unique when one publication has two figures
+    for the same template, such as gross and net calorific value.
+    """
     base = next(f for f in DEFAULT_EMISSION_FACTORS if f.factor_id == base_factor_id)
     payload = base.model_dump()
     if factor_kwargs:
@@ -170,7 +217,7 @@ def _r(
     factor = EmissionFactor.model_validate(
         {
             **payload,
-            "factor_id": f"{base.factor_id}::{catalog_version}",
+            "factor_id": f"{base.factor_id}::{catalog_version}" + (f"::{variant}" if variant else ""),
             "version": catalog_version,
             "source": f"{publisher} {catalog_version} offline snapshot",
         }
@@ -184,30 +231,102 @@ def _r(
         low_kg_co2e_per_unit=max(0.0, factor.kg_co2e_per_unit - band),
         high_kg_co2e_per_unit=factor.kg_co2e_per_unit + band,
         source_url=source_url,
-        notes=f"Deterministic {publisher} offline snapshot for {catalog_version}.",
+        notes=notes or f"Deterministic {publisher} offline snapshot for {catalog_version}.",
     )
 
 
+_UK_URL = "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-{year}"
+
+# UK Government GHG conversion factors for company reporting, flat-file
+# spreadsheets, kgCO2e per unit (opened 2026-12-22). One row per year: use the
+# year that matches the reporting period.
+_UK_FACTORS: dict[int, dict[str, float]] = {
+    2025: {"gas_gross": 0.18296, "gas_net": 0.2027, "diesel_blend": 2.57082, "diesel_mineral": 2.66155, "grid": 0.177},
+    2026: {"gas_gross": 0.18231, "gas_net": 0.20199, "diesel_blend": 2.58354, "diesel_mineral": 2.66155, "grid": 0.13096},
+}
+
+
+def _uk_revisions(year: int) -> list[EmissionFactorRevision]:
+    values = _UK_FACTORS[year]
+    gas, diesel = "fuel:natural_gas:kwh:global:2025", "fuel:diesel:litre:global:2025"
+    grid = "electricity:grid:kwh:global:2025"
+    # suffix, template, value key, name, activity type (blank = template's), region, note
+    rows = [
+        ("natural-gas", gas, "gas_gross", "Natural gas, gross CV", "", "global",
+         "Per kWh gross calorific value, the basis of UK gas bills."),
+        ("natural-gas-net-cv", gas, "gas_net", "Natural gas, net CV", "natural_gas_net_cv", "global",
+         "Per kWh net calorific value. Do not apply to gross-CV meter readings."),
+        ("diesel", diesel, "diesel_blend", "Diesel, average biofuel blend", "", "global",
+         "Forecourt diesel in the UK, average biofuel blend."),
+        ("diesel-mineral", diesel, "diesel_mineral", "Diesel, 100% mineral", "diesel_mineral", "global",
+         "100% mineral diesel, no biofuel."),
+        ("electricity-grid-uk", grid, "grid", "UK grid electricity generated", "", "uk",
+         "Location-based, generation only. Transmission and distribution losses are Scope 3."),
+    ]
+    return [
+        _r(
+            f"defra-{year}-{suffix}",
+            "DEFRA",
+            f"defra-{year}",
+            template,
+            variant=activity_type,
+            factor_kwargs={
+                "kg_co2e_per_unit": values[key],
+                "source_year": year,
+                "name": f"{name} (UK {year})",
+                "region": region,
+                **({"activity_type": activity_type} if activity_type else {}),
+            },
+            band_pct=8.0 if template == gas else 10.0,
+            source_url=_UK_URL.format(year=year),
+            notes=f"UK Government conversion factors {year}. {note}",
+        )
+        for suffix, template, key, name, activity_type, region, note in rows
+    ]
+
+
+def _hong_kong_revisions() -> list[EmissionFactorRevision]:
+    """Hong Kong has two grids. Use the factor of the company that supplies the site."""
+    template = "electricity:grid:kwh:global:2025"
+    return [
+        _r(
+            "clp-power-2025-electricity-hk",
+            "CLP_POWER",
+            "clp-power-2025",
+            template,
+            factor_kwargs={"kg_co2e_per_unit": 0.34, "name": "CLP Power Hong Kong electricity sold (2025)", "region": "hk"},
+            source_url=(
+                "https://www.clpgroup.com/content/dam/clp-group/channels/sustainability/document/"
+                "sustainability-report/2025/CLP_Independent_Assurance_Statement_2025.pdf.coredownload.pdf"
+            ),
+            notes=(
+                "Electricity sold by CLP Power Hong Kong, before Renewable Energy Certificates; Kowloon, New "
+                "Territories and most outlying islands. The 0.50 in the same statement is the CLP Group portfolio "
+                "across several countries and does not describe Hong Kong supply."
+            ),
+        ),
+        _r(
+            "hk-electric-2025-electricity-hk",
+            "HK_ELECTRIC",
+            "hk-electric-2025",
+            template,
+            factor_kwargs={"kg_co2e_per_unit": 0.59, "name": "HK Electric electricity sold (2025)", "region": "hk"},
+            source_url=(
+                "https://www.hkelectric.com/documents/en/InvestorRelations/InvestorRelations_GLNCS/"
+                "Documents/2026/ESR2025%20full%20version.pdf"
+            ),
+            notes="HK Electric Scope 1 and 2 emissions per unit sold; Hong Kong Island and Lamma Island.",
+        ),
+    ]
+
+
 def default_factor_catalog() -> EmissionFactorCatalogV2:
-    """Return the offline EPA/DEFRA/IEA-style catalog used for demos and tests."""
+    """Return the offline catalog: UK, Hong Kong and IPCC issuer figures, plus EPA- and IEA-style demo rows."""
     return EmissionFactorCatalogV2(
         revisions=[
-            _r(
-                "defra-2025-natural-gas",
-                "DEFRA",
-                "defra-2025",
-                "fuel:natural_gas:kwh:global:2025",
-                band_pct=8.0,
-                source_url="https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting",
-            ),
-            _r(
-                "defra-2025-diesel",
-                "DEFRA",
-                "defra-2025",
-                "fuel:diesel:litre:global:2025",
-                band_pct=10.0,
-                source_url="https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting",
-            ),
+            *_uk_revisions(2025),
+            *_uk_revisions(2026),
+            *_hong_kong_revisions(),
             _r(
                 "epa-2025-natural-gas",
                 "EPA",
@@ -222,9 +341,10 @@ def default_factor_catalog() -> EmissionFactorCatalogV2:
                 "IPCC",
                 "ipcc-ar6",
                 "refrigerant:r410a:kg:global:2025",
-                factor_kwargs={"kg_co2e_per_unit": 1923.0},
+                factor_kwargs={"kg_co2e_per_unit": R410A_AR6_GWP},
                 band_pct=15.0,
-                source_url="https://www.ipcc.ch/assessment-report/ar6/",
+                source_url=AR6_GWP_PROVENANCE["source_url"],
+                notes="AR6 GWP-100, 50% HFC-32 and 50% HFC-125 by mass: 0.5 * 771 + 0.5 * 3,740 = 2,255.5.",
             ),
             _r(
                 "iea-2025-grid-global",

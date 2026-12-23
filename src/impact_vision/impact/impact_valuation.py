@@ -1,12 +1,13 @@
-"""IFVI / VBA-style monetary impact valuation (impact accounting).
+"""Monetary impact valuation (impact accounting).
 
 Monetises social and environmental outcomes so they can sit on one ledger
 alongside financial return — the methodology family pioneered by the
-Impact-Weighted Accounts Initiative (Harvard Business School) and now
-stewarded by the International Foundation for Valuing Impacts (IFVI) together
-with the Value Balancing Alliance (VBA). IFVI maintains a Global Value Factor
-Database (~100,000 value factors) and topic methodologies (GHG, air pollution,
-land use & conversion, waste, water pollution).
+Impact-Weighted Accounts Initiative (Harvard Business School) and developed by
+the International Foundation for Valuing Impacts (IFVI) with the Value Balancing
+Alliance (VBA). The Impact Value Standards Board (IVSB), under the Capitals
+Coalition, now maintains the Global Value Factors Database and the topic
+methodologies (GHG, air pollution, land use & conversion, waste, water
+pollution): https://capitalscoalition.org/impact-value-standards-board
 
 This module ships a small, clearly-labelled set of **illustrative default
 value factors** and the arithmetic to turn physical impact quantities into
@@ -15,8 +16,8 @@ a benefit/cost ratio, and an impact intensity relative to a financial figure
 (invested capital, revenue, or EBITDA).
 
 IMPORTANT: the bundled factors are order-of-magnitude defaults for
-demonstration. For decision-grade valuation, override them with the IFVI
-Global Value Factor Database values for the relevant geography and year.
+demonstration. For decision-grade valuation, override them with the IVSB
+Global Value Factors Database values for the relevant geography and year.
 """
 
 from __future__ import annotations
@@ -37,20 +38,27 @@ class ValueFactor(BaseModel):
     unit: str
     value_usd_per_unit: float = Field(ge=0)
     direction: Direction
-    source: str = "Illustrative default — replace with IFVI Global Value Factor Database"
-    year: int = 2025
+    source: str = "Illustrative default — replace with the IVSB Global Value Factors Database"
+    year: int = Field(default=2025, description="Year of the emissions or impact the factor is for")
+    price_year: int | None = Field(default=None, description="Year of the US dollars, where known")
 
 
 # ---------------------------------------------------------------------------
 # Seeded value-factor catalogue (illustrative USD defaults).
 # ---------------------------------------------------------------------------
 
+# The methodology's table rises each year in constant 2023 dollars (2024: 239,
+# 2025: 244, 2026: 248), so 236 fits 2023 emissions only.
+_GHG_SOURCE = (
+    "GHG Topic Methodology (IFVI/VBA, now maintained by the IVSB): social cost of carbon for 2023 emissions, in 2023 US dollars"
+)
+
 DEFAULT_VALUE_FACTORS: dict[str, ValueFactor] = {
     # --- Environmental costs (negative) ---
     "ghg_emissions": ValueFactor(
         pathway="ghg_emissions", label="GHG emissions (social cost of carbon)",
         unit="tCO2e", value_usd_per_unit=236.0, direction="cost",
-        source="IFVI GHG Topic Methodology / social cost of carbon (illustrative)",
+        source=_GHG_SOURCE, year=2023, price_year=2023,
     ),
     "air_pollution": ValueFactor(
         pathway="air_pollution", label="Air pollution (criteria pollutants)",
@@ -85,7 +93,7 @@ DEFAULT_VALUE_FACTORS: dict[str, ValueFactor] = {
     "ghg_avoided": ValueFactor(
         pathway="ghg_avoided", label="Avoided GHG emissions",
         unit="tCO2e", value_usd_per_unit=236.0, direction="benefit",
-        source="Avoided emissions valued at social cost of carbon (illustrative)",
+        source=_GHG_SOURCE, year=2023, price_year=2023,
     ),
     "living_wage_uplift": ValueFactor(
         pathway="living_wage_uplift", label="Wages paid above living-wage threshold",
@@ -190,8 +198,8 @@ def monetize_impacts(
 ) -> ImpactValuationResult:
     """Monetise a list of physical impact quantities into a value ledger.
 
-    ``custom_factors`` overrides or extends the default catalogue (use IFVI
-    Global Value Factor Database values here for decision-grade output).
+    ``custom_factors`` overrides or extends the default catalogue (use IVSB
+    Global Value Factors Database values here for decision-grade output).
     ``financial_value_usd`` (invested capital, revenue, or EBITDA) enables the
     impact-intensity ratio.
     """
@@ -222,10 +230,18 @@ def monetize_impacts(
         ))
 
     notes = [
-        "Value factors are illustrative defaults; override with IFVI Global Value "
-        "Factor Database values for decision-grade valuation.",
+        "Value factors are illustrative defaults; override with values from the Global Value "
+        "Factors Database (Impact Value Standards Board, Capitals Coalition) for decision-grade valuation.",
         "Monetisation does not net out double-counting across overlapping pathways.",
     ]
+    if any(
+        line.pathway in {"ghg_emissions", "ghg_avoided"}
+        and factors.get(line.pathway) is DEFAULT_VALUE_FACTORS[line.pathway]
+        for line in lines
+    ):
+        notes.append(
+            "The default carbon value ($236/tCO2e) is for 2023 emissions in 2023 US dollars; later years have higher values."
+        )
     if unpriced:
         notes.append(f"Unpriced pathways (no factor): {', '.join(sorted(set(unpriced)))}.")
 

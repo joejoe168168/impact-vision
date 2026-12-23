@@ -241,18 +241,20 @@ class LpDdqExportTool(BaseTool):
             }, indent=2))
 
         if args.output_format == "csv":
+            from impact_vision.impact.exports import text_only
+
             output = io.StringIO()
             writer = csv.writer(output)
             writer.writerow(["Template", template["name"]])
-            writer.writerow(["Company", company.name])
+            writer.writerow(text_only(["Company", company.name]))
             writer.writerow([])
             writer.writerow(["Section ID", "Question", "Response"])
             for section in template["sections"]:
-                writer.writerow([
+                writer.writerow(text_only([
                     section["id"],
                     section["question"],
                     self._generate_section_data(section, company, store, data_cache),
-                ])
+                ]))
             return ToolResult(output=output.getvalue())
 
         if args.output_format == "xlsx":
@@ -315,7 +317,9 @@ class LpDdqExportTool(BaseTool):
         if not path.is_absolute() and context and hasattr(context, 'cwd'):
             path = context.cwd / path
         path.parent.mkdir(parents=True, exist_ok=True)
-        wb.save(str(path))
+        from impact_vision.impact.exports import text_only_workbook
+
+        text_only_workbook(wb).save(str(path))
 
         return ToolResult(
             output=f"XLSX DDQ exported to: {path}\nTemplate: {template['name']}\nCompany: {company.name}\nSections: {len(template['sections'])}",

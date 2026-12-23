@@ -31,6 +31,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
+from hashlib import sha256
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable
 from uuid import uuid4
@@ -44,6 +45,12 @@ from impact_vision.engine.stream_events import (
     StreamEvent,
     ToolExecutionCompleted,
     ToolExecutionStarted,
+)
+from impact_vision.impact.identity import LOCAL
+from impact_vision.services.session_backend import (
+    DEFAULT_SESSION_BACKEND,
+    OpenHarnessSessionBackend,
+    SessionBackend,
 )
 from impact_vision.tasks import get_task_manager
 from impact_vision.ui.runtime import build_runtime, close_runtime, handle_line, start_runtime
@@ -75,6 +82,10 @@ _SAVED_TO = re.compile(r"saved to:\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE)
 
 _MAX_TRANSCRIPT_ROWS = 2000
 
+# Generated ids are 12 hex characters; embedders may choose their own. Nothing
+# that can act as a path separator, a dot segment or a drive letter is an id.
+_SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+
 
 def web_chat_dir(tenant_id: str | None = None) -> Path:
     """Return (and create) the directory holding persisted web transcripts (per tenant)."""
@@ -84,6 +95,26 @@ def web_chat_dir(tenant_id: str | None = None) -> Path:
     target = tenant_home(root, tenant_id) / "web-chat"
     target.mkdir(parents=True, exist_ok=True)
     return target
+
+
+def valid_session_id(session_id: object) -> bool:
+    return isinstance(session_id, str) and _SESSION_ID.fullmatch(session_id) is not None
+
+
+def session_file(session_id: str, tenant_id: str | None = None) -> Path:
+    """The transcript path for *session_id*, always directly inside the tenant's folder.
+
+    Every read, write and delete goes through here. Raises ``ValueError`` for a
+    malformed id and ``PermissionError`` when the resolved path (symlinks
+    included) is not in the tenant's own folder.
+    """
+    if not valid_session_id(session_id):
+        raise ValueError("invalid session id")
+    folder = web_chat_dir(tenant_id)
+    path = folder / f"{session_id}.json"
+    if path.resolve().parent != folder.resolve():
+        raise PermissionError("session file is outside the tenant folder")
+    return path
 
 
 def current_tenant() -> str:
@@ -100,6 +131,45 @@ def _visible(tenant_id: str, owner: str) -> bool:
     if tenant_id != who.tenant_id:
         return False
     return who.auth == "local" or who.is_admin or owner == who.sub
+
+
+class _ScopedSessionBackend(OpenHarnessSessionBackend):
+    """Engine snapshots (``/resume``, ``/session``, ``/export``) for one signed-in person.
+
+    The default backend keys snapshots by working directory only, which a shared
+    server has in common for everyone. This one adds the tenant and the user.
+    """
+
+    def __init__(self, tenant_id: str, owner: str) -> None:
+        self._scope = sha256(json.dumps([tenant_id, owner]).encode("utf-8")).hexdigest()[:32]
+
+    def _cwd(self, cwd: str | Path) -> Path:
+        return Path(cwd) / ".web-users" / self._scope  # a storage key, never created in the workspace
+
+    def get_session_dir(self, cwd: str | Path) -> Path:
+        return super().get_session_dir(self._cwd(cwd))
+
+    def save_snapshot(self, *, cwd: str | Path, **kwargs: Any) -> Path:
+        return super().save_snapshot(cwd=self._cwd(cwd), **kwargs)
+
+    def load_latest(self, cwd: str | Path) -> dict | None:
+        return super().load_latest(self._cwd(cwd))
+
+    def list_snapshots(self, cwd: str | Path, limit: int = 20) -> list[dict]:
+        return super().list_snapshots(self._cwd(cwd), limit=limit)
+
+    def load_by_id(self, cwd: str | Path, session_id: str) -> dict | None:
+        return super().load_by_id(self._cwd(cwd), session_id) if valid_session_id(session_id) else None
+
+    def export_markdown(self, *, cwd: str | Path, **kwargs: Any) -> Path:
+        return super().export_markdown(cwd=self._cwd(cwd), **kwargs)
+
+
+def _session_backend(tenant_id: str, owner: str) -> SessionBackend:
+    """A single local user keeps sharing snapshots with the terminal; anyone else gets their own."""
+    if (tenant_id, owner) == (LOCAL.tenant_id, LOCAL.sub):
+        return DEFAULT_SESSION_BACKEND
+    return _ScopedSessionBackend(tenant_id, owner)
 
 
 def _fund_read_roots(opts: "SessionOptions") -> list[Path]:
@@ -186,6 +256,8 @@ class ChatSession:
     ) -> None:
         from impact_vision.impact.identity import current_identity
 
+        if session_id is not None and not valid_session_id(session_id):
+            raise ValueError("invalid session id")
         who = current_identity()
         self.tenant_id = who.tenant_id
         self.owner = who.sub
@@ -237,6 +309,7 @@ class ChatSession:
                     extra_skill_dirs=opts.extra_skill_dirs or None,
                     extra_plugin_roots=opts.extra_plugin_roots or None,
                     tool_profile=opts.tool_profile,
+                    session_backend=_session_backend(self.tenant_id, self.owner),
                     confine_to=_fund_read_roots(opts) if (opts.tool_profile or "fund") == "fund" else None,
                 )
                 await start_runtime(self._bundle)
@@ -629,7 +702,7 @@ class ChatSession:
     # ------------------------------------------------------------------
 
     def _store_path(self) -> Path:
-        return web_chat_dir(self.tenant_id) / f"{self.session_id}.json"
+        return session_file(self.session_id, self.tenant_id)
 
     def persist(self) -> None:
         """Write the transcript to disk so it survives a server restart."""
@@ -650,9 +723,10 @@ class ChatSession:
             },
         }
         try:
-            tmp = self._store_path().with_suffix(".json.tmp")
+            path = self._store_path()
+            tmp = path.with_suffix(".json.tmp")
             tmp.write_text(json.dumps(payload, ensure_ascii=False, default=str), encoding="utf-8")
-            tmp.replace(self._store_path())
+            tmp.replace(path)
         except OSError as exc:  # pragma: no cover - disk issues
             log.warning("Could not persist web chat %s: %s", self.session_id, exc)
 
@@ -661,7 +735,17 @@ class ChatSession:
             self._store_path().unlink()
 
     @classmethod
-    def from_stored(cls, payload: dict[str, Any]) -> "ChatSession":
+    def from_stored(cls, payload: dict[str, Any], *, tenant_id: str | None = None) -> "ChatSession":
+        """Rebuild a session read from *tenant_id*'s folder (default: the current tenant).
+
+        The record keeps the tenant it was written for. Records from before
+        tenancy carry none and belong to the folder they were read from; a
+        record naming a different tenant is refused.
+        """
+        folder_tenant = tenant_id or current_tenant()
+        record_tenant = payload.get("tenant_id") or folder_tenant
+        if record_tenant != folder_tenant:
+            raise PermissionError("session record belongs to another tenant")
         stored_options = payload.get("options") or {}
         session = cls(
             session_id=payload.get("session_id") or uuid4().hex[:12],
@@ -673,6 +757,7 @@ class ChatSession:
                 cwd=stored_options.get("cwd"),
             ),
         )
+        session.tenant_id = record_tenant
         session.owner = payload.get("owner") or "local"  # pre-0.19 transcripts belong to the local user
         session.created_at = float(payload.get("created_at") or _now())
         session.updated_at = float(payload.get("updated_at") or session.created_at)
@@ -727,17 +812,10 @@ class ChatSessionManager:
     async def delete(self, session_id: str) -> bool:
         if self.get(session_id) is None:
             return False
-        session = self.sessions.pop(session_id, None)
-        if session is not None:
-            await session.close()
-            session.delete_stored()
-            return True
-        path = web_chat_dir() / f"{session_id}.json"
-        if path.exists():
-            with contextlib.suppress(OSError):
-                path.unlink()
-            return True
-        return False
+        session = self.sessions.pop(session_id)  # get() registered it
+        await session.close()
+        session.delete_stored()
+        return True
 
     def rename(self, session_id: str, title: str) -> bool:
         session = self.get(session_id)
@@ -778,19 +856,19 @@ class ChatSessionManager:
                 payload = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
-            if isinstance(payload, dict) and payload.get("session_id"):
+            if isinstance(payload, dict) and valid_session_id(path.stem) and payload.get("session_id") == path.stem:
                 payloads.append(payload)
         return payloads
 
     def _load_from_disk(self, session_id: str) -> ChatSession | None:
-        path = web_chat_dir() / f"{session_id}.json"
-        if not path.exists():
-            return None
+        tenant = current_tenant()
         try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+            payload = json.loads(session_file(session_id, tenant).read_text(encoding="utf-8"))
+            if not isinstance(payload, dict) or payload.get("session_id") != session_id:
+                return None
+            session = ChatSession.from_stored(payload, tenant_id=tenant)
+        except (OSError, ValueError, TypeError, AttributeError):  # missing, malformed or refused
             return None
-        session = ChatSession.from_stored(payload)
         # Archived sessions inherit the server's current runtime defaults so a
         # restored conversation still points at a working provider.
         session.options = SessionOptions(
@@ -833,5 +911,7 @@ __all__ = [
     "SessionOptions",
     "get_session_manager",
     "reset_session_manager",
+    "session_file",
+    "valid_session_id",
     "web_chat_dir",
 ]

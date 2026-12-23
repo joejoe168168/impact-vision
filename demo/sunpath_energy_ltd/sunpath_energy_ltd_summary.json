@@ -3,11 +3,13 @@
   "sector": "energy",
   "geography": "Kenya",
   "gate": "EVIDENCE PLAN REQUIRED",
-  "recommendation": "Have the headline reach figure (42,000 households) verified by a third party.",
+  "recommendation": "Compare with a group that did not get the product (a comparison group or a credible counterfactual), ideally run by someone independent.",
   "thesis_gate": "INSUFFICIENT EVIDENCE",
   "fund_thesis": {
     "name": "Example Climate Fund I",
-    "example": true
+    "example": true,
+    "path": "fund_thesis.example.yaml",
+    "found_via": "example"
   },
   "suggested_conditions": [
     {
@@ -26,6 +28,13 @@
     },
     {
       "type": "covenant",
+      "timing": "study commissioned within 18 months of closing",
+      "text": "Compare with a group that did not get the product (a comparison group or a credible counterfactual), ideally run by someone independent.",
+      "basis": "Verification of a figure does not establish what would have happened anyway.",
+      "source": "evidence plan"
+    },
+    {
+      "type": "covenant",
       "timing": "reported every year",
       "text": "Report progress against the company's own target: \u201cOver the next three years we target 150,000 connected households and 80,000 tCO2e avoided per year, and we report against IRIS+, SDG 7/1/13 and the GOGLA impact metrics.\u201d",
       "basis": "The company states this target; a covenant makes it binding rather than aspirational.",
@@ -37,13 +46,6 @@
       "text": "Report the sector's core metrics: Energy Generated for Sale: Renewable, Energy Capacity of Products Sold, Client Feedback System.",
       "basis": "Only 18% of the core set is reported.",
       "source": "evidence plan"
-    },
-    {
-      "type": "reporting",
-      "timing": "in each annual report",
-      "text": "Back the main figures with data: monitoring records, surveys or audited accounts.",
-      "basis": "Evidence quality is moderate (57/100).",
-      "source": "evidence plan"
     }
   ],
   "exclusions": {
@@ -52,14 +54,15 @@
   },
   "expected_impact": {
     "kind": "people",
-    "unit": "depth-weighted person-years",
+    "unit": "depth-weighted household-years",
     "stakeholder": "households",
-    "p10": 8280.529977182092,
-    "p50": 21497.418442805687,
-    "p90": 56519.68126963391,
+    "p10": 6546.759186677847,
+    "p50": 19878.707829975872,
+    "p90": 58746.52488474413,
     "uncertainty": "wide"
   },
-  "evidence_quality": 57,
+  "animal_impact": null,
+  "evidence_quality": 50,
   "five_d_score": 2.0,
   "five_d_grade": "C+",
   "five_d_evidence": "partial",
@@ -85,7 +88,7 @@
   ],
   "greenwashing_risk": 34.0,
   "greenwashing_class": "Substantive with Gaps",
-  "dd_coverage_pct": 41.7,
+  "dd_coverage_pct": 30.6,
   "claims": 8,
   "reported_metrics": {
     "PI7954": "42,000",
@@ -98,27 +101,34 @@
     "sunpath_energy_ltd_ic_memo.html",
     "sunpath_energy_ltd_ic_onepager.html",
     "sunpath_energy_ltd_dd_report.html",
+    "sunpath_energy_ltd_technical_report.html",
     "sunpath_energy_ltd_impact_report.pdf",
     "sunpath_energy_ltd_ic_memo.pdf",
     "sunpath_energy_ltd_ic_onepager.pdf",
+    "sunpath_energy_ltd_dd_report.pdf",
+    "sunpath_energy_ltd_technical_report.pdf",
     "sunpath_energy_ltd_ic_memo.docx",
     "sunpath_energy_ltd_dd_questionnaire.docx",
     "sunpath_energy_ltd_data.xlsx",
-    "sunpath_energy_ltd_data.csv"
+    "sunpath_energy_ltd_data.csv",
+    "sunpath_energy_ltd_evidence_requests.csv",
+    "sunpath_energy_ltd_summary.json",
+    "sunpath_energy_ltd_manifest.json"
   ],
-  "ai_disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.",
+  "ai_disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.",
   "ai_marking": {
     "digital_source_type": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia",
-    "generator": "Impact Vision 0.20.0",
+    "generator": "Impact Vision 0.31.0",
     "ai_generated": false,
     "machine_generated": true,
     "human_reviewed": false,
-    "disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.",
+    "disclosure": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 13 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.",
     "regulation": "EU AI Act Art 50 transparency (Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744)"
   },
   "methodology": {
-    "methodology_version": "1.2.0",
-    "config_hash": "e0d5e058eba0",
-    "expected_impact_version": "2.2.0"
-  }
+    "methodology_version": "1.3.0",
+    "config_hash": "e2b9fbaee20b",
+    "expected_impact_version": "2.4.0"
+  },
+  "warnings": []
 }

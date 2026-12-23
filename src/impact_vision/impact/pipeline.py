@@ -66,12 +66,17 @@ class AssessmentBundle:
                                if use_v2 else self.scorecard.recommendation),
             "thesis_gate": self.scorecard.display_status,
             "fund_thesis": {"name": getattr(self.thesis, "name", ""),
-                            "example": bool(getattr(self.thesis, "is_example", False))},
+                            "example": bool(getattr(self.thesis, "is_example", False)),
+                            # The file name only: this summary is written to disk and may be shared.
+                            "path": Path(getattr(self.thesis, "source_path", "") or "").name,
+                            "found_via": getattr(self.thesis, "found_via", "")},
             "suggested_conditions": suggest_conditions(v2) if use_v2 else [],
             "exclusions": {"passed": (self.report_data.get("exclusions") or {}).get("passed", True),
                            "failures": [h["label"] for h in (self.report_data.get("exclusions") or {}).get(
                                "failures", [])]},
             "expected_impact": headline(v2),
+            # Opt-in separate track (never part of expected_impact above).
+            "animal_impact": _animal_headline(v2.get("animals")),
             "evidence_quality": (v2.get("evidence_quality") or {}).get("score"),
             "five_d_score": round(fd.overall_score, 2) if fd else None,
             "five_d_grade": fd.overall_grade if fd else None,
@@ -86,7 +91,19 @@ class AssessmentBundle:
             "ai_disclosure": ai_provenance_for_report(self.report_data).disclosure,
             "ai_marking": machine_marking(ai_provenance_for_report(self.report_data)),
             "methodology": self.assessment.methodology,
+            # Things the run did that change how the numbers read (unknown
+            # sector, scoring scope, ...). Shown in the CLI summary and report.
+            "warnings": [w["message"] for w in self.report_data.get("warnings") or []],
         }
+
+
+def _animal_headline(block: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not block:
+        return None
+    return {"unit": block.get("unit"), "results": [
+        {k: r[k] for k in ("animal", "count", "p10", "p50", "p90")} for r in block.get("results") or []],
+        "commitments": [{k: r[k] for k in ("animal", "count")} for r in block.get("commitments") or []],
+        "context": [{k: r[k] for k in ("animal", "count")} for r in block.get("context") or []]}
 
 
 def reflow_pdf_text(text: str) -> str:
@@ -119,57 +136,124 @@ def _office_missing(kind: str) -> ValueError:
     return ValueError(f"Reading {kind} files needs the office extra: pip install 'impact-vision[office]'")
 
 
-def _read_docx(path: Path) -> str:
-    """Paragraphs (headings as markdown ``#`` lines, so sections are found) and tables."""
-    try:
-        import docx  # type: ignore[import-not-found]
-    except ImportError as exc:  # pragma: no cover - optional extra
-        raise _office_missing("Word") from exc
-    document = docx.Document(str(path))
+def _docx_table(table: Any) -> list[str]:
+    """One Word table as pipe-table lines; a one-column table is only a frame around its content."""
+    from impact_vision.impact.doc_structure import TableCell, merged_table
+
+    if len(table.columns) == 1:
+        seen_frames: list[Any] = []
+        lines: list[str] = []
+        for row in table.rows:
+            for cell in row.cells:
+                if cell._tc not in seen_frames:
+                    seen_frames.append(cell._tc)
+                    lines += _docx_lines(cell)
+        return lines
+    seen: list[Any] = []  # python-docx returns the same cell for every position a merge covers
+    grid: list[list[TableCell]] = []
+    nested: list[str] = []
+    for row in table.rows:
+        cells: list[TableCell] = []
+        for cell in row.cells:
+            origin = not any(cell._tc is tc for tc in seen)
+            if origin:
+                seen.append(cell._tc)
+                for inner in cell.tables:
+                    nested += ["", *_docx_table(inner)]
+            cells.append(TableCell(cell.text.strip(), origin))
+        grid.append(cells)
+    return ["", *merged_table(grid), *nested, ""]
+
+
+def _docx_lines(container: Any) -> list[str]:
+    """Paragraphs and tables of a document or table cell, in the order they are printed."""
     lines: list[str] = []
-    for para in document.paragraphs:
-        text = para.text.strip()
+    for block in container.iter_inner_content():
+        if hasattr(block, "rows"):
+            lines += _docx_table(block)
+            continue
+        text = block.text.strip()
         if not text:
             lines.append("")
             continue
-        style = (para.style.name or "").lower() if para.style is not None else ""
+        style = (block.style.name or "").lower() if block.style is not None else ""
         if style.startswith("heading") or style == "title":
             lines += ["", f"# {text}"]
         elif style.startswith("list"):
             lines.append(f"- {text}")
         else:
             lines.append(text)
-    for table in document.tables:
-        lines.append("")
-        for row in table.rows:
-            cells = [c.text.strip() for c in row.cells]
-            lines.append(" | ".join(dict.fromkeys(c for c in cells if c)))
-    return "\n".join(lines).strip()
+    return lines
 
 
-def _read_pptx(path: Path) -> str:
-    """One section per slide: the title as a heading, then the text frames."""
+def _read_docx(path: Path) -> str:
+    """Paragraphs (headings as markdown ``#`` lines, so sections are found) and pipe tables, in document order."""
     try:
-        from pptx import Presentation  # type: ignore[import-not-found]
+        import docx  # type: ignore[import-not-found]
     except ImportError as exc:  # pragma: no cover - optional extra
-        raise _office_missing("PowerPoint") from exc
+        raise _office_missing("Word") from exc
+    return "\n".join(_docx_lines(docx.Document(str(path)))).strip()
+
+
+def _pptx_table(table: Any) -> list[str]:
+    from impact_vision.impact.doc_structure import TableCell, merged_table
+
+    rows = [list(row.cells) for row in table.rows]
+    grid = [[TableCell(cell.text_frame.text.strip()) for cell in row] for row in rows]
+    for r, row in enumerate(rows):
+        for c, cell in enumerate(row):
+            if cell.is_merge_origin:
+                for y in range(r, min(r + cell.span_height, len(rows))):
+                    for x in range(c, min(c + cell.span_width, len(row))):
+                        if (y, x) != (r, c):
+                            grid[y][x] = TableCell(grid[r][c].text, origin=False)
+    return ["", *merged_table(grid), ""]
+
+
+def _pptx_shape_lines(shapes: Any, title: Any = None) -> list[str]:
+    """Text frames and tables, including those inside (nested) groups."""
     lines: list[str] = []
-    for slide in Presentation(str(path)).slides:
-        title = slide.shapes.title.text.strip() if slide.shapes.title is not None and slide.shapes.title.has_text_frame else ""
-        if title:
-            lines += ["", f"# {title}"]
-        for shape in slide.shapes:
-            if shape == slide.shapes.title or not getattr(shape, "has_text_frame", False):
-                continue
+    for shape in shapes:
+        if title is not None and shape == title:
+            continue
+        if hasattr(shape, "shapes"):  # a group
+            lines += _pptx_shape_lines(shape.shapes)
+        elif getattr(shape, "has_table", False):
+            lines += _pptx_table(shape.table)
+        elif getattr(shape, "has_text_frame", False):
             for para in shape.text_frame.paragraphs:
                 text = "".join(run.text for run in para.runs).strip()
                 if text:
                     lines.append(text)
+    return lines
+
+
+def _pptx_slides(path: Path) -> list[str]:
+    """The text of each slide: the title as a heading, then text, tables and notes."""
+    from pptx import Presentation  # type: ignore[import-not-found]
+
+    slides: list[str] = []
+    for slide in Presentation(str(path)).slides:
+        lines: list[str] = []
+        title = slide.shapes.title
+        heading = title.text.strip() if title is not None and title.has_text_frame else ""
+        if heading:
+            lines += ["", f"# {heading}"]
+        lines += _pptx_shape_lines(slide.shapes, title)
         if getattr(slide, "has_notes_slide", False) and slide.notes_slide.notes_text_frame is not None:
             notes = slide.notes_slide.notes_text_frame.text.strip()
             if notes:
                 lines.append(notes)
-    return "\n".join(lines).strip()
+        slides.append("\n".join(lines))
+    return slides
+
+
+def _read_pptx(path: Path) -> str:
+    """One section per slide: the title as a heading, then the text frames and tables."""
+    try:
+        return "\n".join(_pptx_slides(path)).strip()
+    except ImportError as exc:  # pragma: no cover - optional extra
+        raise _office_missing("PowerPoint") from exc
 
 
 def read_document_pages(path: str | Path) -> list[tuple[int, str]]:
@@ -182,16 +266,15 @@ def read_document_pages(path: str | Path) -> list[tuple[int, str]]:
         _text, pages = _extract_pdf_text(p)
         return [(int(pg["page"]), str(pg.get("text", ""))) for pg in pages if int(pg.get("page", 0)) > 0]
     if suffix == ".pptx":
+        from impact_vision.impact.doc_structure import document_as_of, tables_to_sentences
+
         try:
-            from pptx import Presentation  # type: ignore[import-not-found]
+            slides = _pptx_slides(p)
         except ImportError:
             return []
-        out = []
-        for i, slide in enumerate(Presentation(str(p)).slides, 1):
-            texts = [para_text for shape in slide.shapes if getattr(shape, "has_text_frame", False)
-                     for para_text in (shape.text_frame.text,)]
-            out.append((i, "\n".join(texts)))
-        return out
+        # Claims quote the sentences made from table rows, so the slide text must hold them too.
+        as_of = document_as_of("\n".join(slides))
+        return [(i, tables_to_sentences(text, as_of=as_of)) for i, text in enumerate(slides, 1)]
     return []
 
 
@@ -258,6 +341,11 @@ def read_document(path: str | Path) -> str:
     )
 
 
+def run_warning(code: str, message: str) -> dict[str, str]:
+    """One entry of ``report_data['warnings']``: printed in the summary and shown in the report."""
+    return {"code": code, "message": message}
+
+
 def assess_document(
     text: str,
     *,
@@ -275,12 +363,20 @@ def assess_document(
     thesis_path: str | Path | None = None,
     extractor_id: str = "regex",
     _metric_import: ImportResult | None = None,
+    animal_track: bool | None = None,
 ) -> AssessmentBundle:
     """Run a local assessment unless this call explicitly opts into LLM extraction.
 
     Unlike the lower-level SDK, this pipeline does not auto-select an extractor
     from the environment. Only ``extractor_id="llm"`` permits sending scoring
     text to the configured LLM extractor. The CLI and web use the local default.
+
+    ``animal_track=True`` (or ``IMPACT_VISION_ANIMAL_TRACK=1``) adds a separate
+    animal track to expected impact: unweighted animal counts, results apart
+    from commitments, never added to the people number or used by the gate.
+
+    ``description`` is the company summary shown in reports; scores always read
+    the document itself (minus problem / market / team / ask sections).
 
     ``thesis_path`` is the fund thesis YAML to gate against; without it the
     usual search applies (``IMPACT_VISION_FUND_THESIS``, ``data/fund_thesis.yaml``,
@@ -317,12 +413,26 @@ def assess_document(
     inferred = _extract_company_model(
         text, name or "Company", themes_guess, _detect_sdg_goals(text, []), [], None
     )
+    from impact_vision.tools.impact.common import is_known_sector
+
+    warnings: list[dict[str, str]] = []
+    scoring_sector = sector or inferred.sector
+    if sector and not is_known_sector(sector):
+        # An unknown sector used to fall back to the keyword baselines of every
+        # sector the text mentions (max of all), which inflated 5D and SDG.
+        fallback = inferred.sector if is_known_sector(inferred.sector) else ""
+        warnings.append(run_warning(
+            "unknown_sector",
+            f"Unknown sector '{sector}': the engine has no baseline, SDG relevance, DD set or negative-impact "
+            f"list for it. Scored as '{fallback or 'no sector'}' (inferred from the text) instead. Pass a "
+            "known sector (e.g. agriculture, aquaculture, livestock, energy, fintech) to choose explicitly."))
+        scoring_sector = fallback
 
     iv = ImpactVision(extractor_id=extractor_id)
     assessment = iv.assess_company_text(
         name or inferred.name,
         text=text,
-        sector=sector or inferred.sector,
+        sector=scoring_sector,
         geography=geography or inferred.geography,
         impact_themes=impact_themes if impact_themes is not None else inferred.impact_themes,
     )
@@ -333,7 +443,15 @@ def assess_document(
             company.stage = stage_key  # type: ignore[assignment]
     company.description = description or text[:1000]
     # Scorers read the whole document minus problem/market/team/ask sections.
-    company.assessment_text = scoring_text(text) if not description else ""
+    # A caller's description used to *replace* that text for 5D / SDG /
+    # greenwashing / risks, so a short summary could hide the risk section.
+    # It is now the display summary only.
+    company.assessment_text = scoring_text(text)
+    if description:
+        warnings.append(run_warning(
+            "description_display_only",
+            "A description was passed: it is shown as the company summary, but every score reads the full "
+            "document (a description no longer narrows the scored text)."))
     company.sdg_claims = list(sdg_claims) if sdg_claims is not None else list(inferred.sdg_claims)
     # IDs the document cites explicitly ("PI4060: 45,000") beat mapped values.
     explicit = dict(inferred.reported_metrics)
@@ -352,6 +470,11 @@ def assess_document(
     if thesis_path is not None and not Path(thesis_path).is_file():
         raise FileNotFoundError(f"Fund thesis not found: {thesis_path}")
     thesis = iv.load_thesis(thesis_path)
+    if getattr(thesis, "found_via", "") == "cwd":
+        warnings.append(run_warning(
+            "thesis_from_cwd",
+            f"Fund thesis read from data/fund_thesis.yaml in the working directory ({thesis.source_path}). "
+            "A stray file there changes the thesis gate: pass thesis_path / --thesis to choose explicitly."))
     # Exclusions are screened on the company's own statements (not the problem
     # or market sections): involvement in a mandatory category fails the gate.
     from impact_vision.impact.exclusions import screen_exclusions
@@ -409,6 +532,7 @@ def assess_document(
         # (regex, explicit llm, or a fallback); no narrative is AI-drafted.
         "ai_usage": {"drafting": "none"},
         "methodology": assessment.methodology,
+        "warnings": warnings,
     }
     from impact_vision.impact.report_templates.decision_report import decision_from_scorecard
 
@@ -422,7 +546,7 @@ def assess_document(
     report_data["negative_impacts"] = assess_negative_impacts(company.sector, company.assessment_text or text)
     from impact_vision.impact import consistency
 
-    conflicts = consistency.find_conflicts(assessment.impact_claims)
+    conflicts = consistency.find_conflicts(assessment.impact_claims, _metric_import)
     metric_names = {m.id: m.name for m in store.all_metrics()}
     for conflict in conflicts:
         conflict["name"] = metric_names.get(conflict["metric_id"], "")
@@ -441,7 +565,21 @@ def assess_document(
         full_text=text,
         conflicts=consistency.plan_items(conflicts, metric_names),
         geography=company.geography,
+        animal_track=animal_track,
     )
+    ei = report_data["expected_impact"]
+    if ei.get("context_reach") and not ei.get("reach_from_context"):
+        n = len(ei["context_reach"])
+        warnings.append(run_warning(
+            "comparable_reach_excluded",
+            f"{n} reach figure{'s' if n != 1 else ''} under a 'comparable / benchmark evidence' heading "
+            f"{'were' if n != 1 else 'was'} treated as context, not as this company's reach (e.g. "
+            f"“{ei['context_reach'][0]['text'][:120]}”)."))
+    if ei.get("reach_from_context"):
+        warnings.append(run_warning(
+            "reach_from_comparable",
+            "The headline reach comes from a section headed as comparable or benchmark evidence: it is "
+            "another organisation's result, not this company's."))
     # v8 W1.4: enterprise vs investor contribution, on evidence only. The
     # investor half reads the whole text (terms usually sit in "The ask").
     from impact_vision.impact.contribution_split import contribution_split
@@ -515,12 +653,16 @@ def assess_files(paths: list[str | Path], **kwargs: Any) -> AssessmentBundle:
     if len(files) == 1:
         bundle = assess_file(files[0], **kwargs)
     else:
-        parts = [f"# {f.name}\n\n{read_document(f)}" for f in files]
+        from impact_vision.impact.doc_structure import prepare_text
+
+        # Tables are read per file: each document's own date decides which years are still to come.
+        parts = [f"# {f.name}\n\n{prepare_text(read_document(f))}" for f in files]
         bundle = assess_document("\n\n".join(parts), **kwargs)
         for f in files:
             attach_citations(bundle, read_document_pages(f), source_file=f.name)
     if imports:
         bundle.report_data["metric_import_quality"] = merged.quality()
+        bundle.report_data["warnings"].extend(run_warning("spreadsheet_figures", note) for note in merged.notices())
         bundle.report_data["metric_import"] = [
             {"source": imp.source, "rows": imp.rows, "matched": sorted(imp.metrics), "unmatched": imp.unmatched[:20],
              "observations": [o.details() for o in imp.observations],
@@ -778,6 +920,21 @@ def _impact_line(h: dict[str, Any]) -> str:
             f"{h['uncertainty']} uncertainty)")
 
 
+def _animal_lines(a: dict[str, Any] | None) -> list[str]:
+    if not a:
+        return []
+    head = "  Animals (separate track, unweighted; not in the gate):"
+    lines = [head]
+    for r in a.get("results") or []:
+        lines.append(f"    result      {r['count']:,.0f} {r['animal']} → {r['p50']:,.0f} attributable/yr "
+                     f"(P10 {r['p10']:,.0f} – P90 {r['p90']:,.0f})")
+    for r in a.get("commitments") or []:
+        lines.append(f"    commitment  {r['count']:,.0f} {r['animal']} (target, not a result)")
+    for r in a.get("context") or []:
+        lines.append(f"    context     {r['count']:,.0f} {r['animal']} (comparable, industry or modelled; not a result)")
+    return lines if len(lines) > 1 else [head + " none quantified"]
+
+
 def format_summary(bundle: AssessmentBundle) -> str:
     """Plain-text headline for terminals."""
     s = bundle.summary()
@@ -788,15 +945,26 @@ def format_summary(bundle: AssessmentBundle) -> str:
         f"                    {s['recommendation']}",
         *([f"  Expected impact:  {_impact_line(s['expected_impact'])}"] if s.get("expected_impact") else []),
         *([f"  Evidence quality: {s['evidence_quality']}/100"] if s.get("evidence_quality") is not None else []),
+        *_animal_lines(s.get("animal_impact")),
         f"  5D score:         {s['five_d_score']}/5 (grade {s['five_d_grade']}, {s['five_d_evidence']})",
         f"  Top SDGs:         {sdgs}",
         f"  Greenwashing:     {s['greenwashing_risk']:.0f}/100 ({s['greenwashing_class']})",
         f"  DD coverage:      {s['dd_coverage_pct']:.0f}%",
         f"  Evidence:         {s['claims']} claims, {len(s['reported_metrics'])} IRIS+ metrics",
     ]
+    thesis = s.get("fund_thesis") or {}
+    via = {"explicit": "--thesis", "env": "IMPACT_VISION_FUND_THESIS", "cwd": "./data/fund_thesis.yaml in the "
+           "working directory", "repo": "the repository's data/fund_thesis.yaml", "example": "bundled example"}
     if getattr(bundle.thesis, "is_example", False):
         lines.append(f"  Fund thesis:      bundled example ({bundle.thesis.name}). Use --thesis <file> or "
                      "data/fund_thesis.yaml for your own.")
+    elif thesis.get("path"):
+        lines.append(f"  Fund thesis:      {thesis.get('name')} — {bundle.thesis.source_path} "
+                     f"(via {via.get(thesis.get('found_via', ''), thesis.get('found_via', ''))})")
+    else:
+        lines.append("  Fund thesis:      none found (equal-weight default)")
+    for message in s.get("warnings") or []:
+        lines.append(f"  WARNING:          {message}")
     return "\n".join(lines)
 
 

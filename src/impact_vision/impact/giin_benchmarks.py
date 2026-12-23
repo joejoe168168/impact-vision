@@ -96,6 +96,7 @@ _BENCHMARKS: list[KpiBenchmark] = _load_kpi_benchmarks()
 # Sector aliases → canonical sector keys.
 _SECTOR_ALIASES: dict[str, str] = {
     "agriculture": "agriculture", "agri": "agriculture", "food": "agriculture",
+    "aquaculture": "agriculture",  # GIIN reports aquaculture inside food & agriculture
     "energy": "energy", "clean energy": "energy", "clean-energy": "energy",
     "renewables": "energy", "renewable energy": "energy",
     "financial services": "financial services", "financial inclusion": "financial services",

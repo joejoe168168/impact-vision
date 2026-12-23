@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>BrightPath Finance · Technical impact report</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f7;color:#112e43;font:16px/1.5 system-ui,"Noto Sans TC","Noto Sans SC",sans-serif;overflow-wrap:anywhere}
+main{max-width:980px;margin:2rem auto;padding:clamp(1rem,5vw,3.5rem);background:#fff;border-top:6px solid #08665e}
+.line,footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;color:#08665e;font-size:.8rem;font-weight:650}
+.line{letter-spacing:.045em}header{border-bottom:1px solid #bbccd4;padding-bottom:1.1rem}
+h1,h2,h3,p,dl,dd,blockquote{margin:0}h1{font-size:clamp(1.9rem,5vw,3.15rem);line-height:1.1;letter-spacing:-.035em;margin:1.2rem 0 .5rem}
+h2{font-size:1.24rem;line-height:1.25;margin:1.75rem 0 .65rem}h3{font-size:1rem;margin:1.3rem 0 .5rem}
+dl{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:1rem;padding:1.2rem 0 .1rem}
+dt,small,.muted,figcaption{display:block;color:#435e6c;font-size:.86rem}
+dd{font-size:1.22rem;font-weight:700;line-height:1.3;margin-top:.25rem}
+table{width:100%;border-spacing:0;table-layout:fixed;font-variant-numeric:tabular-nums;font-size:.94rem}
+th,td{padding:.7rem .55rem;text-align:right;vertical-align:top;border-bottom:1px solid #dbe4e9}
+th:first-child,td:first-child{text-align:left;width:43%}thead th{background:#112e43;color:#fff;font-size:.84rem}
+tbody th{font-weight:600}small{font-weight:400}.median{font-weight:750;color:#08665e;background:#edf7f4}
+.muted{margin-top:.55rem}ol,ul{padding-left:1.35rem;margin:.5rem 0}li{padding:.22rem 0 .4rem}li::marker{color:#08665e;font-weight:700}
+.warning{border-left:3px solid #bc7619;background:#fff6e7;color:#814408;padding:.65rem .9rem;margin:.7rem 0}
+.risk{color:#99372b}.limits{padding:.9rem 1rem;background:#f1f5f7;font-size:.92rem}
+article{border-top:3px solid #08665e;margin-top:2.4rem;padding-top:1.2rem}
+article h2{font-size:1.6rem;margin-top:.5rem}
+figure{margin:.6rem 0 1rem;border-left:3px solid #b8d6d2;padding-left:.9rem}blockquote{font-size:.95rem}
+figcaption{margin-top:.4rem}footer{border-top:1px solid #bbccd4;margin-top:1.8rem;padding-top:.8rem}
+.imports{border-top:3px solid #08665e;margin-top:2.4rem}
+.imports h2{margin-top:1rem}.imports dl{grid-template-columns:repeat(4,1fr);padding:1rem;background:#f1f5f7}
+.imports dl div{display:flex;flex-direction:column;justify-content:space-between}
+.imports ul{list-style:none;padding:0}.imports li{border-left:3px solid #bc7619;padding:.35rem .7rem;margin:.4rem 0;background:#fff6e7}
+.imports li strong{font-size:.92em}.imports li span{color:#814408;font-weight:650}
+.imports th:first-child{width:37%}.imports td:last-child,.imports th:last-child{text-align:left}
+.imports td:nth-child(3){font-weight:650}.imports .omitted{color:#435e6c;font-size:.86rem;margin:.3rem 0}
+@media(max-width:600px){body{font-size:15px}main{margin:0}dl{grid-template-columns:1fr 1fr}dl div:last-child{grid-column:1/-1}
+.imports dl{grid-template-columns:1fr 1fr}.imports dl div:last-child{grid-column:auto}
+table,thead th,td small,th small{font-size:.8rem}th,td{padding:.6rem .2rem}th:first-child,td:first-child{width:38%}dd{font-size:1.12rem}}
+@page{size:A4;margin:16mm}
+@media print{body,main{background:white;margin:0;padding:0;font-size:10pt}main{max-width:none;border-top:0}
+article{break-before:page;margin-top:0}h1{font-size:24pt;margin:.6rem 0 .3rem}h2{font-size:13pt;margin:1rem 0 .4rem}
+article h2{font-size:17pt}h3{margin:.8rem 0 .3rem}h2,h3,thead{break-after:avoid}
+table,tr,li,figure,dl,.limits,.warning,footer{break-inside:avoid}li{padding:2pt 0}table{font-size:10pt}
+thead th{background:white;color:#112e43;border-bottom:2px solid #112e43}td,th{padding:5pt}
+dt,small,.muted,figcaption,.line,footer{font-size:8.5pt}dd{font-size:12pt}dl{padding-top:9pt}
+.imports{break-before:page;margin-top:0}.imports dl{padding:.5rem}.imports li{margin:.25rem 0;padding:.2rem .5rem}
+.imports table{break-inside:auto}.imports .omitted{font-size:8.5pt;break-before:avoid}
+.limits,blockquote{font-size:9pt}.limits{padding:.55rem}header{padding-bottom:.6rem}footer{margin-top:1rem}}
+</style>
+<meta name="generator" content="Impact Vision 0.31.0">
+<meta name="iptc:digitalsourcetype" content="http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia">
+<meta name="ai-disclosure" content="Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 12 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.">
+<meta name="ai-human-review" content="no">
+<script type="application/ld+json" id="ai-marking">{"@context": "https://schema.org", "@type": "Report", "creator": {"@type": "SoftwareApplication", "name": "Impact Vision 0.31.0"}, "digitalSourceType": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia", "description": "Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 12 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it."}</script>
+</head>
+<body>
+<main>
+<header>
+  <div class="line"><span>IMPACT VISION &nbsp; / &nbsp; Technical impact report</span><span>Internal review only</span></div>
+  <h1>BrightPath Finance</h1>
+  <div class="line"><span>Impact model · 2.4.0 &nbsp; Configuration · d49fd563b220</span><span>2026-12-22T15:09:01Z</span></div>
+</header>
+<dl>
+  <div><dt>Evidence quality</dt><dd>40/100</dd></div>
+  <div><dt>Core metrics reported</dt><dd>47.1%</dd></div>
+  <div><dt>Review status</dt><dd>Evidence plan required</dd></div>
+</dl>
+<section>
+  <h2>Modeled outcomes</h2>
+  <table aria-label="Modeled outcomes">
+    <thead><tr><th scope="col">Outcome / unit</th><th scope="col">P10</th><th scope="col">P50</th><th scope="col">P90</th></tr></thead>
+    <tbody>
+    <tr><th scope="row">Stakeholder outcome · clients<small>depth-weighted stakeholder-years</small><small class="risk">Provisional: verify the change for this cohort.</small></th>
+<td>408.5</td><td class="median">2,035.18</td><td>10,655.82</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">P50 is the median. P10 and P90 bound the middle 80% of modeled values, not a confidence interval for observed impact. Never add unlike units.</p>
+</section>
+<section>
+  <h2>What to validate</h2>
+<ol><li>Measure how much life changes for the clients (before/after on the outcome that matters, e.g. income, cost, health or learning).<small>Depth of change is assumed, and it carries 62% of the uncertainty.</small></li><li>Compare with a group that did not get the product (a comparison group or a credible counterfactual), ideally run by someone independent.<small>Verification of a figure does not establish what would have happened anyway.</small></li><li>Back the main figures with data: monitoring records, surveys or audited accounts.<small>Evidence quality is moderate (40/100).</small></li></ol></section>
+<section>
+  <h2>Potential adverse impacts</h2>
+  <ul><li>Clients become over-indebted <small>Control mentioned; test effectiveness</small></li><li>Misuse or breach of clients&#39; personal and financial data <small>Control mentioned; test effectiveness</small></li><li>Opaque or abusive pricing and collection practices <small>Control mentioned; test effectiveness</small></li></ul>
+</section>
+<section>
+  <h2>Scope and limits</h2>
+  <p class="limits"><strong>Illustrative parameters, not calibrated.</strong> Document evidence scores do not verify individual claims. Check cohort, period, units and underlying study before relying on any estimate. Screening is not independent assurance or approval.</p>
+<p class="muted">Source: brightpath_microfinance.pdf</p></section>
+<article>
+  <div class="line"><span>Inputs and uncertainty &nbsp; / &nbsp; 1</span><span>Internal review only</span></div>
+  <h2>Stakeholder outcome · clients</h2>
+  <p>P50 &nbsp; <strong>2,035.18</strong> depth-weighted stakeholder-years &nbsp; · &nbsp; P10–P90 &nbsp; 408.5 – 10,655.82</p>
+<p class="warning">Provisional: verify the change for this cohort.</p>  <h3>Inputs and uncertainty</h3>
+  <table aria-label="Stakeholder outcome · clients · Inputs and uncertainty">
+    <thead><tr><th scope="col">Factor</th><th scope="col">Median input</th><th scope="col">σ</th><th scope="col">Variance share</th></tr></thead>
+    <tbody>    <tr><th scope="row">Reach<small>Reported input</small></th><td class="median">45,000</td><td>0.5</td><td>15.2%</td></tr>
+    <tr><th scope="row">Depth of change<small>Model assumption</small></th><td class="median">10%</td><td>1</td><td>61.6%</td></tr>
+    <tr><th scope="row">Duration (years)<small>Model assumption</small></th><td class="median">2</td><td>0.5</td><td>16.2%</td></tr>
+    <tr><th scope="row">Without deadweight<small>Model assumption</small></th><td class="median">70%</td><td>0.25</td><td>3.5%</td></tr>
+    <tr><th scope="row">Attribution<small>Model assumption</small></th><td class="median">70%</td><td>0.25</td><td>3.5%</td></tr>
+    <tr><th scope="row">Probability of success<small>Model assumption</small></th><td class="median">50%</td><td>0</td><td>—</td></tr>
+</tbody>
+  </table>
+  <p class="muted">σ is the model’s log-scale spread. Shares describe variation in log output, not shares of impact. A dash means no value was supplied.</p>
+  <h3>Source excerpts</h3>
+    <figure><blockquote>We serve 45,000 clients (PI4060: 45,000), 68% of them women.</blockquote>
+<figcaption>brightpath_microfinance.pdf · p. 3</figcaption>    </figure>
+</article>
+<footer><span>IMPACT VISION &nbsp; / &nbsp; BrightPath Finance</span><span>Internal review only</span></footer>
+</main>
+</body>
+</html>

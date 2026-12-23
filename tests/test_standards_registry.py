@@ -36,7 +36,7 @@ def test_registry_lookup_supports_aliases_and_versions() -> None:
     registry = default_standards_registry()
 
     assert registry.get("IRIS+").key == "IRIS_PLUS@5.3c"
-    assert registry.get("ILPA EDCI").key == "EDCI@2026"
+    assert registry.get("ILPA EDCI").key == "EDCI@2027"
     assert registry.get("IFRS S2").standard_id == "ISSB"
     assert registry.get("ESRS").version == "2023-delegated-act"
     assert registry.get("ESRS", version="2025-exposure-draft").status == "draft"

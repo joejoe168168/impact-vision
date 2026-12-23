@@ -520,6 +520,7 @@ def test_sfdr2_provisional_agreement_asean_tnfd_pcaf_icma_and_catalytic_stack(
                 follows_esg_strategy=True,
                 sector_flags=["gas_50pct"],
                 taxonomy_capex_share=0.28,
+                taxonomy_capex_increasing=True,
                 has_paris_phaseout_plan=True,
             )
         ],
@@ -529,7 +530,7 @@ def test_sfdr2_provisional_agreement_asean_tnfd_pcaf_icma_and_catalytic_stack(
     )
     assert good_transition.eligible is True
     assert good_transition.naming_gate_compliant is True
-    assert "transition_capex" in good_transition.mandatory_pai_focus
+    assert good_transition.mandatory_pai_focus == ["ghg_emissions", "fossil_fuel_exposure"]
 
     sig_prev = classify_sfdr2_category(
         SFDR2Input(
@@ -641,7 +642,8 @@ def test_sfdr2_provisional_agreement_asean_tnfd_pcaf_icma_and_catalytic_stack(
     assert ilf_res.metadata["minimum_concessionality_status"] == "potential_over_subsidy"
 
     assert len(get_edci_metrics()) == 19
-    assert len(get_edci_metrics(include_2027_preview=True)) == 21
+    # 19 + AI use + PCAF prompt + emissions trajectory + voluntary + involuntary turnover
+    assert len(get_edci_metrics(include_2027_preview=True)) == 24
     edci_2027 = assess_edci_2027_readiness(
         document_text="Board responsible AI governance policy with human-in-the-loop controls and EVIC PCAF attribution."
     )

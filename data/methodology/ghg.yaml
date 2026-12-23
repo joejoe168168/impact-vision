@@ -13,6 +13,8 @@ scope3:
       status: current
   pending:
     - id: ghgp-revision
-      label: "GHG Protocol Scope 3 revision (proposals include a coverage threshold and new categories)"
-      expected: "final ~late 2027 (unverified)"
+      label: "Joint GHG Protocol / ISO corporate standard (merges the Corporate Standard, Scope 2, Scope 3, market instruments work and ISO 14064-1)"
+      expected: "public consultation Q2 2027, final Q4 2028 (GHG Protocol estimates, 2026-07-29)"
+      last_verified: "2026-12-22"
+      source_url: https://ghgprotocol.org/blog/ghg-protocol-announces-key-standard-development-updates
       note: "Add as a method here once final; do not implement draft rules."

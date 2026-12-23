@@ -4,8 +4,12 @@ as_of: "2026-12-05"
 last_verified: "2026-12-05"
 standard_id: HKFRS_S2
 source: "HKICPA HKFRS S2 Climate-related Disclosures (full alignment with IFRS S2, effective 1 August 2025); Hong Kong Roadmap on Sustainability Disclosure"
-source_url: https://www.hkicpa.org.hk/en/News/News%20Release/20240916_HKFRS%20S1_S2
+source_url: https://www.hkicpa.org.hk/en/News/News-Release/20241212_HKFRS_S1_S2
 status: illustrative
+amendments_note: >-
+  The HKFRS S2 amendments on greenhouse gas emissions disclosures are effective for periods beginning on or after
+  2027-01-01 (HKICPA Handbook Update No. 345, checked 2026-12-22). This checklist does not apply them.
+amendments_source_url: https://aplus.hkicpa.org.hk/2026-issue-3-technical-news
 hkex_note: >-
   HKFRS S2 is effective from 1 August 2025 on a voluntary/adoption basis and aligns word-for-word with IFRS S2.
   HKEX Listing Rules Appendix C2 Part D already mandates Scope 1 and Scope 2 GHG disclosures for all listed

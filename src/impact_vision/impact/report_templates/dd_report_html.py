@@ -215,6 +215,13 @@ def _category_rollup(
     return rows
 
 
+def _passage_cell(match: DDQuestionMatch) -> str:
+    """The sentence that matched, so a reader can judge the match; the terms are the fallback."""
+    quote = match.relevant_text_snippets[0] if match.relevant_text_snippets else ""
+    body = f"“{escape(quote)}”" if quote else ", ".join(escape(k) for k in match.matched_keywords[:4])
+    return f'<td style="font-size:0.85em;color:var(--text-secondary)">{body}</td>'
+
+
 def _priority_counts(items: Iterable[DDQuestion | DDQuestionMatch]) -> Counter:
     c: Counter = Counter()
     for it in items:
@@ -507,16 +514,29 @@ def render_dd_questionnaire_html(
             rows = "".join(
                 f'<tr><td style="max-width:520px">{escape(m.question.question)}</td>'
                 f'<td style="font-size:0.85em;color:var(--text-secondary)">{escape(_category_label(m.question.category))}</td>'
-                f'<td>{int(m.confidence * 100)}%</td>'
-                f'<td style="font-size:0.85em;color:var(--text-secondary)">'
-                f'{", ".join(escape(k) for k in m.matched_keywords[:4])}</td></tr>'
+                f'{_passage_cell(m)}</tr>'
                 for m in matches
             )
             addressed_inner.append(
                 '<table class="data"><thead><tr>'
-                '<th>Question</th><th>Category</th><th>Confidence</th><th>Keywords</th>'
+                '<th>Question</th><th>Category</th><th>Passage in the document</th>'
                 '</tr></thead><tbody>' + rows + '</tbody></table>'
             )
+    if has_scope and result.mentioned:
+        rows = "".join(
+            f'<tr><td style="max-width:520px">{escape(m.question.question)}</td>'
+            f'<td style="font-size:0.85em;color:var(--text-secondary)">{escape(_category_label(m.question.category))}</td>'
+            f'{_passage_cell(m)}</tr>'
+            for m in result.mentioned
+        )
+        addressed_inner.append(
+            '<h3>Mentioned, not answered</h3>'
+            '<p class="section-lede">The subject comes up only in passing, so these questions stay open and do not '
+            'count as coverage.</p>'
+            '<table class="data"><thead><tr>'
+            '<th>Question</th><th>Category</th><th>Passage in the document</th>'
+            '</tr></thead><tbody>' + rows + '</tbody></table>'
+        )
     addressed_html = (
         '<section class="card" id="addressed">'
         '<details open>'

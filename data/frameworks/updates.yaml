@@ -38,6 +38,63 @@ gri:
         reporting period. GRI 103 applies to publications from 2027-01-01.
       source_url: https://www.globalreporting.org/publications/documents/english/gri-103-energy-2025/
       revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-for-climate-change-and-energy/
+    # Labor standards: approved, effective for reports and other materials published on or
+    # after 2029-01-01 (each PDF); official publication planned in 2027. ``supersedes`` copies
+    # the "Replaces" column on GRI's project page, which leaves GRI 106 and GRI 107 blank.
+    - id: GRI 104
+      title: "Employment 2027"
+      status: approved
+      effective_date: "2029-01-01"
+      supersedes: ["GRI 401"]
+      verified: primary
+      last_verified: "2026-12-22"
+      source_url: https://www.globalreporting.org/media/jaah2zmx/gri-104-employment-2027.pdf
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-project-for-labor/
+    - id: GRI 105
+      title: "Remuneration and Working Time 2027"
+      status: approved
+      effective_date: "2029-01-01"
+      supersedes: ["GRI 402"]
+      verified: primary
+      last_verified: "2026-12-22"
+      source_url: https://www.globalreporting.org/media/radfat4t/gri-105-remuneration-and-working-time-2027.pdf
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-project-for-labor/
+    - id: GRI 106
+      title: "Significant Changes for Workers 2027"
+      status: approved
+      effective_date: "2029-01-01"
+      supersedes: []
+      verified: primary
+      last_verified: "2026-12-22"
+      source_url: https://www.globalreporting.org/media/ke0dcugf/gri-106-significant-changes-for-workers-2027.pdf
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-project-for-labor/
+    - id: GRI 107
+      title: "Working Parents and Caregivers 2027"
+      status: approved
+      effective_date: "2029-01-01"
+      supersedes: []
+      verified: primary
+      last_verified: "2026-12-22"
+      source_url: https://www.globalreporting.org/media/tz1ap4is/gri-107-working-parents-and-caregivers-2027.pdf
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-project-for-labor/
+    - id: GRI 109
+      title: "Diversity and Inclusion 2027"
+      status: approved
+      effective_date: "2029-01-01"
+      supersedes: ["GRI 405"]
+      verified: primary
+      last_verified: "2026-12-22"
+      source_url: https://www.globalreporting.org/media/xu0nfs3m/gri-109-diversity-and-inclusion-2027.pdf
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-project-for-labor/
+    - id: GRI 110
+      title: "Non-discrimination and Equal Opportunity 2027"
+      status: approved
+      effective_date: "2029-01-01"
+      supersedes: ["GRI 406"]
+      verified: primary
+      last_verified: "2026-12-22"
+      source_url: https://www.globalreporting.org/media/vrbfsa2i/gri-110-non-discrimination-and-equal-opportunity-2027.pdf
+      revision_url: https://www.globalreporting.org/standards/standards-development/topic-standard-project-for-labor/
   sector_standards:
     source_url: https://www.globalreporting.org/standards/sector-program/
     verified: primary
@@ -49,8 +106,13 @@ gri:
       - {id: GRI 12, title: "Coal 2022", effective_date: "2024-01"}
       - {id: GRI 13, title: "Agriculture, Aquaculture and Fishing 2022", effective_date: "2024-01"}
       - {id: GRI 14, title: "Mining 2024", effective_date: "2026-01"}
+    # Approved, not in force. Kept out of ``published`` so no check treats them as current.
+    approved:
+      - {id: GRI 16, title: "Banking Sector 2027", approved: "2026-09-17", effective_date: "2029-01-01", verified: primary, last_verified: "2026-12-22", source_url: "https://www.globalreporting.org/media/3brfirew/gri-16-banking-sector-2027-1.pdf"}
+      - {id: GRI 17, title: "Capital Markets Sector 2027", approved: "2026-09-17", effective_date: "2029-01-01", verified: primary, last_verified: "2026-12-22", source_url: "https://www.globalreporting.org/media/ncmfw2xh/gri-17-capital-markets-sector-2027.pdf"}
+      - {id: GRI 18, title: "Insurance Sector 2027", approved: "2026-09-17", effective_date: "2029-01-01", verified: primary, last_verified: "2026-12-22", source_url: "https://www.globalreporting.org/media/s5tb5d45/gri-18-insurance-sector-2027.pdf"}
+    approved_source_url: https://www.globalreporting.org/standards/standards-development/standards-for-banking-capital-markets-and-insurance/
     in_development:
-      - "Banking, Capital Markets and Insurance (launch planned 2027)"
       - "Textiles and Apparel"
 
 sbti:
@@ -63,11 +125,15 @@ sbti:
       last_verified: "2026-12-12"
       source_url: https://sciencebasedtargets.org/blog/countdown-to-validation-new-resources-to-prepare-for-the-corporate-net-zero-standard-v2-0
     - id: CNZS_V1
-      title: "Corporate Net-Zero Standard V1.3.1"
+      title: "Corporate Net-Zero Standard V1.3.2"
+      published: "2026-11-20"
       usable_until: "2028-01-31"
       verified: primary
-      last_verified: "2026-12-12"
-      note: From 2028-02-01 new corporate submissions must use V2.0.
+      last_verified: "2026-12-22"
+      note: >-
+        V1.3.2 took effect 2026-11-20 and replaced V1.3.1. It corrects equation documentation
+        and changes no requirement. From 2028-02-01 new corporate submissions must use V2.0.
+      version_source_url: https://files.sciencebasedtargets.org/production/files/Net-Zero-Standard.pdf
       source_url: https://sciencebasedtargets.org/blog/countdown-to-validation-new-resources-to-prepare-for-the-corporate-net-zero-standard-v2-0
     - id: NEAR_TERM_CRITERIA
       title: "Corporate Near-Term Criteria V5.3.1"
@@ -100,6 +166,26 @@ eu_taxonomy:
         Article 2 of (EU) 2021/2178 for non-financial undertakings.
       source_url: https://eur-lex.europa.eu/eli/reg_del/2026/73/oj
       legal_text_url: https://eur-lex.europa.eu/eli/reg_del/2026/73/oj/eng
+  # Adopted by the Commission but NOT in force; no check reads this list.
+  pending_acts:
+    - id: "C(2026) 8397"
+      title: "Amendments to the Environmental Delegated Act (EU) 2023/2486"
+      adopted: "2026-11-26"
+      status: under_scrutiny
+      expected_application: "2028-01-01"
+      verified: primary
+      last_verified: "2026-12-22"
+      note: Article 2 says 2028-01-01; recital 28 says 2027-01-01. Recheck the Official Journal text.
+      source_url: https://ec.europa.eu/finance/docs/level-2-measures/taxonomy-regulation-delegated-act-2026-8397_en.pdf
+    - id: "C(2026) 8398"
+      title: "Amendments to the Climate Delegated Act (EU) 2021/2139"
+      adopted: "2026-11-26"
+      status: under_scrutiny
+      expected_application: "2028-01-01"
+      verified: primary
+      last_verified: "2026-12-22"
+      note: Article 2 says 2028-01-01; the recitals say 2027-01-01. Recheck the Official Journal text.
+      source_url: https://ec.europa.eu/finance/docs/level-2-measures/taxonomy-regulation-delegated-act-2026-8398_en.pdf
   simplification:
     materiality_threshold_pct: 10.0   # strict, cumulative test for each KPI separately
     materiality_rule: >-

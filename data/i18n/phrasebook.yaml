@@ -150,6 +150,36 @@ patterns:
 - en: ^Check the source of the (?P<p>[\d,]+)% change; it was not used in the estimate\.$
   zh-HK: 請核對 {p}% 改變的來源；估算未採用此數字。
   zh-CN: 请核对 {p}% 改变的来源；估算未采用此数字。
+- en: ^before closing$
+  zh-HK: 交割前
+  zh-CN: 交割前
+- en: ^before first disbursement$
+  zh-HK: 首次撥款前
+  zh-CN: 首次拨款前
+- en: ^baseline within 12 months of closing$
+  zh-HK: 交割後 12 個月內完成基線量度
+  zh-CN: 交割后 12 个月内完成基线衡量
+- en: ^study commissioned within 18 months of closing$
+  zh-HK: 交割後 18 個月內委託進行研究
+  zh-CN: 交割后 18 个月内委托进行研究
+- en: ^reported every year$
+  zh-HK: 每年匯報
+  zh-CN: 每年汇报
+- en: ^in each annual report$
+  zh-HK: 於每年年報中匯報
+  zh-CN: 于每年年报中汇报
+- en: ^Explain the outcome that got worse, and show what has changed since\.$
+  zh-HK: 請解釋為何該項成果轉差，並說明其後作出了甚麼改善。
+  zh-CN: 请解释为何该项成果转差，并说明其后作出了什么改善。
+- en: ^The documents report a harmful change for the people served; it comes before any estimate of benefit\.$
+  zh-HK: 文件顯示服務對象的情況轉差；在估算任何效益之前，必須先釐清此事。
+  zh-CN: 文件显示服务对象的情况转差；在估算任何效益之前，必须先厘清此事。
+- en: ^a reported outcome for the people served got worse$
+  zh-HK: 文件報告服務對象的某項成果轉差
+  zh-CN: 文件报告服务对象的某项成果转差
+- en: ^This outcome got worse\. It is not counted as a benefit; ask what caused it and who was affected\.$
+  zh-HK: 此項成果轉差，不計作效益。請查明成因及受影響的對象。
+  zh-CN: 此项成果转差，不计作效益。请查明成因及受影响的对象。
 - en: ^Not counted as reach\. Confirm the number of distinct recipients served\.$
   zh-HK: 未計入覆蓋數字。請核實實際接受服務的對象數目，並剔除重複記錄。
   zh-CN: 未计入覆盖数字。请核实实际接受服务的对象数目，并剔除重复记录。
@@ -704,6 +734,10 @@ labels:
   weak: 弱
   core_set: 核心指标集
   broad_catalog: 完整指标目录
+  core set: 核心指标集
+  broad catalog: 完整指标目录
+  impact-first: 影响力优先
+  finance-first: 财务回报优先
   Skip to main content: 跳至主要内容
   On this page: 本页内容
   Investment Committee Memo: 投资委员会备忘录
@@ -862,6 +896,9 @@ labels:
   'Founder response:': 创始人回复：
   High-priority gaps: 高优先缺口
   Keywords: 关键词
+  Passage in the document: 文件中的段落
+  Mentioned, not answered: 有提及但未回应
+  The subject comes up only in passing, so these questions stay open and do not count as coverage.: 文件只是顺带提及这些主题，因此问题仍待回应，亦不计入覆盖率。
   Level: 等级
   Question: 问题
   Questions to send: 待发出的问题
@@ -958,7 +995,7 @@ label_patterns:
   '^evidence quality (?P<s>\d+)/100 · thesis checks: (?P<a>.+)$': 证据质量 {s}/100 · 主题检查：{a}
   ^(?P<a>.+?) · P10 (?P<p>[\d,.]+[kKmM]?) – P90 (?P<m>[\d,.]+[kKmM]?)$: '{a} · P10 {p} – P90 {m}'
   ^(?P<a>People|Climate) · (?P<b>.+)$: '{a} · {b}'
-  ^\((?P<b>\w+), vintage (?P<n>\d{4})\)\.$: （{b}，{n} 年度）。
+  ^\((?P<b>[\w-]+), vintage (?P<n>\d{4})\)\.$: （{b}，{n} 年度）。
   ^(?P<a>.+) \((?P<p>good|strong|moderate|weak)\)$: '{a}（{p}）'
   ^\((?P<a>good|strong|moderate|weak)\) · (?P<b>data completeness)$: （{a}）· {b}
   ^(?P<a>[\d.]+% of )(?P<n>\d+) checklist questions addressed · avg evidence level$: '{n} 条清单问题中已回应 {a}· 平均证据等级'

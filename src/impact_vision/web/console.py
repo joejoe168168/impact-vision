@@ -216,9 +216,9 @@ _FIELD_RECIPES: dict[str, list[dict[str, str]]] = {
 _CSS = r"""
 :root {
   --bg:#f7f9fc; --surface:#ffffff; --border:#e4e9f0;
-  --text:#1f2937; --text-secondary:#4b5563; --text-muted:#9ca3af;
+  --text:#1f2937; --text-secondary:#4b5563; --text-muted:#667085;
   --primary:#0d47a1; --primary-light:#e3f2fd;
-  --success:#2e7d32; --warning:#ef6c00; --danger:#c62828;
+  --success:#2e7d32; --warning:#b45309; --danger:#c62828;
   --radius:10px; --shadow:0 2px 8px rgba(15,23,42,0.06);
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --font:system-ui,-apple-system,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
@@ -335,7 +335,13 @@ form.tool-form .schema-badge.fallback { background:#fff4e5; color:var(--warning)
 .welcome-card b { color:var(--primary); }
 
 @media (max-width: 900px) {
-  body { grid-template-columns:1fr; grid-template-areas:"topbar" "sidebar" "main"; }
+  html,body { height:auto; }
+  body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr;
+         grid-template-areas:"topbar" "sidebar" "main"; }
+  header.topbar { flex-wrap:wrap; padding:10px 14px; }
+  header.topbar .right { margin-left:0; flex-wrap:wrap; }
+  header.topbar input.apikey { flex:1 1 140px; min-width:0; }
+  main.workbench { padding:14px; }
   aside.sidebar { max-height:260px; border-right:0; border-bottom:1px solid var(--border); }
 }
 """

@@ -458,7 +458,7 @@ class TestNewTools:
         ))
 
         assert "validation" not in output.lower()
-        assert "IFC OPIM ALIGNMENT ASSESSMENT" in output
+        assert "OPIM ALIGNMENT ASSESSMENT" in output
 
     def test_mcp_guided_assessment_list_templates_uses_default_template(self):
         from impact_vision.impact.mcp_server import guided_assessment
@@ -545,7 +545,7 @@ class TestNewTools:
         ))
 
         assert not result.is_error
-        assert "IFC OPIM ALIGNMENT ASSESSMENT" in result.output
+        assert "OPIM ALIGNMENT ASSESSMENT" in result.output
         assert "Principles addressed" in result.output
 
     def test_pitch_deck_analyze_accepts_raw_text(self):

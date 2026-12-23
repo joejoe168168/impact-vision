@@ -92,17 +92,20 @@ Impact Vision → http://127.0.0.1:8787
 The agent reads and writes files relative to the **workspace** — the directory
 the server was started in, or whatever `--workspace` points at. Start the
 server in the folder holding the pitch decks, data rooms and reports you want
-to work on. Uploads land in `<workspace>/.impact-vision/uploads/`, and
-downloads are restricted to the workspace subtree.
+to work on. Uploads land in
+`~/.openharness/web-uploads/`, outside the workspace, and downloads are
+restricted to the workspace and your own uploads.
 
 ---
 
 ## 3. First run — configuring your model
 
-If you have never run `impact-vision setup`, the first message will come back
-with *"No API credentials configured."* Fix it without leaving the browser:
+Until a model is connected, a notice above the message box says so. Deck
+screening, reports, company records and the portfolio work without one; chat
+and slash commands do not, and starter cards are marked accordingly. A message
+you try to send stays in the box. To connect a model:
 
-1. Click **Settings** (bottom-left).
+1. Click **Connect a model** in the notice, or **Settings** (bottom-left).
 2. Pick a **Provider profile**. They are grouped in the picker, and the hosted
    ones come with the base URL and a default model already filled in, so you
    only paste a key:
@@ -127,8 +130,8 @@ otherwise an obfuscated file under `~/.openharness/`); the rest is written to
 `~/.openharness/settings.json`. The key field is write-only — it is never sent
 back to the browser.
 
-**Saved settings apply to new conversations.** Click **New chat** after
-changing the provider.
+**Saved settings apply to new conversations.** If the open conversation has not
+started yet, a new one opens for you. Otherwise click **New chat**.
 
 ### Examples
 
@@ -182,6 +185,8 @@ All three paths write to the same settings file.
 ### Left rail — conversations
 
 - **New chat** starts a fresh conversation with its own agent runtime.
+- **Portfolio** opens the company records, portfolio home and LP report
+  ([what you can do there](fund-manager-guide.md#4-see-the-whole-portfolio)).
 - The list is grouped by *Today / Yesterday / Previous 7 days / …*.
 - **Search** filters by title (`Ctrl/⌘+K` focuses it).
 - Hover a row for **rename** (pencil) and **delete** (bin).
@@ -199,7 +204,7 @@ calls, tool output and all.
 | Title | Current conversation |
 | Model pill | Active model for this session |
 | Mode pill | Permission mode — *Default*, *Plan Mode* or *Auto* |
-| Connection pill | Green = live WebSocket; red = reconnecting (it retries automatically with backoff) |
+| Connection pill | Green = live WebSocket; amber = connected, but no model configured; red = reconnecting (it retries automatically with backoff) |
 | Panel toggle | Show/hide the workspace panel on the right |
 
 ### Centre — the transcript
@@ -217,6 +222,9 @@ calls, tool output and all.
 
 ### Right panel — workspace
 
+- **Reports** — every deck you analyzed, plus engagements.
+- **Portfolio** — each company's record: stage, assessments, annual results,
+  expected against actual impact, exit assessment.
 - **Artifacts** — every file the agent wrote during this conversation, with
   size and a download button. Populated from write-tool arguments and from
   `saved to: …` lines in tool output, so `impact_report` XLSX/HTML exports and
@@ -237,13 +245,13 @@ calls, tool output and all.
 ### Uploading
 
 Drag a PDF, XLSX, CSV or DOCX onto the composer (or use the paperclip). Each
-file is saved to `<workspace>/.impact-vision/uploads/` with a timestamped,
-sanitised name, and appears as a chip above the input.
+file is saved to `~/.openharness/web-uploads/` with a unique, sanitised
+name, and appears as a chip above the input.
 
 When you send, Impact Vision prefixes your message with the absolute paths:
 
 ```
-Attached file: /Users/you/funds/q3/.impact-vision/uploads/20260816-101500-Acme_Deck.pdf
+Attached file: /Users/you/.openharness/web-uploads/iv-3f9c1a7be2d04c5f8a61b7d2-Acme_Deck.pdf
 
 Run a full impact DD on this deck.
 ```
@@ -563,7 +571,7 @@ reopening it replays the transcript.
 
 ## 13. Troubleshooting
 
-**"No API credentials configured."**
+**"No AI model connected" or "No API credentials configured."**
 Open Settings and add a provider API key (§3), then start a **New chat** —
 existing conversations keep the runtime they were built with.
 

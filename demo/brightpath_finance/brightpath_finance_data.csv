@@ -1,8 +1,8 @@
 ﻿Section,Metric,Value,Details,Numeric,Max,Unit
 Company,Name,BrightPath Finance,,,,
-Company,Generated,2026-11-10T06:54:24Z,,,,
-Company,AI disclosure,Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 2 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.,,,,
-Company,Methodology,1.2.0,config e0d5e058eba0,,,
+Company,Generated,2026-12-22T15:09:01Z,,,,
+Company,AI disclosure,Automated analysis: produced by rules and a deterministic scoring model; no generative AI was used. 12 of 21 scores are estimated from document text rather than reported metrics. Review before relying on it.,,,,
+Company,Methodology,1.3.0,config e2b9fbaee20b,,,
 5D,Overall Grade,C,1.7/5.0,1.7,5,score
 5D,What,1.5/5.0,2 metrics reported · 0 of 14 reference metrics,1.5,5,score
 5D,Who,2.5/5.0,5 metrics reported · 0 of 6 reference metrics,2.5,5,score
@@ -13,14 +13,14 @@ SDG,SDG 5,37.8/100,"medium | metrics: OI1571,OI6213",37.8,100,score
 SDG,SDG 1,37.7/100,medium | metrics: PI4060,37.7,100,score
 SDG,SDG 8,37.3/100,"medium | metrics: OI6213,OI8869",37.3,100,score
 SDG,SDG 9,35.5/100,"medium | metrics: OI8869,PI4060",35.5,100,score
-SDG,SDG 2,35.2/100,medium | metrics: PI4060,35.2,100,score
 SDG,SDG 10,32.7/100,medium | metrics: PI4060,32.7,100,score
+SDG,SDG 2,32.5/100,medium | metrics: ,32.5,100,score
 SDG,SDG 15,25.0/100,medium | metrics: ,25.0,100,score
 SDG,SDG 13,20.3/100,"medium | metrics: OI1479,OI4112",20.3,100,score
 SDG,SDG 16,20.0/100,medium | metrics: ,20.0,100,score
-SDG,SDG 4,18.0/100,low | metrics: PI4060,18.0,100,score
-SDG,SDG 6,18.0/100,low | metrics: PI4060,18.0,100,score
-SDG,SDG 3,17.7/100,low | metrics: PI4060,17.7,100,score
+SDG,SDG 3,15.0/100,low | metrics: ,15.0,100,score
+SDG,SDG 4,15.0/100,low | metrics: ,15.0,100,score
+SDG,SDG 6,15.0/100,low | metrics: ,15.0,100,score
 SDG,SDG 7,15.0/100,low | metrics: ,15.0,100,score
 SDG,SDG 11,15.0/100,low | metrics: ,15.0,100,score
 SDG,SDG 12,15.0/100,low | metrics: ,15.0,100,score
@@ -49,15 +49,15 @@ Claim,outcome,"We employ 180 permanent staff (OI8869: 180), including 85 women (
 Claim,outcome,Revenue grew 32% last year (FP4761: 32%).,metrics: ,,,
 Claim,outcome,Portfolio at risk over 30 days is 3.1%.,metrics: ,,,
 Claim,outcome,"Our own footprint is 120 tCO2e (OI1479: 120 tCO2e), of which 80 tCO2e are direct Scope 1 emissions (OI4112: 80 tCO2e).","metrics: OI1479,OI4112",,,
-Expected impact,IC gate,Evidence plan required,"evidence quality moderate (40/100, needs 60); the range is too wide to decide on (x10.6 from P10 to P90, needs x8 or less)",,,
-Expected impact,People · women P10,5.0,wide uncertainty · evidence level 2,5.0,,depth-weighted person-years
-Expected impact,People · women P50,17.2,wide uncertainty · evidence level 2,17.2,,depth-weighted person-years
-Expected impact,People · women P90,53.5,wide uncertainty · evidence level 2,53.5,,depth-weighted person-years
+Expected impact,IC gate,Evidence plan required,"provisional estimate: no measured change linked to the headline cohort; evidence quality moderate (40/100, needs 60); the range is too wide to decide on (x26.1 from P10 to P90, needs x8 or less)",,,
+Expected impact,People · clients P10,408.5,wide uncertainty · evidence level 2,408.5,,depth-weighted stakeholder-years
+Expected impact,People · clients P50,2035.2,wide uncertainty · evidence level 2,2035.2,,depth-weighted stakeholder-years
+Expected impact,People · clients P90,10655.8,wide uncertainty · evidence level 2,10655.8,,depth-weighted stakeholder-years
 Expected impact,Evidence quality,40/100,moderate,40,100,score
 Expected impact,Data completeness,47.1%,share of the sector's core metrics reported,47.1,100,%
-Expected impact,Methodology,2.2.0,config 1522f7ece889 · illustrative,,,
-Evidence plan,Step 1,"Compare with a group that did not get the product (a comparison group or a credible baseline), ideally run by someone independent.","Moves evidence from level 2 to 3, nets out deadweight and narrows the range (now ×10.6 from P10 to P90).",,,
-Evidence plan,Step 2,Have the headline reach figure (85 women) verified by a third party.,Reach drives most of the remaining uncertainty.,,,
+Expected impact,Methodology,2.4.0,config d49fd563b220 · illustrative,,,
+Evidence plan,Step 1,"Measure how much life changes for the clients (before/after on the outcome that matters, e.g. income, cost, health or learning).","Depth of change is assumed, and it carries 62% of the uncertainty.",,,
+Evidence plan,Step 2,"Compare with a group that did not get the product (a comparison group or a credible counterfactual), ideally run by someone independent.",Verification of a figure does not establish what would have happened anyway.,,,
 Evidence plan,Step 3,"Back the main figures with data: monitoring records, surveys or audited accounts.",Evidence quality is moderate (40/100).,,,
 Negative impact,Clients become over-indebted,medium,severity 3 × likelihood 1 · control described · affects borrowers,3,9,score
 Negative impact,Misuse or breach of clients' personal and financial data,low,severity 2 × likelihood 1 · control described · affects clients,2,9,score
