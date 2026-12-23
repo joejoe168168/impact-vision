@@ -42,7 +42,9 @@ def self_check(view: dict[str, Any]) -> list[dict[str, Any]]:
                 add("no_prior", r)
             if not (str(act.get("source") or "").strip() or act.get("source_on_file") is True):
                 add("no_source", r)
-            if any("reason" in x and not str(x["reason"] or "").strip() for x in r.get("restated") or []):
+            # The external edition holds only whether a reason exists, not its wording.
+            if any(x.get("reason_on_file") is False or ("reason" in x and not str(x["reason"] or "").strip())
+                   for x in r.get("restated") or []):
                 add("restated_no_reason", r)
         # A withheld explanation counts as missing: this reader doesn't get one.
         for v in c.get("variance") or []:

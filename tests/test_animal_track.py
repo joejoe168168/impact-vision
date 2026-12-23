@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from impact_vision.impact.expected_impact import animal_track_enabled, assess_expected_impact
 from impact_vision.impact.pipeline import assess_document, format_summary
 
@@ -82,3 +84,23 @@ def test_cli_animals_flag(tmp_path):
                                           "-o", str(tmp_path / "out")])
     assert result.exit_code == 0, result.output
     assert "Animals (separate track" in result.output
+
+
+@pytest.mark.parametrize("sentence", [
+    "We have not yet helped any of the 10,000 chickens.",
+    "We have not yet improved welfare for the 10,000 chickens on partner farms.",
+    "We have never stunned any of the 10,000 fish.",
+    "None of the 10,000 chickens were moved.",
+    "10,000 chickens have not yet been moved to barns.",
+    "我們尚未幫助 10,000 尾魚。",
+])
+def test_animals_not_reached_are_not_results(sentence):
+    text = f"# Solution\n{sentence}\n"
+    block = assess_expected_impact([], text, sector="agriculture", full_text=text, animal_track=True)
+    assert not (block.get("animals") or {}).get("results")
+
+
+def test_a_denial_elsewhere_does_not_hide_a_result():
+    text = "# Solution\nWe have not only cut costs. In 2025 we improved welfare for 10,000 chickens.\n"
+    block = assess_expected_impact([], text, sector="agriculture", full_text=text, animal_track=True)
+    assert [r["count"] for r in block["animals"]["results"]] == [10_000]

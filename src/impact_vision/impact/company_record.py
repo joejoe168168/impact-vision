@@ -538,7 +538,8 @@ def _external_company(row: dict[str, Any]) -> dict[str, Any]:
         {**{k: c[k] for k in ("outcome", "unit", "status", "variance_pct", "expected_period_type",
                               "actual_period_type") if k in c},
          "expected": level(c["expected"]), "actual": level(c["actual"]), "prior": level(c["prior"]),
-         "restated": [{k: r[k] for k in ("old", "old_unit", "at")} for r in c["restated"]]}
+         "restated": [{**{k: r[k] for k in ("old", "old_unit", "at")},
+                       "reason_on_file": bool(str(r["reason"] or "").strip())} for r in c["restated"]]}
         for c in row["comparisons"]]
     decision = row["ic_decision"]
     out["ic_decision"] = {k: decision[k] for k in ("kind", "created_at")} if decision else None

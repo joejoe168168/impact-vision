@@ -199,12 +199,17 @@ def _r(
     catalog_version: str,
     base_factor_id: str,
     *,
+    variant: str = "",
     factor_kwargs: dict[str, str | float | int] | None = None,
     band_pct: float = 10.0,
     source_url: str = "",
     notes: str = "",
 ) -> EmissionFactorRevision:
-    """Build a revision off an existing :class:`EmissionFactor` template."""
+    """Build a revision off an existing :class:`EmissionFactor` template.
+
+    ``variant`` keeps the factor id unique when one publication has two figures
+    for the same template, such as gross and net calorific value.
+    """
     base = next(f for f in DEFAULT_EMISSION_FACTORS if f.factor_id == base_factor_id)
     payload = base.model_dump()
     if factor_kwargs:
@@ -212,7 +217,7 @@ def _r(
     factor = EmissionFactor.model_validate(
         {
             **payload,
-            "factor_id": f"{base.factor_id}::{catalog_version}",
+            "factor_id": f"{base.factor_id}::{catalog_version}" + (f"::{variant}" if variant else ""),
             "version": catalog_version,
             "source": f"{publisher} {catalog_version} offline snapshot",
         }
@@ -264,6 +269,7 @@ def _uk_revisions(year: int) -> list[EmissionFactorRevision]:
             "DEFRA",
             f"defra-{year}",
             template,
+            variant=activity_type,
             factor_kwargs={
                 "kg_co2e_per_unit": values[key],
                 "source_year": year,

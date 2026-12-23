@@ -99,6 +99,10 @@ Do not compare a 0.31 report with an earlier one unless you re-run the earlier d
   working directory warns.
 
 ### Fixed
+- Choosing a UK gas or diesel factor by its id could return the other variant (net for gross calorific value,
+  mineral for blended diesel). Each figure now has its own id.
+- The animal track counted animals that a document says it has *not* reached yet.
+- The external LP report lists a restated figure that has no recorded reason, as the internal one does.
 - **The investee form could not be saved.** Its script ran before the form existed, so "Save & export my answers",
   the progress count and the required-field checks did nothing. Regenerate any form you sent out. A browser test
   now fills in and saves the form.

@@ -422,6 +422,19 @@ def animal_track_enabled(flag: bool | None = None) -> bool:
     return bool((params().get("animal_outcomes") or {}).get("enabled", False))
 
 
+# Animal work has its own verbs ("not yet improved welfare for", "never stunned any of the"),
+# so the denial is read from the wording around the count, not from a list of verbs.
+_ANIMAL_DENIED_BEFORE = re.compile(
+    r"\b(?:not\s+yet|yet\s+to|unable\s+to|failed\s+to)\b[^.;!?]{0,60}$|"
+    r"(?:\b(?:not|never)\b|n['’]t\b)[^.;!?]{0,40}\bany\s+of\s+(?:the|our|these)\s+$", re.I)
+_ANIMAL_DENIED_AFTER = re.compile(r"^[^.;,!?]{0,20}\b(?:have|has|were|was|are|is)\s+(?:not\s+yet|yet\s+to|never)\b", re.I)
+
+
+def _animals_denied(text: str, start: int, end: int) -> bool:
+    return bool(is_denied(text, start) or _ANIMAL_DENIED_BEFORE.search(text[:start])
+                or _ANIMAL_DENIED_AFTER.search(text[end:]))
+
+
 def _animal_figures(text: str, level: int, verified: bool) -> list[Figure]:
     """Animal counts in *text*; a range ("0.4 to 10 billion") is read as its geometric mean."""
     out: list[Figure] = []
@@ -439,10 +452,12 @@ def _animal_figures(text: str, level: int, verified: bool) -> list[Figure]:
             continue  # "3 fish per tank", a year, an index
         if re.search(r"\bper\b|/\s*(?:kg|t|tonne|fish)\b", text[m.end():m.end() + 30], re.I):
             continue  # a ratio ("bait fish avoided per 1,000 t"), not a count
+        if _animals_denied(text, m.start(), m.end()):
+            continue  # "have not yet helped any of the 10,000 chickens"
         out.append(Figure(value, text, level, verified, noun, raw_value=low if high_raw else None))
     for m in _ANIMAL_ZH.finditer(text):
         value = _number(m.group(1), m.group(2))
-        if value >= 50:
+        if value >= 50 and not _animals_denied(text, m.start(), m.end()):
             noun = "fish" if "尾" in m.group(0) else "animals"
             out.append(Figure(value, text, level, verified, noun))
     return out

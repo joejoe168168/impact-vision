@@ -86,7 +86,9 @@ def test_external_editions_say_restated_without_reason_or_author():
     record("expected", 1000, "2024")
     record("actual", 800)
     record("actual", 600)
+    assert "restated_no_reason" in [g["code"] for g in lp_report_view("Fund", edition="external")["self_check"]]
     explain_correction(CO, "model_people", "2025", reason="Double counting", author="Ann Author")
+    assert "restated_no_reason" not in [g["code"] for g in lp_report_view("Fund", edition="external")["self_check"]]
     file_figure(CO, "water", 4000, "2025", unit="m3")
     file_figure(CO, "water", 4400, "2025", reason="Late meters", author="Bo Private")
     lp, page = lp_report_view("Fund", edition="external"), indicator_view(CO, edition="external")

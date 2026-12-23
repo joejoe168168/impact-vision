@@ -87,6 +87,23 @@ def test_uk_inventory_uses_the_named_year_and_the_default_basis() -> None:
     assert run("defra-2025").scope2_location_based_tco2e == pytest.approx(17.7)
 
 
+def test_every_factor_id_names_one_factor() -> None:
+    ids = [r.factor.factor_id for r in default_factor_catalog().revisions]
+    assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize("suffix, activity, unit, expected", [
+    ("natural-gas", "natural_gas", "kwh", 18.231), ("natural-gas-net-cv", "natural_gas_net_cv", "kwh", 20.199),
+    ("diesel", "diesel", "litre", 258.354), ("diesel-mineral", "diesel_mineral", "litre", 266.155)])
+def test_choosing_a_factor_by_id_keeps_its_basis(suffix: str, activity: str, unit: str, expected: float) -> None:
+    catalog = default_factor_catalog()
+    row = {"activity_type": activity, "value": 100_000, "unit": unit, "scope": "scope1",
+           "factor_id": catalog.get(f"defra-2026-{suffix}").factor.factor_id}
+    result = apply_catalog_to_inventory(company_name="X", reporting_period="2026", activities=[row], catalog=catalog,
+                                        catalog_version="defra-2026")
+    assert result.scope1_tco2e == pytest.approx(expected, abs=1e-3)
+
+
 def test_clp_group_portfolio_intensity_is_not_offered_as_a_hong_kong_factor() -> None:
     hong_kong = [r.factor.kg_co2e_per_unit for r in default_factor_catalog().revisions if r.factor.region == "hk"]
     assert sorted(hong_kong) == [0.34, 0.59]
